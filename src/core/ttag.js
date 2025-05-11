@@ -32,12 +32,12 @@ function loadTtags() {
   for (let i = 0; i < langs.length; i += 1) {
     const file = langs[i];
     // ./ssr-de.po
-    const lang = file.replace('./ssr-', '').replace('.po', '').toLowerCase();
+    let lang = file.replace('./ssr-', '').replace('.po', '').toLowerCase();
     /*
      * In cases where the language code and country code differ,
      * it can be mapped in i18n/lccc.json
      */
-    const flag = lccc[lang] || lang;
+    let flag = lccc[lang] || lang;
     if (jsLangs.includes(lang)) {
       if (!ttags[lang]) {
         const ttag = new TTag();

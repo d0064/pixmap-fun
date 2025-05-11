@@ -21,7 +21,7 @@ export default (req, res) => {
       res.status(503);
       res.send(
         // eslint-disable-next-line max-len
-        '<html><body><h1>Captchaserver: 503 Server Error</h1>Captchas are accessible via *.svp paths</body></html>',
+        '<html><body><h1>Captchaserver: 503 Server Error</h1>Captchas are accessible via *.png paths</body></html>',
       );
       return;
     }
@@ -31,7 +31,7 @@ export default (req, res) => {
     logger.info(`Captchas: ${ip} got captcha with text: ${text}`);
 
     res.set({
-      'Content-Type': 'image/svg+xml',
+      'Content-Type': 'image/png',
       'Captcha-Id': id,
     });
     res.end(data);

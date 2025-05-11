@@ -20,7 +20,8 @@ async function submitIPAction(
     method: 'POST',
     body: data,
   });
-  callback(await resp.text());
+  const clonedResp = resp.clone();
+  callback(await clonedResp.text());
 }
 
 async function getModList(
@@ -33,8 +34,9 @@ async function getModList(
     method: 'POST',
     body: data,
   });
+  const clonedResp = resp.clone();
   if (resp.ok) {
-    callback(await resp.json());
+    callback(await clonedResp.json());
   } else {
     callback([]);
   }
@@ -51,7 +53,8 @@ async function submitRemMod(
     method: 'POST',
     body: data,
   });
-  callback(resp.ok, await resp.text());
+  const clonedResp = resp.clone();
+  callback(resp.ok, await clonedResp.text());
 }
 
 async function submitMakeMod(
@@ -65,10 +68,11 @@ async function submitMakeMod(
     method: 'POST',
     body: data,
   });
+  const clonedResp = resp.clone();
   if (resp.ok) {
-    callback(await resp.json());
+    callback(await clonedResp.json());
   } else {
-    callback(await resp.text());
+    callback(await clonedResp.text());
   }
 }
 

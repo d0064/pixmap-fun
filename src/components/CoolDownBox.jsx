@@ -14,10 +14,8 @@ const CoolDownBox = () => {
   const coolDown = useSelector((state) => state.user.coolDown);
 
   return (
-    <div
-      className={(coolDown && coolDown >= 300)
-        ? 'cooldownbox show' : 'cooldownbox'}
-    >
+    <div className={(coolDown && coolDown >= 300)
+      ? 'cooldownbox show' : 'cooldownbox'}>
       {coolDown && durationToString(coolDown, true)}
     </div>
   );

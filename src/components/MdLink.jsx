@@ -25,23 +25,32 @@ const MdLink = ({ href, title, refEmbed }) => {
 
   const desc = getLinkDesc(href);
 
-  // treat pixelplanet links separately
-  if (desc === window.location.hostname && href.includes('/#')) {
-    const coords = href.substring(href.indexOf('/#') + 1);
-    if (isPopUp() && window.opener && !window.opener.closed) {
-      return (
-        <a href={`/${coords}`} target="main">{title || coords}</a>
-      );
-    }
+  // handle pixelplanet and pixmap links differently
+  if ((desc === window.location.hostname || desc === 'pixmap.fun') && href.includes('/#')) {
+    // grab everything after the # since we need the full path
+    const path = href.substring(href.indexOf('#'));
+    // if it's a pixmap link, use our current domain instead
+    const linkPath = desc === 'pixmap.fun' 
+      ? `${window.location.origin}${path}`
+      : path;
+      
     return (
-      <a href={`/${coords}`}>{title || coords}</a>
+      <a 
+        href={linkPath}
+        style={{ color: '#007bff', textDecoration: 'underline', cursor: 'pointer' }}
+        onClick={(e) => {
+          e.preventDefault();
+          window.location.href = linkPath;
+        }}
+      >
+        {title || href}
+      </a>
     );
   }
 
   const embedObj = EMBEDS[desc];
   const embedAvailable = embedObj && embedObj[1](href);
   const Embed = embedObj && embedObj[0];
-
 
   let parsedTitle;
   if (title && titleAllowed.includes(desc)) {

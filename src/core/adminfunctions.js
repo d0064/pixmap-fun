@@ -515,6 +515,7 @@ export async function executeRollback(
   canvasid,
   logger = null,
   isAdmin = false,
+  time = null,
 ) {
   if (!canvasid) {
     return [403, 'canvasid not defined'];
@@ -527,11 +528,12 @@ export async function executeRollback(
     error = 'No date given';
   } else if (Number.isNaN(Number(date)) || date.length !== 8) {
     error = 'Invalid date';
+  } else if (time && time.length !== 4) {
+    error = 'Invalid time format (should be HHMM)';
   }
   if (error !== null) {
     return [403, error];
   }
-
 
   const parseCoords = validateCoorRange(ulcoor, brcoor, canvas.size);
   if (typeof parseCoords === 'string') {
@@ -552,17 +554,16 @@ export async function executeRollback(
     width,
     height,
     date,
+    time,
   );
   if (logger) {
     logger(
-    // eslint-disable-next-line max-len
-      `rolled back to *${date}* for *${width}*x*${height}* area at #${canvas.ident},${x},${y} with *${pxlCount}*pxls (+*${x}*+\\_+*${y}*+ - +*${u}*+\\_+*${v}*+)`,
+      `rolled back to *${date}*${time ? ` at *${time}*` : ''} for *${width}*x*${height}* area at #${canvas.ident},${x},${y} with *${pxlCount}*pxls (+*${x}*+\\_+*${y}*+ - +*${u}*+\\_+*${v}*+)`,
     );
   }
   return [
     200,
-    // eslint-disable-next-line max-len
-    `Successfully rolled back to ${date} for ${width}x${height} area at #${canvas.ident},${x},${y} with ${pxlCount}pxls (${ulcoor} - ${brcoor})`,
+    `Successfully rolled back to ${date}${time ? ` at ${time}` : ''} for ${width}x${height} area at #${canvas.ident},${x},${y} with ${pxlCount}pxls (${ulcoor} - ${brcoor})`,
   ];
 }
 

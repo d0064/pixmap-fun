@@ -20,7 +20,7 @@ async function zipDir(dir, outputFile) {
   ] = await list_entries(
     [path.normalize(dir)],
     is_windows,
-    'none', // keepParent
+    'full', // keepParent
     'none', // symlink
     false, // allowGit
     [], // exclude
@@ -40,5 +40,3 @@ async function zipDir(dir, outputFile) {
     is_windows,
   )
 }
-
-module.exports = zipDir;

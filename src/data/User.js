@@ -13,7 +13,7 @@ import { RegUser, Channel, UserBlock } from './sql';
 import { setCoolDown, getCoolDown } from './redis/cooldown';
 import { getUserRanks } from './redis/ranks';
 import { getIPv6Subnet } from '../utils/ip';
-import { ADMIN_IDS } from '../core/config';
+import { ADMIN_IDS, USE_MAILER } from '../core/config';
 
 
 export const regUserQueryInclude = [{
@@ -53,6 +53,7 @@ class User {
   regUser; // Object
   channels; // Object
   blocked; // Array
+  messages = []; // Add this line only
   /*
    * 0: nothing
    * 1: Admin
@@ -258,6 +259,7 @@ class User {
         blockDm: false,
         priv: false,
         mailreg: false,
+        bio: null,
       };
     }
     const { regUser } = this;
@@ -278,6 +280,7 @@ class User {
       ranking,
       dailyRanking,
       mailreg: !!(regUser.password),
+      bio: regUser.bio,
     };
   }
 }

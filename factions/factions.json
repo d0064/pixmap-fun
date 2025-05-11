@@ -1,0 +1,15 @@
+{
+    "factions": [
+      {
+        "id": 1,
+        "name": "Example Faction",
+        "description": "An example faction",
+        "flagPath": null,
+        "totalPixels": 0,
+        "dailyPixels": 0,
+        "members": [],
+        "createdAt": "2024-03-19T00:00:00.000Z"
+      }
+    ],
+    "invites": []
+  }

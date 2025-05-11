@@ -169,6 +169,8 @@ class SocketClient {
     const buffer = dehydrateRegChunk(chunkid);
     if (this.readyState === WebSocket.OPEN) {
       this.send(buffer);
+    } else {
+      this.msgQueue.push(buffer);
     }
   }
 
@@ -176,6 +178,8 @@ class SocketClient {
     const buffer = dehydrateDeRegMChunks(chunkids);
     if (this.readyState === WebSocket.OPEN) {
       this.send(buffer);
+    } else {
+      this.msgQueue.push(buffer);
     }
   }
 
@@ -233,6 +237,15 @@ class SocketClient {
 
   onMessage({ data: message }) {
     try {
+      // Try to parse as JSON for announcement
+      if (typeof message === 'string' && message.startsWith('{')) {
+        const data = JSON.parse(message);
+        if (data.type === 'announcement') {
+          // You may want to use a global event or a callback here
+          window.dispatchEvent(new CustomEvent('announcement', { detail: data }));
+          return;
+        }
+      }
       if (typeof message === 'string') {
         this.onTextMessage(message);
       } else {

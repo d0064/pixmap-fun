@@ -44,7 +44,7 @@ function generatePopUpPage(req) {
     <html lang="${lang}">
       <head>
         <meta charset="UTF-8" />
-        <title>${t`ppfun`}</title>
+        <title>${t`pm`}</title>
         <meta name="description" content="${t`PixelPlanet.Fun PopUp`}" />
         <meta name="google" content="nopagereadaloud" />
         <meta name="theme-color" content="#cae3ff" />
@@ -60,7 +60,6 @@ function generatePopUpPage(req) {
         <div id="app" class="popup">
         </div>
         ${scripts.map((script) => `<script src="${script}"></script>`).join('')}
-        <a data-jslicense="1" style="display: none;" href="/legal">JavaScript license information</a>
       </body>
     </html>
   `;

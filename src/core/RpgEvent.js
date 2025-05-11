@@ -96,7 +96,7 @@ class RpgEvent {
         fac /= 2;
         break;
       case 2:
-        fac *= 2;
+        fac *= 1;
         break;
       default:
         // nothing

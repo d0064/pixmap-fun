@@ -23,7 +23,6 @@ import {
   fetchChatMessages,
 } from '../../store/actions/thunks';
 
-
 const Chat = () => {
   const listRef = useRef();
   const targetRef = useRef();
@@ -38,6 +37,7 @@ const Chat = () => {
   const ownName = useSelector((state) => state.user.name);
   const fetching = useSelector((state) => state.fetching.fetchingChat);
   const { channels, messages, blocked } = useSelector((state) => state.chat);
+  const user = useSelector((state) => state.user);
 
   const {
     args,
@@ -201,6 +201,7 @@ const Chat = () => {
         onSubmit={(e) => handleSubmit(e)}
         style={{
           display: 'flex',
+          position: 'relative',
         }}
       >
         {(ownName) ? (
@@ -214,14 +215,14 @@ const Chat = () => {
               autoComplete="off"
               maxLength="200"
               type="text"
-              placeholder={t`Chat here`}
+              placeholder={t`Type here...`}
             />
             <button
               id="sendbtn"
               style={{ flexGrow: 0 }}
               type="submit"
             >
-              ‣
+              {t`Send`}
             </button>
           </React.Fragment>
         ) : (

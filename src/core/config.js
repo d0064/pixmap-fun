@@ -12,14 +12,12 @@ if (process.env.BROWSER) {
 
 export const ASSET_DIR = '/assets';
 
-export const PORT = 3000; //process.env.PORT || 8080; // TODO: This overrides the env port
-export const HOST = '31.57.96.58'; //process.env.HOST || 'localhost'; // TODO: This overrides the env
+export const PORT = process.env.PORT || 8080;
+export const HOST = process.env.HOST || 'localhost';
 
 export const USE_MAILER = parseInt(process.env.USE_MAILER, 10) || false;
 export const MAIL_ADDRESS = process.env.MAIL_ADDRESS
-  || 'donotreply@example.com';
-export const CONTACT_ADDRESS = process.env.CONTACT_ADDRESS
-  || 'admin@example.com';
+  || 'donotreply@pixelplanet.fun';
 
 const TILE_FOLDER_REL = process.env.TILE_FOLDER || 'tiles';
 export const TILE_FOLDER = path.resolve(TILE_FOLDER_REL);
@@ -99,3 +97,5 @@ export const CAPTCHA_TIME = parseInt(process.env.CAPTCHA_TIME, 10) || 30;
 export const CAPTCHA_TIMEOUT = parseInt(process.env.CAPTCHA_TIMEOUT, 10) || 120;
 
 export const SESSION_SECRET = process.env.SESSION_SECRET || 'dummy';
+
+export const FACTION_FLAG_PATH = path.join(__dirname, '../../public/factions');

@@ -3,13 +3,14 @@
  */
 
 import React, { useState } from 'react';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
+import { t } from 'ttag';
+import { openWindow } from '../store/actions/windows';
 
 import Canvastools from './ModCanvastools';
 import Admintools from './Admintools';
 import Watchtools from './ModWatchtools';
 import IIDTools from './ModIIDtools';
-
 
 const CONTENT = {
   Canvas: Canvastools,
@@ -20,11 +21,8 @@ const CONTENT = {
 
 function Modtools() {
   const [selectedPart, selectPart] = useState('Canvas');
-
   const userlvl = useSelector((state) => state.user.userlvl);
-
   const Content = CONTENT[selectedPart];
-
   const parts = Object.keys(CONTENT)
     .filter((part) => part !== 'Admin' || userlvl === 1);
 

@@ -2,7 +2,6 @@
  * chat mutes
  */
 import client from './client';
-import { getUserRanks } from './ranks';
 import { PREFIX as ALLOWED_PREFIX } from './isAllowedCache';
 
 const MUTE_PREFIX = 'mute';
@@ -113,9 +112,4 @@ export async function listMutec(channelId) {
   const key = `${MUTEC_PREFIX}:${channelId}`;
   const ret = await client.hKeys(key);
   return ret;
-}
-export async function getPixelCount(userId) {
-  // getUserRanks exports [ totalPixels, dailyPixels, totalRank, dailyRank ]
-  const [totalPixels] = await getUserRanks(userId);
-  return totalPixels;
 }

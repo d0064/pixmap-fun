@@ -1,7 +1,3 @@
-/**
- *
- */
-
 import React from 'react';
 import { useSelector, useDispatch, shallowEqual } from 'react-redux';
 import { FaUser, FaPaintBrush, FaFlipboard } from 'react-icons/fa';
@@ -9,7 +5,6 @@ import { t } from 'ttag';
 
 import { toggleOnlineCanvas } from '../store/actions';
 import { numberToString } from '../core/utils';
-
 
 const OnlineBox = () => {
   const [
@@ -39,7 +34,7 @@ const OnlineBox = () => {
           <span
             title={t`Online Users on Canvas`}
           >
-            {online[canvasId] || 0}<FaUser /><FaFlipboard />
+            {(online[canvasId] || 0)}<FaUser /><FaFlipboard />
           </span>
         )
         : (

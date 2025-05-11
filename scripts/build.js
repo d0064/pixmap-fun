@@ -11,7 +11,6 @@ const webpack = require('webpack');
 const validate = require("ttag-cli/dist/src/commands/validate").default;
 
 const minifyCss = require('./minifyCss');
-const createImages = require('./createImages');
 const zipDir = require('./zipDirectory');
 const serverConfig = require('../webpack.config.server.js');
 const clientConfig = require('../webpack.config.client.js');
@@ -164,86 +163,6 @@ function validateLangs(langs) {
   return brokenLangs;
 }
 
-/*
- * clean up before build and copy files
- */
-function cleanUpBeforeBuild(doBuildServer, doBuildClient) {
-  const parentDir = path.resolve(__dirname, '..');
-  const distDir = path.resolve(__dirname, '..', 'dist');
-  // remove files we need to regenerate
-  const webpackCachePath = path.join(parentDir, 'node_modules', '.cache', 'webpack');
-  fs.rmSync(webpackCachePath, { recursive: true, force: true });
-  if (doBuildClient && doBuildServer) {
-    const legalPath = path.join(distDir, 'public', 'legal');
-    fs.rmSync(legalPath, { recursive: true, force: true });
-  }
-  // copy necessary files
-  if (doBuildServer) {
-    // copy files to dist directory
-    [
-      'LICENSE',
-      'COPYING',
-      'CODE_OF_CONDUCT.md',
-      'AUTHORS',
-      path.join('src', 'canvases.json'),
-    ].forEach((f) => {
-      fs.copyFileSync(
-        path.join(parentDir, f),
-        path.join(distDir, path.basename(f)),
-      );
-    });
-    // copy folder to dist directory
-    [
-      'public',
-      path.join('deployment', 'captchaFonts'),
-    ].forEach((d) => {
-      fs.cpSync(
-        path.join(parentDir, d),
-        path.join(distDir, path.basename(d)),
-        { recursive: true },
-      );
-    });
-    // copy stuff we have to rename
-    fs.cpSync(
-      path.join(parentDir, 'src', 'data', 'redis', 'lua'),
-      path.join(distDir, 'workers', 'lua'),
-      { recursive: true },
-    );
-    fs.copyFileSync(
-      path.join(parentDir, 'deployment', 'example-ecosystem.yml'),
-      path.join(distDir, 'ecosystem.yml'),
-    );
-    fs.copyFileSync(
-      path.join(parentDir, 'deployment', 'example-ecosystem-backup.yml'),
-      path.join(distDir, 'ecosystem-backup.yml'),
-    );
-    /*
-     * overrides exist to deploy our own files
-     * that are not part of the repository, like logo.svg
-     */
-    const overrideDir = path.join(parentDir, 'overrides');
-    if (fs.existsSync(overrideDir)) {
-      fs.cpSync(
-        overrideDir,
-        path.join(distDir),
-        { dereference: true, recursive: true },
-      );
-    }
-  }
-}
-
-/*
- * clean up after build
- */
-function cleanUpAfterBuild(builtServer, builtClient) {
-  if (builtServer && builtClient) {
-    const assetPath = path.resolve(__dirname, '..', 'dist', 'public', 'assets');
-    fs.readdirSync(assetPath)
-      .filter((e) => e.endsWith('.LICENSE.txt'))
-      .forEach((l) => fs.rmSync(path.join(assetPath, l)));
-  }
-}
-
 
 function compile(webpackConfig) {
   return new Promise((resolve, reject) => {
@@ -320,6 +239,7 @@ async function buildClientsSync(avlangs) {
       analyze: false,
       extract: false,
       locale: lang,
+      clean: false,
       readonly: recursion,
     }));
   }
@@ -346,7 +266,7 @@ async function build() {
   const st = Date.now();
   // cleanup old files
   if (!recursion) {
-    cleanUpBeforeBuild(doBuildServer, doBuildClient);
+    fs.rmSync(path.resolve(__dirname, '..', 'node_modules', '.cache', 'webpack'), { recursive: true, force: true });
   }
 
   // decide which languages to build
@@ -399,6 +319,7 @@ async function build() {
         analyze: false,
         extract: (langs === 'all'),
         locale: avlangs.shift(),
+        clean: true,
         readonly: false,
       }));
 
@@ -406,17 +327,6 @@ async function build() {
       console.log(`Minify CSS assets...`);
       console.log('-----------------------------');
       await minifyCss();
-      
-      if (doBuildServer) {
-        /*
-         * server copies files into ./dist/public, it
-         * is needed for creating images
-         */
-        console.log('-----------------------------');
-        console.log(`Creating Images...`);
-        console.log('-----------------------------');
-        await createImages();
-      }
     }
 
     if (parallel) {
@@ -428,18 +338,14 @@ async function build() {
   await Promise.all(promises);
 
   if (!recursion) {
-    cleanUpAfterBuild(doBuildServer, doBuildClient);
-    if (doBuildServer && doBuildClient) {
-      console.log('-----------------------------');
-      console.log(`Archiving Source...`);
-      console.log('-----------------------------');
-      await zipDir(
-        path.resolve(__dirname, '..'),
-        path.resolve(__dirname, '..', 'dist', 'public', 'legal', 'source.zip'),
-      );
-      console.log('-----------------------------');
-    }
     console.log(`Finished building in ${(Date.now() - st) / 1000}s`);
+    /*
+    console.log('Archiving Source');
+    await zipDir(
+      path.resolve(__dirname, '..'),
+      path.resolve(__dirname, '..', 'dist', 'public', `source.zip`),
+    );
+    */
   } else {
     console.log(`Worker done in ${(Date.now() - st) / 1000}s`);
   }

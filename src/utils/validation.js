@@ -29,6 +29,12 @@ export function validateName(name) {
   if (!name) return t`Name can't be empty.`;
   if (name.length < 2) return t`Name must be at least 2 characters long`;
   if (name.length > 26) return t`Name must be shorter than 26 characters`;
+  
+  const regex = /^[A-Za-z0-9]+$/;
+  if (!regex.test(name)) {
+    return t`Name can only contain English letters and numbers.`;
+  }
+
   if (name.indexOf('@') !== -1
       || name.indexOf('/') !== -1
       || name.indexOf('\\') !== -1
@@ -37,6 +43,7 @@ export function validateName(name) {
       || name.indexOf('#') !== -1) {
     return t`Name contains invalid character like @, /, \\ or #`;
   }
+  
   return false;
 }
 

@@ -8,7 +8,7 @@ import { t } from 'ttag';
 
 import useInterval from './hooks/interval';
 import { getToday, dateToString, coordsFromString } from '../core/utils';
-import { shardOrigin } from '../store/actions/fetch';
+import { shardOrigin, requestHistoricalTimes } from '../store/actions/fetch';
 
 const keptState = {
   coords: '',
@@ -64,6 +64,7 @@ async function submitProtAction(
 
 async function submitRollback(
   date,
+  time,
   canvas,
   tlcoords,
   brcoords,
@@ -72,6 +73,7 @@ async function submitRollback(
   const data = new FormData();
   const timeString = dateToString(date);
   data.append('rollback', timeString);
+  data.append('rollbacktime', time);
   data.append('canvasid', canvas);
   data.append('ulcoor', tlcoords);
   data.append('brcoor', brcoords);
@@ -146,9 +148,11 @@ function ModCanvastools() {
   const [cleanAction, selectCleanAction] = useState('spare');
   const [protAction, selectProtAction] = useState('protect');
   const [date, selectDate] = useState(maxDate);
+  const [time, setTime] = useState('00:00');
   const [resp, setResp] = useState(null);
   const [cleanerstats, setCleanerStats] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  const [times, setTimes] = useState([]);
 
   const [
     canvasId,
@@ -161,6 +165,16 @@ function ModCanvastools() {
   useEffect(() => {
     selectCanvas(canvasId);
   }, [canvasId]);
+
+  useEffect(() => {
+    if (date) {
+      requestHistoricalTimes(date, selectedCanvas).then((newTimes) => {
+        if (newTimes && newTimes.length) {
+          setTimes(newTimes);
+        }
+      });
+    }
+  }, [date, selectedCanvas]);
 
   let descAction;
   switch (imageAction) {
@@ -194,6 +208,10 @@ function ModCanvastools() {
     case 'makenull':
       // eslint-disable-next-line max-len
       descCleanAction = t`Turn every pixel in area to 0 (YOU REALLY SHOULDN'T DO THAT ON ANY AREA THAT ISN'T ALREADY MOSTLY 0)`;
+      break;
+    case 'makeblank':
+      // eslint-disable-next-line max-len
+      descCleanAction = t`Turn every pixel in area to white`;
       break;
     default:
       // nothing
@@ -406,20 +424,62 @@ function ModCanvastools() {
         <div>
           <br />
           <div className="modaldivider" />
-          <h3>{t`Rollback to Date`}</h3>
+          <h3>{t`Rollback to Date and Time`}</h3>
           <p>
-            {t`Rollback an area of the canvas to a set date (00:00 UTC)`}
+            {t`Rollback an area of the canvas to a specific date and time`}
           </p>
-          <input
-            type="date"
-            value={date}
-            pattern="\d{4}-\d{2}-\d{2}"
-            min={canvases[selectedCanvas].sd}
-            max={maxDate}
-            onChange={(evt) => {
-              selectDate(evt.target.value);
-            }}
-          />
+          <div className="historyselect">
+            <input
+              type="date"
+              value={date}
+              pattern="\d{4}-\d{2}-\d{2}"
+              min={canvases[selectedCanvas].sd}
+              max={maxDate}
+              onChange={(evt) => {
+                selectDate(evt.target.value);
+              }}
+            />
+            <div className="timeselcon">
+              {times.length > 0 && (
+                <div className="timesel">
+                  <button
+                    type="button"
+                    className="hsar"
+                    onClick={() => {
+                      const currentIndex = times.indexOf(time);
+                      if (currentIndex > 0) {
+                        setTime(times[currentIndex - 1]);
+                      }
+                    }}
+                  >←</button>
+                  <select
+                    value={time}
+                    onChange={(evt) => setTime(evt.target.value)}
+                  >
+                    {times.map((value) => (
+                      <option
+                        key={value}
+                        value={value}
+                      >
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="hsar"
+                    onClick={() => {
+                      const currentIndex = times.indexOf(time);
+                      if (currentIndex < times.length - 1) {
+                        setTime(times[currentIndex + 1]);
+                      }
+                    }}
+                  >→</button>
+                </div>
+              )}
+              {!times.length && <p>{t`Select Date above`}</p>}
+            </div>
+          </div>
           <p>
             {t`Top-left corner`}:&nbsp;
             <input
@@ -473,6 +533,7 @@ function ModCanvastools() {
               setSubmitting(true);
               submitRollback(
                 date,
+                time.replace(':', ''),
                 selectedCanvas,
                 keptState.tlrcoords,
                 keptState.brrcoords,
@@ -500,7 +561,7 @@ function ModCanvastools() {
           selectCleanAction(sel.options[sel.selectedIndex].value);
         }}
       >
-        {['spare', 'spareext', 'spareextu', 'makenull'].map((opt) => (
+        {['spare', 'spareext', 'spareextu', 'makenull', 'makeblank'].map((opt) => (
           <option
             key={opt}
             value={opt}

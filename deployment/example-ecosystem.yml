@@ -6,14 +6,37 @@ apps:
     watch_delay: 5000
     env:
       PORT: 3000
-      HOST: "0.0.0.0"
+      HOST: "127.0.0.1"
       REDIS_URL: 'redis://localhost:6379'
-      MYSQL_HOST: "localhost"
-      MYSQL_USER: "small"
-      MYSQL_DATABASE: "small5"
-      MYSQL_PW: "small123"
-      SESSION_SECRET: "ayyylmao"
-      ADMIN_IDS: "4,5,11"
+      MYSQL_HOST: "127.0.0.1"
+      MYSQL_USER: "pterodactyl"
+      MYSQL_DATABASE: "panel"
+      MYSQL_PW: "yourPassword"
+      SESSION_SECRET: "lechwdymbro123@"
 
+      USE_XREALIP: 1
+      ADMIN_IDS: 1, 4, 201, 1985, 9585, 11615, 206501
+      
+      GUILDED_INVITE: 'https://discord.gg/KXQf9q9RjV'
 
+      SHARD_NAME: 'scb'
+      CORS_HOSTS: 'pixmap.fun,scb.pixmap.fun'
+      HOURLY_EVENT: 1
+      BACKUP_URL: 'https://backup.pixmap.fun/'
+      BACKUP_DIR: '/var/www/ppbc/history'
 
+      USE_PROXYCHECK: 1
+      PROXYCHECK_KEY: '481158-48v729-w39009-pz727j'
+
+      DISCORD_CLIENT_ID: '1155568486832164874'
+      DISCORD_CLIENT_SECRET: 'jiZLi4O1p2wP03-_c007em6LPLZbSKXq'
+
+      GOOGLE_CLIENT_ID: '338157897751-9revgejo1hgqeh9d1e65tlq027jv4tfk.apps.googleusercontent.com'
+      GOOGLE_CLIENT_SECRET: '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'
+
+      REDDIT_CLIENT_ID: 'FQKznpFu4FC-DjNXvyKaLw'
+      REDDIT_CLIENT_SECRET: 'uzfc7vR46APVxKMG8Kh5XtON8CLqOg'
+
+      USE_MAILER: 1
+      MAIL_ADDRESS: 'noreply@pixmap.fun'
+      APISOCKET_KEY: 'lechninkeliscoolanddemtoo123'

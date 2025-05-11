@@ -257,39 +257,67 @@ class ChunkLoader2D extends ChunkLoader {
 
   async fetchBaseChunk(cx, cy, chunkRGB) {
     this.bcReqChunk(chunkRGB);
-    try {
-      const url = `${shardOrigin}/chunks/${this.canvasId}/${cx}/${cy}.bmp`;
-      const response = await fetch(url);
-      if (response.ok) {
-        const arrayBuffer = await response.arrayBuffer();
-        if (arrayBuffer.byteLength) {
-          const chunkArray = new Uint8Array(arrayBuffer);
-          chunkRGB.fromBuffer(chunkArray);
+    let retryCount = 0;
+    const maxRetries = 5;
+    const baseDelay = 1000; // 1 second
+
+    while (retryCount < maxRetries) {
+      try {
+        const url = `${shardOrigin}/chunks/${this.canvasId}/${cx}/${cy}.bmp`;
+        const response = await fetch(url);
+        if (response.ok) {
+          const arrayBuffer = await response.arrayBuffer();
+          if (arrayBuffer.byteLength) {
+            const chunkArray = new Uint8Array(arrayBuffer);
+            chunkRGB.fromBuffer(chunkArray);
+            this.bcRecChunk(chunkRGB);
+            return; // Success, exit the retry loop
+          } else {
+            throw new Error('Chunk response was invalid');
+          }
         } else {
-          throw new Error('Chunk response was invalid');
+          throw new Error(`Network response was not ok: ${response.status}`);
         }
-        this.bcRecChunk(chunkRGB);
-      } else {
-        throw new Error('Network response was not ok.');
+      } catch (error) {
+        retryCount++;
+        if (retryCount === maxRetries) {
+          chunkRGB.empty();
+          chunkRGB.recUpdates = true;
+          this.bcReqChunkFail(chunkRGB, error);
+          return;
+        }
+        // Exponential backoff: wait longer between each retry
+        const delay = baseDelay * Math.pow(2, retryCount - 1);
+        await new Promise(resolve => setTimeout(resolve, delay));
       }
-    } catch (error) {
-      chunkRGB.empty();
-      chunkRGB.recUpdates = true;
-      this.bcReqChunkFail(chunkRGB, error);
     }
   }
 
   async fetchTile(zoom, cx, cy, chunkRGB) {
     this.bcReqChunk(chunkRGB);
-    try {
-    // eslint-disable-next-line max-len
-      const url = `/tiles/${this.canvasId}/${zoom}/${cx}/${cy}.webp`;
-      const img = await loadImage(url);
-      chunkRGB.fromImage(img);
-      this.bcRecChunk(chunkRGB);
-    } catch (error) {
-      chunkRGB.empty();
-      this.bcReqChunkFail(chunkRGB, error);
+    let retryCount = 0;
+    const maxRetries = 5;
+    const baseDelay = 1000; // 1 second
+
+    while (retryCount < maxRetries) {
+      try {
+        const url = `/tiles/${this.canvasId}/${zoom}/${cx}/${cy}.webp`;
+        const img = await loadImage(url);
+        chunkRGB.fromImage(img);
+        this.bcRecChunk(chunkRGB);
+        return; // Success, exit the retry loop
+      } catch (error) {
+        retryCount++;
+        if (retryCount === maxRetries) {
+          chunkRGB.empty();
+          chunkRGB.recUpdates = true;
+          this.bcReqChunkFail(chunkRGB, error);
+          return;
+        }
+        // Exponential backoff: wait longer between each retry
+        const delay = baseDelay * Math.pow(2, retryCount - 1);
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
     }
   }
 }

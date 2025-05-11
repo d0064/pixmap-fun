@@ -21,7 +21,11 @@ import { checkIfMuted } from '../data/redis/chat';
 
 
 class APISocketServer {
-  wss; // WebSocket.Server
+  constructor() {
+    this.wss;
+    this.chunkQueue = [];
+    this.isConnected = false;
+  }
 
   initialize() {
     logger.info('Starting API websocket server');
@@ -55,6 +59,8 @@ class APISocketServer {
           this.onTextMessage(message, ws);
         }
       });
+
+      this.onConnection(ws);
     });
 
     this.broadcastOnlineCounter = this.broadcastOnlineCounter.bind(this);
@@ -292,6 +298,36 @@ class APISocketServer {
       ws.ping(() => {});
       return null;
     });
+  }
+
+  onConnection(ws) {
+    ws.on('open', () => {
+      this.isConnected = true;
+      this.processChunkQueue();
+    });
+
+    ws.on('close', () => {
+      this.isConnected = false;
+    });
+  }
+
+  sendChunk(chunk) {
+    if (this.isConnected) {
+      ws.send(chunk);
+    } else {
+      this.chunkQueue.push(chunk);
+    }
+  }
+
+  processChunkQueue() {
+    if (this.isConnected) {
+      while (this.chunkQueue.length > 0) {
+        const chunk = this.chunkQueue.shift();
+        ws.send(chunk);
+      }
+    } else {
+      setTimeout(() => this.processChunkQueue(), 100); // Retry after 100ms
+    }
   }
 }
 

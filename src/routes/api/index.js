@@ -5,6 +5,8 @@ import passport from '../../core/passport';
 import logger from '../../core/logger';
 import User from '../../data/User';
 import { getIPFromRequest } from '../../utils/ip';
+import { Faction } from '../../data/sql/index.js';
+import { Op } from 'sequelize';
 
 import me from './me';
 import auth from './auth';
@@ -103,10 +105,12 @@ router.post('/banme', banme);
 
 router.use('/auth', auth);
 
-// eslint-disable-next-line no-unused-vars
+// Add proper error handling middleware
 router.use((err, req, res, next) => {
-  res.status(400).json({
-    errors: [err.message],
+  logger.error(`API Error: ${err.message}`);
+  res.status(500).json({
+    success: false,
+    error: 'Internal server error'
   });
 });
 

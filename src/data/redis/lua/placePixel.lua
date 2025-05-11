@@ -99,6 +99,13 @@ if KEYS[4] ~= "nope" then
     cd = icd
   end
 end
+-- Check if user is banned
+local id = ARGV[6]
+local bannedStatus = redis.call('get', 'banned:' .. id)
+if bannedStatus == '1' then
+  ret[1] = 15 -- Custom error code for banned users
+  return ret
+end
 -- set pixels
 local pxlcd = 0
 local pxlcnt = 0

@@ -32,7 +32,7 @@ export const pixelLogger = createLogger({
   transports: [
     new DailyRotateFile({
       filename: `${PIXELLOGGER_PREFIX}%DATE%.log`,
-      maxFiles: '14d',
+      maxFiles: '365d',
       utc: true,
       colorize: false,
     }),
@@ -48,8 +48,8 @@ export const proxyLogger = createLogger({
     new DailyRotateFile({
       level: 'info',
       filename: `${PROXYLOGGER_PREFIX}%DATE%.log`,
-      maxsize: '10m',
-      maxFiles: '14d',
+      maxsize: '20m',
+      maxFiles: '32d',
       utc: true,
       colorize: false,
     }),
@@ -62,8 +62,8 @@ export const modtoolsLogger = createLogger({
     new DailyRotateFile({
       level: 'info',
       filename: `${MODTOOLLOGGER_PREFIX}%DATE%.log`,
-      maxSize: '20m',
-      maxFiles: '14d',
+      maxSize: '50m',
+      maxFiles: '32d',
       utc: true,
       colorize: false,
     }),

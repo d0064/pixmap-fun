@@ -88,6 +88,7 @@ async function makeAPIPOSTRequest(
     url = `${shardOrigin}${url}`;
   }
   try {
+    console.log('About to fetch:', url, body);
     const response = await fetchWithTimeout(url, {
       method: 'POST',
       credentials: (credentials) ? 'include' : 'omit',
@@ -96,9 +97,10 @@ async function makeAPIPOSTRequest(
       },
       body: JSON.stringify(body),
     });
-
+    console.log('Fetch response:', response);
     return parseAPIresponse(response);
   } catch (e) {
+    console.error('Fetch error:', e);
     return {
       errors: [t`Could not connect to server, please try again later :(`],
     };

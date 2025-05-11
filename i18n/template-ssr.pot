@@ -3,107 +3,68 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Plural-Forms: nplurals=2; plural=(n!=1);\n"
 
-#: src/core/ChatProvider.js:434
+#: src/core/ChatProvider.js:859
+#, javascript-format
+msgid "There is a cooldown on this chat channel, Please try again in ${ waitTime }s"
+msgstr ""
+
+#: src/core/ChatProvider.js:866
+msgid "You are banned, You can not type"
+msgstr ""
+
+#: src/core/ChatProvider.js:894
 msgid "You can not send chat messages while using a proxy"
 msgstr ""
 
-#: src/core/ChatProvider.js:436
+#: src/core/ChatProvider.js:896
 msgid "Your country is temporary muted from this chat channel"
 msgstr ""
 
-#: src/core/ChatProvider.js:439
+#: src/core/ChatProvider.js:899
 msgid "You are permanently muted, join our guilded to appeal the mute"
 msgstr ""
 
-#: src/core/ChatProvider.js:441
+#: src/core/ChatProvider.js:901
 msgid "You are banned"
 msgstr ""
 
-#: src/core/ChatProvider.js:443
+#: src/core/ChatProvider.js:903
 msgid "Your Internet Provider is banned"
 msgstr ""
 
-#: src/core/ChatProvider.js:448
+#: src/core/ChatProvider.js:908
 #, javascript-format
 msgid "You are muted for another ${ timeMin } minutes"
 msgstr ""
 
-#: src/core/ChatProvider.js:450
+#: src/core/ChatProvider.js:910
 #, javascript-format
 msgid "You are muted for another ${ ttl } seconds"
 msgstr ""
 
-#: src/core/ChatProvider.js:467
+#: src/core/ChatProvider.js:927
 #, javascript-format
 msgid "You are sending messages too fast, you have to wait ${ waitTime }s :("
 msgstr ""
 
-#: src/core/ChatProvider.js:471
+#: src/core/ChatProvider.js:931
 msgid "You don't have access to this channel"
 msgstr ""
 
-#: src/core/ChatProvider.js:490
+#: src/core/ChatProvider.js:950
 msgid "Your mail has to be verified in order to chat"
 msgstr ""
 
-#: src/core/ChatProvider.js:500
+#: src/core/ChatProvider.js:960
 msgid "You can't send a message this long :("
 msgstr ""
 
-#: src/core/ChatProvider.js:504
+#: src/core/ChatProvider.js:964
 msgid "Please use int channel"
 msgstr ""
 
-#: src/core/ChatProvider.js:512
+#: src/core/ChatProvider.js:972
 msgid "Stop flooding."
-msgstr ""
-
-#: src/routes/reset_password.js:39
-msgid "You sent an empty password or invalid data :("
-msgstr ""
-
-#: src/routes/reset_password.js:51
-msgid "This password-reset link isn't valid anymore :("
-msgstr ""
-
-#: src/routes/reset_password.js:62
-msgid "Your passwords do not match :("
-msgstr ""
-
-#: src/routes/reset_password.js:77
-msgid "User doesn't exist in our database :("
-msgstr ""
-
-#: src/routes/reset_password.js:89
-msgid "Password successfully changed."
-msgstr ""
-
-#: src/routes/reset_password.js:108
-msgid "Invalid url :( Please check your mail again."
-msgstr ""
-
-#: src/ssr/Globe.jsx:37
-msgid "PixelPlanet.Fun 3DGlobe"
-msgstr ""
-
-#: src/ssr/Globe.jsx:38
-msgid "A 3D globe of our whole map"
-msgstr ""
-
-#: src/ssr/Globe.jsx:51
-msgid "Double click on globe to go back."
-msgstr ""
-
-#: src/ssr/Globe.jsx:52
-msgid "Loading..."
-msgstr ""
-
-#: src/ssr/PopUp.jsx:47
-msgid "ppfun"
-msgstr ""
-
-#: src/ssr/PopUp.jsx:48
-msgid "PixelPlanet.Fun PopUp"
 msgstr ""
 
 #: src/utils/validation.js:17
@@ -138,25 +99,84 @@ msgstr ""
 msgid "Name must be shorter than 26 characters"
 msgstr ""
 
-#: src/utils/validation.js:38
+#: src/utils/validation.js:35
+msgid "Name can only contain English letters and numbers."
+msgstr ""
+
+#: src/utils/validation.js:44
 msgid "Name contains invalid character like @, /, \\ or #"
 msgstr ""
 
-#: src/utils/validation.js:53
+#: src/utils/validation.js:60
 msgid "No password given."
 msgstr ""
 
-#: src/utils/validation.js:56
+#: src/utils/validation.js:63
 msgid "Password must be at least 6 characters long."
 msgstr ""
 
-#: src/utils/validation.js:59
+#: src/utils/validation.js:66
 msgid "Password must be shorter than 60 characters."
 msgstr ""
 
+#: src/routes/reset_password.js:39
+msgid "You sent an empty password or invalid data :("
+msgstr ""
+
+#: src/routes/reset_password.js:51
+msgid "This password-reset link isn't valid anymore :("
+msgstr ""
+
+#: src/routes/reset_password.js:62
+msgid "Your passwords do not match :("
+msgstr ""
+
+#: src/routes/reset_password.js:77
+msgid "User doesn't exist in our database :("
+msgstr ""
+
+#: src/routes/reset_password.js:89
+msgid "Password successfully changed."
+msgstr ""
+
+#: src/routes/reset_password.js:108
+msgid "Invalid url :( Please check your mail again."
+msgstr ""
+
+#: src/ssr/Globe.jsx:37
+msgid "PixMap.Fun 3DGlobe"
+msgstr ""
+
+#: src/ssr/Globe.jsx:38
+msgid "A 3D globe of our whole map"
+msgstr ""
+
+#: src/ssr/Globe.jsx:51
+msgid "Double click on globe to go back."
+msgstr ""
+
+#: src/ssr/Globe.jsx:52
+msgid "Loading..."
+msgstr ""
+
+#: src/ssr/Main.jsx:58
+msgid "PixMap.Fun"
+msgstr ""
+
+#: src/ssr/Main.jsx:59
+msgid "Place color pixels on an map styled canvas with other players online"
+msgstr ""
+
+#: src/ssr/PopUp.jsx:47
+msgid "pm"
+msgstr ""
+
+#: src/ssr/PopUp.jsx:48
+msgid "PixelPlanet.Fun PopUp"
+msgstr ""
+
 #: src/ssr/PasswordReset.jsx:20
-#: src/ssr/PasswordReset.jsx:40
-msgid "PixelPlanet.fun Password Reset"
+msgid "PixMap.fun Password Reset"
 msgstr ""
 
 #: src/ssr/PasswordReset.jsx:21
@@ -176,7 +196,11 @@ msgid "Click here"
 msgstr ""
 
 #: src/ssr/PasswordReset.jsx:30
-msgid "to go back to pixelplanet"
+msgid "to go back to pixmap"
+msgstr ""
+
+#: src/ssr/PasswordReset.jsx:40
+msgid "PixMap.Fun Password Reset"
 msgstr ""
 
 #: src/ssr/PasswordReset.jsx:50
@@ -196,6 +220,10 @@ msgstr ""
 msgid "Submit"
 msgstr ""
 
+#: src/routes/api/baninfo.js:32
+msgid "You are not banned"
+msgstr ""
+
 #: src/routes/api/modtools.js:53
 msgid "You are not logged in"
 msgstr ""
@@ -204,12 +232,23 @@ msgstr ""
 msgid "You are not allowed to access this page"
 msgstr ""
 
-#: src/routes/api/modtools.js:207
+#: src/routes/api/modtools.js:215
 msgid "Just admins can do that"
 msgstr ""
 
-#: src/routes/api/baninfo.js:32
-msgid "You are not banned"
+#: src/routes/api/auth/verify.js:26
+#: src/routes/api/auth/verify.js:35
+msgid "Mail verification"
+msgstr ""
+
+#: src/routes/api/auth/verify.js:27
+msgid "You are now verified :)"
+msgstr ""
+
+#: src/routes/api/auth/verify.js:35
+msgid ""
+"Your mail verification code is invalid or already expired :(, please "
+"request a new one."
 msgstr ""
 
 #: src/routes/api/auth/change_mail.js:44
@@ -218,14 +257,14 @@ msgstr ""
 msgid "You are not authenticated."
 msgstr ""
 
-#: src/routes/api/auth/delete_account.js:46
-msgid "Muted Users can not delete their account."
-msgstr ""
-
 #: src/routes/api/auth/change_mail.js:53
 #: src/routes/api/auth/change_passwd.js:43
 #: src/routes/api/auth/delete_account.js:55
 msgid "Incorrect password!"
+msgstr ""
+
+#: src/routes/api/auth/logout.js:11
+msgid "You are not even logged in."
 msgstr ""
 
 #: src/routes/api/auth/delete_account.js:65
@@ -233,8 +272,8 @@ msgstr ""
 msgid "Server error when logging out."
 msgstr ""
 
-#: src/routes/api/auth/logout.js:11
-msgid "You are not even logged in."
+#: src/routes/api/auth/delete_account.js:46
+msgid "Muted Users can not delete their account."
 msgstr ""
 
 #: src/routes/api/auth/change_mail.js:22
@@ -274,27 +313,12 @@ msgstr ""
 msgid "Failed to establish session after register :("
 msgstr ""
 
-#: src/routes/api/auth/verify.js:26
-#: src/routes/api/auth/verify.js:35
-msgid "Mail verification"
-msgstr ""
-
-#: src/routes/api/auth/verify.js:27
-msgid "You are now verified :)"
-msgstr ""
-
-#: src/routes/api/auth/verify.js:35
-msgid ""
-"Your mail verification code is invalid or already expired :(, please "
-"request a new one."
-msgstr ""
-
 #: src/routes/api/auth/change_mail.js:62
 msgid "Muted Users can not do this."
 msgstr ""
 
 #: src/ssr/RedirectionPage.jsx:19
-msgid "PixelPlanet.fun Accounts"
+msgid "PixMap.Fun Accounts"
 msgstr ""
 
 #: src/ssr/RedirectionPage.jsx:29
@@ -303,98 +327,123 @@ msgstr ""
 
 #: src/ssr/RedirectionPage.jsx:30
 #, javascript-format
-msgid "Or ${ clickHere } to go back to pixelplanet"
-msgstr ""
-
-#: src/canvasesDesc.js:20
-msgid "Earth"
+msgid "Or ${ clickHere } to go back to pixmap"
 msgstr ""
 
 #: src/canvasesDesc.js:21
-msgid "Moon"
+msgid "Earth"
 msgstr ""
 
 #: src/canvasesDesc.js:22
-msgid "3D Canvas"
+msgid "Moon"
 msgstr ""
 
 #: src/canvasesDesc.js:23
-msgid "Coronavirus"
+msgid "3D Canvas"
 msgstr ""
 
 #: src/canvasesDesc.js:24
-msgid "PixelZone"
-msgstr ""
-
-#: src/canvasesDesc.js:25
-msgid "PixelCanvas"
-msgstr ""
-
-#: src/canvasesDesc.js:26
 msgid "1bit"
 msgstr ""
 
-#: src/canvasesDesc.js:27
+#: src/canvasesDesc.js:25
 msgid "Top10"
 msgstr ""
 
+#: src/canvasesDesc.js:26
+msgid "Mini Map"
+msgstr ""
+
+#: src/canvasesDesc.js:27
+msgid "MiddleEarth"
+msgstr ""
+
 #: src/canvasesDesc.js:28
-msgid "2bit"
+msgid "MiniMap"
 msgstr ""
 
 #: src/canvasesDesc.js:29
-msgid "Minimap"
+msgid "R/Place Clone"
+msgstr ""
+
+#: src/canvasesDesc.js:30
+msgid "Art Canvas"
+msgstr ""
+
+#: src/canvasesDesc.js:31
+msgid "Christmas Canvas"
 msgstr ""
 
 #: src/canvasesDesc.js:32
-msgid "Our main canvas, a huge map of the world. Place anywhere you like!"
+msgid "Grind Canvas"
 msgstr ""
 
 #: src/canvasesDesc.js:33
+msgid "Real Earth"
+msgstr ""
+
+#: src/canvasesDesc.js:36
+msgid "Our main canvas, a huge map of the world. Place everywhere you like"
+msgstr ""
+
+#: src/canvasesDesc.js:37
 msgid ""
 "Moon canvas. Safe space for art. No flags or large text (unless part of "
 "art) or art larger than 1.5k x 1.5k pixels."
 msgstr ""
 
-#: src/canvasesDesc.js:34
-msgid "Place Voxels on a 3D canvas with others."
-msgstr ""
-
-#: src/canvasesDesc.js:35
-msgid "Special canvas to spread awareness of SARS-CoV2 (take the vax)."
-msgstr ""
-
-#: src/canvasesDesc.js:36
-msgid "Mirror of PixelZone"
-msgstr ""
-
-#: src/canvasesDesc.js:37
-msgid "Mirror of PixelCanvas"
-msgstr ""
-
 #: src/canvasesDesc.js:38
-msgid "Black and White canvas"
+msgid "Place Voxels on a 3D canvas with others"
 msgstr ""
 
 #: src/canvasesDesc.js:39
+msgid "Black and White canvas"
+msgstr ""
+
+#: src/canvasesDesc.js:40
 msgid ""
 "A canvas for the most active players from the the previous day. Daily "
 "ranking updates at 00:00 UTC."
 msgstr ""
 
-#: src/canvasesDesc.js:40
-msgid "Only four colors. Same rules as moon!"
+#: src/canvasesDesc.js:41
+msgid "Map canvas but in a minimized version for those who want more fun!"
 msgstr ""
 
-#: src/canvasesDesc.js:41
+#: src/canvasesDesc.js:42
 msgid ""
-"Conquer land on a smaller earth with protected ocean. Shares cooldown with "
-"earth canvas!"
+"Join the battle between good and evil, men, elves, orcs, hobbits, dwarves, "
+"Error, Rohan, Angmar, Mordor! Come make your mark and build empires on "
+"Middle Earth! https://discord.com/invite/Mdp9Fyb8tm"
+msgstr ""
+
+#: src/canvasesDesc.js:43
+msgid "The MiniMap canvas but 4x smaller than the main map!"
+msgstr ""
+
+#: src/canvasesDesc.js:44
+msgid "R/Place like canvas but with MUCH lower cooldown"
+msgstr ""
+
+#: src/canvasesDesc.js:45
+msgid "Art Canvas to draw arts, No more than 1000x1000 arts allowed or any griefing"
+msgstr ""
+
+#: src/canvasesDesc.js:46
+msgid "Christmas Canvas! No Griefing allowed"
+msgstr ""
+
+#: src/canvasesDesc.js:47
+msgid "Grinding Canvas for Grinding only"
+msgstr ""
+
+#: src/canvasesDesc.js:48
+msgid "Real Earth Canvas"
 msgstr ""
 
 #: src/core/MailProvider.js:66
 #, javascript-format
-msgid "Welcome ${ name } to PixelPlanet, please verify your mail"
+msgid "Welcome ${ name } to PixMap, please verify your mail"
 msgstr ""
 
 #: src/core/MailProvider.js:67
@@ -434,7 +483,7 @@ msgid ""
 msgstr ""
 
 #: src/core/MailProvider.js:103
-msgid "You forgot your password for PixelPlanet? Get a new one here"
+msgid "You forgot your password for PixMap? Get a new one here"
 msgstr ""
 
 #: src/core/MailProvider.js:104

@@ -8,6 +8,7 @@ import CanvasSelect from './CanvasSelect';
 import Archive from './Archive';
 import Chat from './Chat';
 import ForgotPassword from './ForgotPassword';
+import UserProfile from './UserProfile';
 
 export default {
   HELP: [Help, t`Help`],
@@ -18,6 +19,7 @@ export default {
   CHAT: [Chat, t`Chat`],
   CANVAS_SELECTION: [CanvasSelect, t`Canvas Selection`],
   ARCHIVE: [Archive, t`Canvas Archive`],
+  USER_PROFILE: [UserProfile, t`User Profile`],
   /* other windows */
 };
 

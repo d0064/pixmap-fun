@@ -75,8 +75,7 @@ export const pubsub = {
 
 export const connect = async () => {
   // eslint-disable-next-line no-console
-  const now = new Date().toISOString();
-  console.log(`${now} -- Connecting to redis server at ${REDIS_URL}`);
+  console.log(`Connecting to redis server at ${REDIS_URL}`);
   await client.connect();
   if (SHARD_NAME && isMainThread) {
     const subscriber = client.duplicate();

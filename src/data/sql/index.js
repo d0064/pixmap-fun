@@ -5,6 +5,9 @@ import UserChannel from './UserChannel';
 import Message from './Message';
 import UserBlock from './UserBlock';
 import IPInfo from './IPInfo';
+import Faction from './Faction';
+import FactionInvite from './FactionInvite';
+import FactionMember from './FactionMember';
 
 /*
  * User Channel access
@@ -35,6 +38,14 @@ RegUser.belongsToMany(RegUser, {
   foreignKey: 'buid',
 });
 
+/*
+ * Faction relationships
+ */
+RegUser.belongsToMany(Faction, { through: FactionMember });
+Faction.belongsToMany(RegUser, { through: FactionMember });
+
+FactionInvite.belongsTo(RegUser);
+
 export {
   Whitelist,
   RegUser,
@@ -43,4 +54,7 @@ export {
   Message,
   UserBlock,
   IPInfo,
+  Faction,
+  FactionInvite,
+  FactionMember,
 };

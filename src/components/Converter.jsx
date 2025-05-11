@@ -21,7 +21,7 @@ import { copyCanvasToClipboard } from '../utils/clipboard';
 
 function downloadOutput() {
   const output = document.getElementById('imgoutput');
-  output.toBlob((blob) => fileDownload(blob, 'ppfunconvert.png'));
+  output.toBlob((blob) => fileDownload(blob, 'pmconvert.png'));
 }
 
 let renderOpts = null;

@@ -1,4 +1,3 @@
-
 import {
   TILE_SIZE,
   THREE_TILE_SIZE,
@@ -231,14 +230,9 @@ export function durationToString(
   smallest = false,
 ) {
   const seconds = Math.ceil(ms / 1000);
-  let timestring;
-  if (seconds < 60 && smallest) {
-    timestring = seconds;
-  } else {
-    // eslint-disable-next-line max-len
-    timestring = `${Math.floor(seconds / 60)}:${(`0${seconds % 60}`).slice(-2)}`;
-  }
-  return timestring;
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  return `${minutes}:${(`0${remainingSeconds}`).slice(-2)}`;
 }
 
 /*

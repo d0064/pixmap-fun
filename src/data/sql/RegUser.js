@@ -28,6 +28,12 @@ const RegUser = sequelize.define('User', {
     allowNull: false,
   },
 
+  // Add bio field
+  bio: {
+    type: `${DataTypes.CHAR(200)} CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+    allowNull: true,
+  },
+
   /*
    * if account is private,
    * exclude it from statistics etc.
@@ -93,6 +99,21 @@ const RegUser = sequelize.define('User', {
     type: DataTypes.DATE,
     allowNull: true,
   },
+
+  // Add faction-related fields
+  totalFactionPixels: {
+    type: DataTypes.BIGINT.UNSIGNED,
+    defaultValue: 0
+  },
+  dailyFactionPixels: {
+    type: DataTypes.BIGINT.UNSIGNED,
+    defaultValue: 0,
+    allowNull: false
+  },
+  lastFactionPixelReset: {
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
+  }
 }, {
   timestamps: true,
   updatedAt: false,

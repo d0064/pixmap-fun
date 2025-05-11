@@ -187,96 +187,89 @@ export default class MString {
   }
 
   /*
-   * Convoluted way to check if the current ':' is part of a link
-   * we do not check for a 'http' because we might support application links
-   * like tg://... or discord://..
-   * returns the link or false if there is none
-   * moves iter forward to after the link, if there's one
-   */
-  checkIfLink(enclosure = false) {
-    let cIter = this.iter;
-    if (!this.txt.startsWith('://', cIter) || cIter < 3) {
-      return null;
-    }
-
-    let linkStart = cIter - 1;
-    for (; linkStart >= 0
-      && !MString.isWhiteSpace(this.txt[linkStart])
-      && this.txt[linkStart] !== '('; linkStart -= 1);
-    linkStart += 1;
-
-    cIter += 3;
-    for (; cIter < this.txt.length
-      && !MString.isWhiteSpace(this.txt[cIter])
-      && (!enclosure || this.txt[cIter] !== ')'); cIter += 1
-    );
-    if (cIter < this.iter + 4) {
-      return null;
-    }
-
-    /* special case where someone pasted a http link after a text
-     * without space in between
-     */
-    let link = this.txt.slice(linkStart, cIter);
-    const httpOc = link.indexOf('http');
-    if (httpOc !== -1 && httpOc !== 0) {
-      linkStart += httpOc;
-      link = this.txt.slice(linkStart, cIter);
-    }
-
-    this.iter = cIter;
-    return link;
-  }
-
-  /*
-   * Check if current '#' is part of ppfun coordinates (example: #d,23,11,-10)
-   * @return null if not coords, otherwise the coords string
+   * Check if current text is a coordinate or link
+   * Returns null if not a valid format
    */
   checkIfCoords() {
-    let cIter = this.iter + 1;
-    while (cIter < this.txt.length) {
-      const chr = this.txt[cIter];
-      if (chr === ',') {
-        break;
-      }
-      if (MString.isWhiteSpace(chr)
-        || !Number.isNaN(Number(chr))
-      ) {
-        return null;
-      }
-      cIter += 1;
+    // First check if it's a full URL to pixmap.fun
+    if (this.txt.slice(this.iter).match(/^https?:\/\/pixmap\.fun\/#[a-z],[-\d,]+/i)) {
+      const match = this.txt.slice(this.iter).match(/^(https?:\/\/pixmap\.fun\/#[a-z],[-\d,]+)/i)[0];
+      this.iter += match.length;
+      return match.substring(match.indexOf('#') + 1);
     }
-    if (cIter >= this.txt.length
-      || cIter - this.iter > 12
-      || cIter === this.iter
-    ) {
+
+    // Then check for direct coordinate format
+    let cIter = this.iter;
+    
+    // Skip the # if present
+    if (this.txt[cIter] === '#') {
+      cIter++;
+    }
+
+    // Check for canvas identifier
+    if (!this.txt[cIter]?.match(/[a-z]/i)) {
       return null;
     }
-    cIter += 1;
-    const curChr = this.txt[cIter];
-    if (curChr !== '-' && Number.isNaN(curChr)) {
+    cIter++;
+
+    // Must have comma after identifier
+    if (this.txt[cIter] !== ',') {
       return null;
     }
-    cIter += 1;
-    let sectCount = 1;
+    cIter++;
+
+    // Parse the numbers
+    let commaCount = 0;
+    let hasDigit = false;
+    const start = this.iter;
+    
     while (cIter < this.txt.length && !MString.isWhiteSpace(this.txt[cIter])) {
       const chr = this.txt[cIter];
       if (chr === ',') {
-        sectCount += 1;
-      } else if (chr !== '-' && Number.isNaN(Number(chr))) {
+        if (!hasDigit) return null;
+        commaCount++;
+        hasDigit = false;
+      } else if (chr === '-' && !hasDigit) {
+        // Allow minus sign at start of number
+      } else if (!isNaN(parseInt(chr, 10))) {
+        hasDigit = true;
+      } else {
         return null;
       }
-      cIter += 1;
-    }
-    if (sectCount < 2
-      || sectCount > 3
-      || this.txt[cIter - 1] === ','
-    ) {
-      return null;
+      cIter++;
     }
 
-    const coords = this.txt.slice(this.iter, cIter);
+    // Must have final number after last comma
+    if (!hasDigit) return null;
+
+    // Must have 2 or 3 commas (3 or 4 numbers total)
+    if (commaCount < 2 || commaCount > 3) return null;
+
+    const coords = this.txt.slice(start, cIter);
     this.iter = cIter;
     return coords;
+  }
+
+  /*
+   * Check if current text is a link
+   */
+  checkIfLink() {
+    // check for pixmap.fun links with a more permissive pattern
+    const pixmapMatch = this.txt.slice(this.iter).match(/^(https?:\/\/pixmap\.fun\/#[^\s]+)/i);
+    if (pixmapMatch) {
+      const match = pixmapMatch[0];
+      this.iter += match.length;
+      return match;
+    }
+
+    // then check for other links
+    const linkMatch = this.txt.slice(this.iter).match(/^(https?:\/\/[^\s]+)/i);
+    if (linkMatch) {
+      const match = linkMatch[0];
+      this.iter += match.length;
+      return match;
+    }
+
+    return null;
   }
 }

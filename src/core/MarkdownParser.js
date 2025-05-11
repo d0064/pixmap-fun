@@ -129,6 +129,33 @@ function parseMParagraph(text, opts, breakChar) {
         pArray.push([tag, encArr[0], encArr[1]]);
         pStart = text.iter + 1;
       }
+    } else {
+      /*
+       * Emojis
+       */
+      let oldPos = text.iter;
+      let x = null;
+      if (text.iter > 0) {
+        text.move(-1);
+        x = text.getChar();
+        text.setIter(oldPos);
+      }
+      if (x === ':') {
+        let oldPos = text.iter;
+        let tag = ':';
+        oldPos -= 1;
+        let zIsLink = false;
+        let IsEmoji = true;
+
+        const encArr = text.checkIfEnclosure(zIsLink , IsEmoji);
+        if (encArr !== null) {
+          if (pStart < oldPos) {
+            pArray.push(text.slice(pStart, oldPos));
+          }
+          pArray.push([tag, encArr[0]]);
+          pStart = text.iter + 1;
+        }
+      }
     }
 
     text.moveForward();
@@ -369,6 +396,20 @@ function parseOpts(inOpts) {
 export function parseParagraph(text, inOpts) {
   const opts = parseOpts(inOpts);
   const mText = new MString(text);
+  
+  // Parse canvas links first but preserve other formatting
+  let parsedText = parseCanvasLink(text);
+  
+  // Convert :emoji: to [emoji:name] format
+  parsedText = parsedText.replace(/:([a-zA-Z0-9_]+):/g, '[emoji:$1]');
+  
+  // Then parse other markdown formatting
+  parsedText = parsedText
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold
+    .replace(/\*(.*?)\*/g, '<em>$1</em>') // Italic
+    .replace(/_(.*?)_/g, '<u>$1</u>') // Underline
+    .replace(/@\[(.*?)\]\((\d+)\)/g, '<span class="mention" data-uid="$2">@$1</span>'); // Mentions
+  
   return parseMParagraph(mText, opts);
 }
 
@@ -376,4 +417,13 @@ export function parse(text, inOpts) {
   const opts = parseOpts(inOpts);
   const mText = new MString(text);
   return parseMText(mText, opts, 0);
+}
+
+function parseCanvasLink(text) {
+  const canvasLinkRegex = /\[canvas:(\d+),(\d+),(\d+),(\d+)\]/g;
+  return text.replace(canvasLinkRegex, (match, canvasId, x, y, zoom) => {
+    // Convert zoom to integer and cap at reasonable value
+    const zoomInt = Math.min(parseInt(zoom, 10) || 1, 1000);
+    return `<a href="/canvas/${canvasId}?x=${x}&y=${y}&zoom=${zoomInt}" class="canvas-link">[Canvas ${canvasId}]</a>`;
+  });
 }

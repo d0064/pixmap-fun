@@ -10,6 +10,7 @@ import {
   startDm,
   setUserBlock,
 } from '../../store/actions/thunks';
+import { openWindow } from '../../store/actions/windows';
 import { escapeMd } from '../../core/utils';
 
 /*
@@ -37,6 +38,23 @@ const UserContextMenu = ({ args, close }) => {
     <>
       <div
         role="button"
+        key="profile"
+        tabIndex={0}
+        onClick={() => {
+          dispatch(openWindow(
+            'USER_PROFILE',
+            name,
+            { userId: uid },
+            true,
+            true
+          ));
+          close();
+        }}
+      >
+        {t`View Profile`}
+      </div>
+      <div
+        role="button"
         key="ping"
         tabIndex={0}
         onClick={() => {
@@ -44,7 +62,6 @@ const UserContextMenu = ({ args, close }) => {
           addToInput(ping);
           close();
         }}
-        style={{ borderTop: 'none' }}
       >
         {t`Ping`}
       </div>

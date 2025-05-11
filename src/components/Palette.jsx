@@ -8,7 +8,6 @@ import { useDispatch, useSelector, shallowEqual } from 'react-redux';
 import { selectColor } from '../store/actions';
 import useWindowSize from './hooks/resize';
 
-
 /*
  * defines the style of the palette
  * based on windowSize
@@ -90,6 +89,7 @@ function getStylesByWindowSize(
 
 const Palette = () => {
   const [render, setRender] = useState(false);
+
   const [
     paletteOpen,
     compactPalette,

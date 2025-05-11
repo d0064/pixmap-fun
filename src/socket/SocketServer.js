@@ -5,7 +5,7 @@ import WebSocket from 'ws';
 
 import logger from '../core/logger';
 import canvases from '../core/canvases';
-import MassRateLimiter from '../utils/MassRateLimiter';
+// import MassRateLimiter from '../utils/MassRateLimiter';
 import Counter from '../utils/Counter';
 import { getIPFromRequest, getHostFromRequest } from '../utils/ip';
 import {
@@ -39,7 +39,7 @@ import { checkCaptchaSolution } from '../data/redis/captcha';
 
 
 const ipCounter = new Counter();
-const rateLimiter = new MassRateLimiter(HOUR);
+// const rateLimiter = new MassRateLimiter(HOUR);
 
 class SocketServer {
   // WebSocket.Server
@@ -166,13 +166,22 @@ class SocketServer {
       });
     });
 
-    socketEvents.on('rateLimitTrigger', (ip, blockTime) => {
-      rateLimiter.forceTrigger(ip, blockTime);
-      const amount = this.killAllWsByUerIp(ip);
-      if (amount) {
-        logger.warn(`Killed ${amount} connections for RateLimit`);
-      }
+    socketEvents.on('announcement', ({ message, username }) => {
+      const data = JSON.stringify({ type: 'announcement', message, username });
+      this.wss.clients.forEach((ws) => {
+        if (ws.readyState === ws.OPEN) {
+          ws.send(data);
+        }
+      });
     });
+
+ //   socketEvents.on('rateLimitTrigger', (ip, blockTime) => {
+ //     rateLimiter.forceTrigger(ip, blockTime);
+ //     const amount = this.killAllWsByUerIp(ip);
+ //     if (amount) {
+ //       logger.warn(`Killed ${amount} connections for RateLimit`);
+ //     }
+ //   });
 
     // when changing interval, remember that online counter gets used as ping
     // for binary sharded channels in MessageBroker.js
@@ -193,19 +202,19 @@ class SocketServer {
     // trigger proxycheck
     isIPAllowed(ip);
     /*
-     * rate limit
+     * rate limit 
      */
-    const isLimited = rateLimiter.tick(
-      ip,
-      3000,
-      'connection attempts',
-      SocketServer.onRateLimitTrigger,
-    );
-    if (isLimited) {
-      socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n');
-      socket.destroy();
-      return;
-    }
+//    const isLimited = rateLimiter.tick(
+//      ip,
+//      3000,
+//      'connection attempts',
+//     SocketServer.onRateLimitTrigger,
+//    );
+//    if (isLimited) {
+//      socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n');
+//      socket.destroy();
+//      return;
+//    }
     /*
      * enforce CORS
      */
@@ -280,7 +289,7 @@ class SocketServer {
           }
         });
       }
-      resolve();
+      resolve();s
     }));
   }
 
@@ -439,15 +448,15 @@ class SocketServer {
   async onTextMessage(text, ws) {
     const { ip } = ws.user;
     // rate limit
-    const isLimited = rateLimiter.tick(
-      ip,
-      1000,
-      'text message spam',
-      SocketServer.onRateLimitTrigger,
-    );
-    if (isLimited) {
-      return;
-    }
+   // const isLimited = rateLimiter.tick(
+   //   ip,
+   //   1000,
+   //   'text message spam',
+   //   SocketServer.onRateLimitTrigger,
+   // );
+   // if (isLimited) {
+   //   return;
+   // }
     // ---
     try {
       const comma = text.indexOf(',');
@@ -528,15 +537,15 @@ class SocketServer {
         limiterDeltaTime = 10;
         reason = 'deregister chunk spam';
       }
-      const isLimited = rateLimiter.tick(
-        ip,
-        limiterDeltaTime,
-        reason,
-        SocketServer.onRateLimitTrigger,
-      );
-      if (isLimited) {
-        return;
-      }
+ //     const isLimited = rateLimiter.tick(
+ //       ip,
+ //       limiterDeltaTime,
+ //       reason,
+ //       SocketServer.onRateLimitTrigger,
+ //     );
+ //     if (isLimited) {
+ //       return;
+ //     }
       // ----
 
       switch (opcode) {
@@ -566,9 +575,9 @@ class SocketServer {
             connectedTs,
           );
 
-          if (retCode > 9 && retCode !== 13) {
-            rateLimiter.add(ip, 800);
-          }
+     //     if (retCode > 9 && retCode !== 13) {
+     //       rateLimiter.add(ip, 800);
+     //     }
 
           ws.send(dehydratePixelReturn(
             retCode,

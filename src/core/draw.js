@@ -12,6 +12,8 @@ import rankings from './Ranks';
 import { setPixelByOffset } from './setPixel';
 import isIPAllowed from './isAllowed';
 import canvases from './canvases';
+import { USE_MAILER } from './config';  // Add this import
+import { query } from '../data/sql/database'; // Import the database query function
 
 import { THREE_CANVAS_HEIGHT, THREE_TILE_SIZE, TILE_SIZE } from './constants';
 
@@ -41,7 +43,6 @@ setInterval(() => {
   }
 }, 20 * 1000);
 
-
 /**
  *
  * By Offset is preferred on server side
@@ -67,190 +68,206 @@ export default async function drawByOffsets(
   pixels,
   connectedTs,
 ) {
-  let wait = 0;
-  let coolDown = 0;
-  let retCode = 0;
-  let pxlCnt = 0;
-  let rankedPxlCnt = 0;
-  const { ipSub: ip } = user;
 
-  try {
-    const startTime = Date.now();
+    let wait = 0;
+    let coolDown = 0;
+    let retCode = 0;
+    let pxlCnt = 0;
+    let rankedPxlCnt = 0;
+    const { ipSub: ip } = user;
 
-    if (curReqIPs.has(ip)) {
-      // already setting a pixel somewhere
-      logger.warn(
-        `Got simultaneous requests from ${user.ip}`,
-      );
-      throw new Error(13);
-    }
-    curReqIPs.set(ip, startTime);
+    try {
+        const startTime = Date.now();
 
-    const canvas = canvases[canvasId];
-    if (!canvas || canvas.ed) {
-      // canvas doesn't exist or is expired
-      throw new Error(1);
-    }
-
-    const canvasSize = canvas.size;
-    const is3d = !!canvas.v;
-
-    const tileSize = (is3d) ? THREE_TILE_SIZE : TILE_SIZE;
-    /*
-     * canvas/chunk validation
-     */
-    if (i >= canvasSize / tileSize) {
-      // x out of bounds
-      // (we don't have to check for <0 because it is received as uint)
-      throw new Error(2);
-    }
-    if (j >= canvasSize / tileSize) {
-      // y out of bounds
-      // (we don't have to check for <0 because it is received as uint)
-      throw new Error(3);
-    }
-
-    /*
-     * userlvl:
-     *   0: nothing
-     *   1: admin
-     *   2: mod
-     */
-    const isAdmin = (user.userlvl === 1);
-    const req = (isAdmin) ? null : canvas.req;
-    const clrIgnore = canvas.cli || 0;
-    let factor = (isAdmin || (user.userlvl > 0 && pixels[0][1] < clrIgnore))
-      ? 0.0 : coolDownFactor;
-
-    factor *= rankings.getCountryCoolDownFactor(user.country);
-
-    const bcd = Math.floor(canvas.bcd * factor);
-    const pcd = Math.floor((canvas.pcd) ? canvas.pcd * factor : bcd);
-    const userId = user.id;
-    const pxlOffsets = [];
-
-    /*
-     * validate pixels
-     */
-    let ranked = canvas.ranked && userId && pcd;
-    for (let u = 0; u < pixels.length; u += 1) {
-      const [offset, color] = pixels[u];
-      pxlOffsets.push(offset);
-
-      const [x, y, z] = getPixelFromChunkOffset(i, j, offset, canvasSize, is3d);
-      pixelLogger.info(
-        // eslint-disable-next-line max-len
-        `${startTime} ${user.ip} ${userId} ${canvasId} ${x} ${y} ${z} ${color}`,
-      );
-
-      const maxSize = (is3d) ? tileSize * tileSize * THREE_CANVAS_HEIGHT
-        : tileSize * tileSize;
-      if (offset >= maxSize) {
-        // z out of bounds or weird stuff
-        throw new Error(4);
-      }
-
-      // admins and mods can place unset pixels
-      if (color >= canvas.colors.length
-        || (color < clrIgnore
-          && user.userlvl === 0
-          && !(canvas.v && color === 0))
-      ) {
-        // color out of bounds
-        throw new Error(5);
-      }
-
-      /* 3D Canvas Minecraft Avatars */
-      // && x >= 96 && x <= 128 && z >= 35 && z <= 100
-      // 96 - 128 on x
-      // 32 - 128 on z
-      if (canvas.v && i === 19 && j >= 17 && j < 20 && !isAdmin) {
-        // protected pixel
-        throw new Error(8);
-      }
-
-      /* dont rank antarctica */
-      if (canvasId === 0 && y > 14450) {
-        ranked = false;
-      }
-    }
-
-    const { cds } = canvas;
-    // start with almost filled cd on new connections
-    let cdIfNull = cds - pcd + 1000 - startTime + connectedTs;
-    if (cdIfNull < 0 || userId || bcd === 0) {
-      cdIfNull = 0;
-    }
-
-    let needProxycheck;
-    [retCode, pxlCnt, wait, coolDown, needProxycheck] = await allowPlace(
-      ip,
-      userId,
-      user.country,
-      ranked,
-      canvasId,
-      canvas.linkcd ?? canvasId,
-      i, j,
-      clrIgnore,
-      req,
-      bcd, pcd,
-      cds,
-      cdIfNull,
-      pxlOffsets,
-    );
-
-    if (needProxycheck) {
-      const pc = await isIPAllowed(ip, true);
-      if (pc.status > 0) {
-        pxlCnt = 0;
-        switch (pc.status) {
-          case 1:
-            // proxy
-            throw new Error(11);
-          case 2:
-            // banned
-            throw new Error(14);
-          case 3:
-            // range banned
-            throw new Error(15);
-          default:
-            // nothing
+        const isBanned = await isUserBanned(user.id);
+        if (isBanned) {
+            throw new Error(18);
         }
-      }
+
+        if (curReqIPs.has(ip)) {
+            // already setting a pixel somewhere
+            logger.warn(
+                `Got simultaneous requests from ${user.ip}`,
+            );
+            throw new Error(13);
+        }
+        curReqIPs.set(ip, startTime);
+
+        const canvas = canvases[canvasId];
+        if (!canvas || canvas.ed) {
+            // canvas doesn't exist or is expired
+            throw new Error(1);
+        }
+
+        // Check if user has unverified email
+        if (user.regUser && USE_MAILER && !user.regUser.mailVerified) {
+            throw new Error(17);
+        }
+
+        const canvasSize = canvas.size;
+        const is3d = !!canvas.v;
+
+        const tileSize = (is3d) ? THREE_TILE_SIZE : TILE_SIZE;
+        /*
+         * canvas/chunk validation
+         */
+        if (i >= canvasSize / tileSize) {
+            // x out of bounds
+            // (we don't have to check for <0 because it is received as uint)
+            throw new Error(2);
+        }
+        if (j >= canvasSize / tileSize) {
+            // y out of bounds
+            // (we don't have to check for <0 because it is received as uint)
+            throw new Error(3);
+        }
+
+        /*
+         * userlvl:
+         *   0: nothing
+         *   1: admin
+         *   2: mod
+         */
+        const isAdmin = (user.userlvl === 1);
+        const req = (isAdmin) ? null : canvas.req;
+        const clrIgnore = canvas.cli || 0;
+        let factor = (isAdmin || (user.userlvl > 0 && pixels[0][1] < clrIgnore))
+            ? 0.0 : coolDownFactor;
+
+        factor *= rankings.getCountryCoolDownFactor(user.country);
+        const bcd = Math.floor(canvas.bcd * factor);
+        const pcd = Math.floor((canvas.pcd) ? canvas.pcd * factor : bcd);
+        const userId = user.id;
+        const pxlOffsets = [];
+
+        /*
+         * validate pixels
+         */
+        let ranked = canvas.ranked && userId && pcd;
+        for (let u = 0; u < pixels.length; u += 1) {
+            const [offset, color] = pixels[u];
+            pxlOffsets.push(offset);
+
+            const [x, y, z] = getPixelFromChunkOffset(i, j, offset, canvasSize, is3d);
+            pixelLogger.info(
+                // eslint-disable-next-line max-len
+                `${startTime} ${user.ip} ${userId} ${canvasId} ${x} ${y} ${z} ${color}`,
+            );
+
+            const maxSize = (is3d) ? tileSize * tileSize * THREE_CANVAS_HEIGHT
+                : tileSize * tileSize;
+            if (offset >= maxSize) {
+                // z out of bounds or weird stuff
+                throw new Error(4);
+            }
+
+            // admins and mods can place unset pixels
+            if (color >= canvas.colors.length
+                || (color < clrIgnore
+                    && user.userlvl === 0
+                    && !(canvas.v && color === 0))
+            ) {
+                // color out of bounds
+                throw new Error(5);
+            }
+
+            /* 3D Canvas Minecraft Avatars */
+            // && x >= 96 && x <= 128 && z >= 35 && z <= 100
+            // 96 - 128 on x
+            // 32 - 128 on z
+            if (canvas.v && i === 19 && j >= 17 && j < 20 && !isAdmin) {
+                // protected pixel
+                throw new Error(8);
+            }
+
+            /* dont rank antarctica */
+            if (canvasId === 0 && y > 14450) {
+                ranked = true;
+            }
+        }
+
+        const { cds } = canvas;
+        // start with almost filled cd on new connections
+        let cdIfNull = cds - pcd + 1000 - startTime + connectedTs;
+        if (cdIfNull < 0 || userId || bcd === 0) {
+            cdIfNull = 0;
+        }
+
+        let needProxycheck;
+        [retCode, pxlCnt, wait, coolDown, needProxycheck] = await allowPlace(
+            ip,
+            userId,
+            user.country,
+            ranked,
+            canvasId,
+            canvas.linkcd ?? canvasId,
+            i, j,
+            clrIgnore,
+            req,
+            bcd, pcd,
+            cds,
+            cdIfNull,
+            pxlOffsets,
+        );
+
+        if (needProxycheck) {
+            const pc = await isIPAllowed(ip, true);
+            if (pc.status > 0) {
+                pxlCnt = 0;
+                switch (pc.status) {
+                    case 1:
+                        // proxy
+                        throw new Error(11);
+                    case 2:
+                        // banned
+                        throw new Error(14);
+                    case 3:
+                        // range banned
+                        throw new Error(15);
+                    default:
+                        // nothing
+                }
+            }
+        }
+
+        for (let u = 0; u < pxlCnt; u += 1) {
+            const [offset, color] = pixels[u];
+            setPixelByOffset(canvasId, color, i, j, offset);
+        }
+
+        if (ranked) {
+            rankedPxlCnt = pxlCnt;
+        }
+
+        const duration = Date.now() - startTime;
+        if (duration > 5000) {
+            logger.warn(
+                // eslint-disable-next-line max-len
+                `Long response time of ${duration}ms for placing ${pxlCnt} pixels for user ${user.id || user.ip}`,
+            );
+        }
+    } catch (e) {
+        retCode = parseInt(e.message, 10);
+        if (Number.isNaN(retCode)) {
+            throw e;
+        }
     }
 
-    for (let u = 0; u < pxlCnt; u += 1) {
-      const [offset, color] = pixels[u];
-      setPixelByOffset(canvasId, color, i, j, offset);
+    if (retCode !== 13) {
+        curReqIPs.delete(ip);
     }
 
-    if (ranked) {
-      rankedPxlCnt = pxlCnt;
-    }
+    return {
+        wait,
+        coolDown,
+        pxlCnt,
+        rankedPxlCnt,
+        retCode,
+    };
+}
 
-    const duration = Date.now() - startTime;
-    if (duration > 5000) {
-      logger.warn(
-        // eslint-disable-next-line max-len
-        `Long response time of ${duration}ms for placing ${pxlCnt} pixels for user ${user.id || user.ip}`,
-      );
-    }
-  } catch (e) {
-    retCode = parseInt(e.message, 10);
-    if (Number.isNaN(retCode)) {
-      throw e;
-    }
-  }
-
-  if (retCode !== 13) {
-    curReqIPs.delete(ip);
-  }
-
-  return {
-    wait,
-    coolDown,
-    pxlCnt,
-    rankedPxlCnt,
-    retCode,
-  };
+// Function to check if a user is banned
+async function isUserBanned(id) {
+    const result = await query('SELECT banned FROM Users WHERE id = ?', [id]);
+    return result[0]?.banned === 1; // Return true if banned
 }

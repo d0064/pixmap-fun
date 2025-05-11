@@ -1,4 +1,4 @@
-/*
+  /*
  * redis script for cooldown calculation
  * this does not set any pixels itself, see lua/placePixel.lua
  */

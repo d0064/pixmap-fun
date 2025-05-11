@@ -4,7 +4,7 @@ Scripts needed for building pixelplanet
 
 ## build.js
 
-Script for building pixelplanet. Allows parallelization of language builds and checks integrity of translation files and more.
+Script for building pixelplanet. Allows parallelization of language builds and checks integrity of translation files.
 
 ## licenses.json
 
@@ -25,11 +25,3 @@ Creates a list of used licenses of packages in a webpack bundle.
 ## minifyCss.js
 
 Minifies CSS files
-
-## createImages.js
-
-Builds neccessery favicons and tiles from the logo.svg
-
-## zipDirectory.js
-
-zips a directors

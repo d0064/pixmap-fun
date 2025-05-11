@@ -27,16 +27,26 @@ const font = fs.readdirSync(path.resolve(__dirname, '..', FONT_FOLDER))
 
 function createCaptcha() {
   return ppfunCaptcha.create({
-    width: 500,
-    height: 300,
-    fontSize: 180,
-    stroke: 'black',
+    width: 510,
+    height: 320,
+    fontSize: 190,
+    stroke: '#FFFFFF', // Brighter white for better contrast
     fill: 'none',
     nodeDeviation: 2.5,
     connectionPathDeviation: 10.0,
     style: 'stroke-width: 4;',
     background: '#EFEFEF',
     font,
+    output: 'png',
+    noise: {
+      enabled: true,
+      density: 0.8, // Increased noise density
+      colors: [
+        '#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#FF00FF', '#00FFFF',
+        '#FF8000', '#8000FF', '#00FF80', '#FF0080', '#80FF00', '#0080FF'
+      ],
+      opacity: 0.5 // Set to 50% transparency
+    }
   });
 }
 

@@ -128,6 +128,15 @@ const METHODS = {
     }
     return 0;
   },
+  makeblank: (xc, yc, clrIgnore, canvasCleaner) => {
+    const pxl = canvasCleaner.getPixelInChunkArea(xc, yc);
+    if (pxl === 2 || pxl === 1) {
+
+      return null;
+    }
+    return 1;
+  }
+  
 };
 
 class CanvasCleaner {

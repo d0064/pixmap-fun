@@ -25,19 +25,26 @@ export default async function rollbackToDate(
   width, // number
   height, // number
   date, // string
+  time = null, // string (HHMM format)
 ) {
   if (!BACKUP_DIR) {
     return 0;
   }
   const dir = path.resolve(__dirname, BACKUP_DIR);
-  // eslint-disable-next-line max-len
-  const backupDir = `${dir}/${date.slice(0, 4)}/${date.slice(4, 6)}/${date.slice(6)}/${canvasId}/tiles`;
+  // First try to load the incremental tiles for the specific time if provided
+  const incrementalBackupDir = time ? 
+    `${dir}/${date.slice(0, 4)}/${date.slice(4, 6)}/${date.slice(6)}/${canvasId}/${time}` : null;
+  const fullBackupDir = `${dir}/${date.slice(0, 4)}/${date.slice(4, 6)}/${date.slice(6)}/${canvasId}/tiles`;
+  
+  // If time is provided and incremental backup exists, use it, otherwise use full backup
+  const backupDir = (time && incrementalBackupDir && fs.existsSync(incrementalBackupDir)) ? 
+    incrementalBackupDir : fullBackupDir;
   if (!fs.existsSync(backupDir)) {
     return 0;
   }
 
   logger.info(
-    `Rollback area ${width}/${height} to ${x}/${y}/${canvasId} to date ${date}`,
+    `Rollback area ${width}/${height} to ${x}/${y}/${canvasId} to date ${date}${time ? ` time ${time}` : ''}`,
   );
   const canvas = canvases[canvasId];
   const { colors, size } = canvas;
@@ -59,7 +66,6 @@ export default async function rollbackToDate(
         chunk = await RedisCanvas.getChunk(canvasId, cx, cy, TILE_SIZE ** 2);
       } catch (error) {
         logger.error(
-          // eslint-disable-next-line max-len
           `Chunk ch:${canvasId}:${cx}:${cy} could not be loaded from redis, assuming empty.`,
         );
       }
@@ -79,7 +85,6 @@ export default async function rollbackToDate(
         backupChunk = new Uint32Array(backupChunk.buffer);
       } catch {
         logger.info(
-          // eslint-disable-next-line max-len
           `Backup chunk ${backupDir}/${cx}/${cy}.png could not be loaded, assuming empty.`,
         );
         emptyBackup = true;

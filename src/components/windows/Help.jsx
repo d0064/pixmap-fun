@@ -2,16 +2,12 @@
  *
  */
 
-import React, { useCallback } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import React from 'react';
 import { c, t, jt } from 'ttag';
 import { GiMouse } from 'react-icons/gi';
 import { MdTouchApp } from 'react-icons/md';
 
 import GetIID from '../GetIID';
-import useLongPress from '../hooks/useLongPress';
-import { toggleEasterEgg } from '../../store/actions';
-import { notify } from '../../store/actions/thunks';
 
 /* eslint-disable max-len */
 
@@ -26,6 +22,7 @@ const Help = () => {
   const bindA = <kbd>{c('keybinds').t`A`}</kbd>;
   const bindS = <kbd>{c('keybinds').t`S`}</kbd>;
   const bindD = <kbd>{c('keybinds').t`D`}</kbd>;
+  const bindP = <kbd>{c('keybinds').t`P`}</kbd>;
   const bindAUp = <kbd>↑</kbd>;
   const bindALeft = <kbd>←</kbd>;
   const bindADown = <kbd>↓</kbd>;
@@ -33,46 +30,27 @@ const Help = () => {
   const mouseSymbol = <kbd><GiMouse /></kbd>;
   const touchSymbol = <kbd><MdTouchApp /></kbd>;
   const bindShift = <kbd>⇧ {c('keybinds').t`Shift`}</kbd>;
+  const bindC = <kbd>{c('keybinds').t`C`}</kbd>;
 
   const starhouseLink = <a href="https://twitter.com/starhousedev">starhouse </a>;
   const vinikLink = <a href="https://twitter.com/Vinikdev">Vinikdev</a>;
-  const donendoLink = <a href="https://lospec.com/palette-list/lava-gb">Do-Nendo</a>;
-  const guildedLink = <a href="/guilded">guilded</a>;
-  const mailLink = <a href={`mailto:${window.ssv.contactAddress}`}>{window.ssv.contactAddress}</a>;
-
-  const dispatch = useDispatch();
-  const easterEgg = useSelector((state) => state.gui.easterEgg);
-
-  const onLongPress = useCallback(() => {
-    dispatch(toggleEasterEgg());
-    dispatch(notify((easterEgg)
-      ? t`Easter Egg OFF`
-      : t`Easter Egg ON`));
-  }, [easterEgg, dispatch]);
-  const refCallback = useLongPress(null, onLongPress, 1000);
+  const guildedLink = <a href="https://pixmap.fun/guilded">Discord</a>;
+  const mailLink = <a href="mailto:chninkel@pixmap.fun">chninkel@pixmap.fun</a>;
 
   return (
     <div className="content">
-      <img
-        style={{
-          padding: 2, maxWidth: '20%', verticalAlign: 'middle', display: 'inline-block',
-        }}
-        alt="ppfun"
-        src="./logo.svg"
-        ref={refCallback}
-      />
       <p>
         {t`Place color pixels on a large canvas with other players online!`}<br />
-        {t`Our main canvas is a huge worldmap, you can place wherever you like, but you will have to wait a specific Cooldown between pixels. You can check out the cooldown and requirements on the Canvas Selection menu (globe button on top). Some canvases have a different cooldown for replacing a user-set pixels than placing on a unset pixel. i.e. 4s/7s means 4s on fresh pixels and 7s on already set pixels.`}<br />
+        {t`Our main canvas is a huge worldmap, you can place wherever you like, but you will have to wait a specific \
+Cooldown between pixels. You can check out the cooldown and requirements on the Canvas Selection menu (globe button on top). \
+Some canvases have a different cooldown for replacing a user-set pixels than placing on a unset pixel. i.e. 1s/2s means 1s on fresh \
+pixels and 2s on already set pixels.`}<br />
         {t`Higher zoomlevels take some time to update, the 3D globe gets updated at least once per day.`}<br />
         {t`Have fun!`}
       </p>
-      <p className="modalinfo">Guilded ({t`recommended`}): <a href="./guilded" target="_blank" rel="noopener noreferrer">{t`Invited to Chat`}</a></p>
-      <p className="modalinfo">{t`Source for pixelplanet on `}<a href="https://git.pixelplanet.fun" target="_blank" rel="noopener noreferrer">git.pixelplanet.fun</a></p>
-      <p className="modalinfo">{t`We are Libre Software, `}<a href="/legal" target="_blank" rel="noopener noreferrer">{t`check compliance here`}</a></p>
-      <h3>{t`Map Data`}</h3>
-      <p>{t`The bare map data that we use, together with converted OpenStreetMap tiles for orientation, can be downloaded from mega.nz here: `}<a href="https://mega.nz/#!JpkBwAbJ!EnSLlZmKv3kEBE0HDhakTgAZZycD3ELjduajJxPGaXo">pixelplanetmap.zip</a> (422MB)</p>
-      <h3>{t`Banned? Detected as Proxy?`}</h3>
+      <p className="modalinfo">Discord ({t`recommended`}): <a href="./guilded" target="_blank" rel="noopener noreferrer">https://dsc.gg/pixmap</a></p>
+      <p className="modalinfo">{t`Original work on `}<a href="https://git.pixelplanet.fun" target="_blank" rel="noopener noreferrer">git.pixelplanet.fun</a></p>
+      <p className="modalinfo">{t`Source on `}<a href="https://git.pixmap.fun" target="_blank" rel="noopener noreferrer">git.pixmap.fun</a></p>
       <div>
         <p>{jt`If you got detected as proxy, but you are none, or think that you got wrongfully banned, please go to our ${guildedLink} or send us an e-mail to ${mailLink} and include the following IID:`}</p>
         <GetIID />
@@ -81,6 +59,7 @@ const Help = () => {
       <div style={{ lineHeight: 1.5 }}>
         {t`Click a color in palette to select it`}<br />
         {jt`Press ${bindG} to toggle grid`}<br />
+        {jt`Press ${bindP} to activate the pencil`}<br />
         {jt`Press ${bindX} to toggle showing of pixel activity`}<br />
         {jt`Press ${bindH} to toggle historical view`}<br />
         {jt`Press ${bindR} to copy coordinates`}<br />
@@ -98,7 +77,7 @@ const Help = () => {
       <div style={{ lineHeight: 1.5 }}>
         {jt`Press ${bindW}, ${bindA}, ${bindS}, ${bindD} to move`}<br />
         {jt`Press ${bindAUp}, ${bindALeft}, ${bindADown}, ${bindARight} to move`}<br />
-        {jt`Press ${bindQ} and ${bindE} to fly up and down`}<br />
+        {jt`Press ${bindE} and ${bindC} to fly up and down`}<br />
         {jt`${mouseSymbol} Hold left mouse button and drag mouse to rotate`}<br />
         {jt`${mouseSymbol} Scroll mouse wheel or hold ${mouseSymbol} middle mouse button and drag to zoom`}<br />
         {jt`${mouseSymbol} Right click and drag mouse to pan`}<br />
@@ -108,7 +87,7 @@ const Help = () => {
       </div>
       <h3>Palette Credits</h3>
       <div>
-        {jt`We thank the following artists, who made their palettes available to the public on`}&nbsp;
+        {jt`We thanks those artists very much, they offered their palettes to the public on`}&nbsp;
         <a href="https://lospec.com/">lospec.com</a>
         <p>
           {jt`Credit for the Palette of the Moon goes to ${starhouseLink}.`}
@@ -116,9 +95,7 @@ const Help = () => {
         <p>
           {jt`Credit for the Palette of the Top10 canvas goes to ${vinikLink}.`}
         </p>
-        <p>
-          {jt`Credit for the Palette of the 2bit canvas goes to ${donendoLink}.`}
-        </p>
+        <p>PixMap - Copyright (C) 2023, 2024 Le Chninkel chninkel@pixmap.fun | pixelplanet - Copyright (C) 2020, 2024 hf hf@pixelplanet.fun</p>
       </div>
     </div>
   );

@@ -164,8 +164,20 @@ class PixelTransferController {
       case 16:
         errorTitle = t`Timeout`;
         // eslint-disable-next-line max-len
-        msg = t`Didn't get an answer from pixelplanet. Try to refresh if this problem persists.`;
+        msg = t`Didn't get an answer from pixmap. Try to refresh if this problem persists.`;
         break;
+      case 17:
+        errorTitle = t`Email Not Verified`;
+        msg = t`You need to verify your email address to place pixels`;
+        break;
+      case 18:
+        errorTitle = t`Banned`;
+        msg = t`You are banned from placing pixels. Please contact an admin for more information.`;
+        break;
+      case 19:
+        errorTitle = t`Dotting isn't Allowed`;
+        msg = t`Dotting is bannable now, Please don't dot or you might be banned.`;
+        break;    
       default:
         errorTitle = t`Weird`;
         msg = t`Couldn't set Pixel`;
@@ -277,6 +289,17 @@ class PixelTransferController {
     if (!this.store.getState().fetching.fetchingPixel) {
       this.requestFromQueue();
     }
+  }
+
+  async getBanDetails(userId) {
+    const result = await query('SELECT moderator, reason, TIMESTAMPDIFF(SECOND, NOW(), ban_expiration) AS remainingTime FROM Users WHERE id = ? AND banned = 1', [userId]);
+    
+    if (result.length > 0) {
+      const { moderator, reason, remainingTime } = result[0];
+      const duration = remainingTime > 0 ? `${Math.floor(remainingTime / 60)} minutes` : 'permanently';
+      return { moderator, reason, duration };
+    }
+    return null;
   }
 }
 

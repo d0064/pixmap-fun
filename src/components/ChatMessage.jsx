@@ -36,7 +36,11 @@ function ChatMessage({
     className += ' redtext';
   }
 
-  const pArray = parseParagraph(msg);
+  const pArray = parseParagraph(msg, {
+    preserveFormatting: true,
+    handleCanvasLinks: true,
+    handleMentions: true
+  });
 
   return (
     <li className="chatmsg" ref={refEmbed}>
@@ -68,7 +72,11 @@ function ChatMessage({
               {': '}
             </React.Fragment>
           )}
-          <MarkdownParagraph refEmbed={refEmbed} pArray={pArray} />
+          <MarkdownParagraph 
+            refEmbed={refEmbed} 
+            pArray={pArray}
+            preserveFormatting={true}
+          />
         </span>
         <span className="chatts">
           {getDateTimeString(ts)}

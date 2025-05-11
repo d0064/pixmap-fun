@@ -24,7 +24,7 @@ import {
   removeMod,
   makeMod,
 } from '../../core/adminfunctions';
-
+import announcementManager from '../../core/AnnouncementManager';
 
 const router = express.Router();
 
@@ -94,6 +94,13 @@ router.post('/', upload.single('image'), async (req, res, next) => {
   };
 
   try {
+    if (req.body.message) {
+      // Handle announcement
+      const announcement = req.body.message;
+      announcementManager.sendAnnouncement(announcement, req.user.regUser.name);
+      res.status(200).send('Announcement sent');
+      return;
+    }
     if (req.body.cleanerstat) {
       const ret = CanvasCleaner.reportStatus();
       res.status(200);
@@ -178,7 +185,7 @@ router.post('/', upload.single('image'), async (req, res, next) => {
     if (req.body.rollback) {
       // rollback is date as YYYYMMdd
       const {
-        rollback, ulcoor, brcoor, canvasid,
+        rollback, ulcoor, brcoor, canvasid, rollbacktime,
       } = req.body;
       const [ret, msg] = await executeRollback(
         rollback,
@@ -187,6 +194,7 @@ router.post('/', upload.single('image'), async (req, res, next) => {
         canvasid,
         aLogger,
         (req.user.userlvl === 1),
+        rollbacktime,
       );
       res.status(ret).send(msg);
       return;

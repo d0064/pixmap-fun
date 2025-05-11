@@ -14,6 +14,7 @@ import adminapi from './adminapi';
 import captcha from './captcha';
 import resetPassword from './reset_password';
 import api from './api';
+import factions from './factions';
 
 import { expressTTag } from '../core/ttag';
 import corsMiddleware from '../utils/corsMiddleware';
@@ -47,6 +48,11 @@ router.use('/tiles', tiles);
 router.use(express.static(path.join(__dirname, 'public'), {
   maxAge: 12 * MONTH,
   extensions: ['html'],
+}));
+
+// Add specific route for avatars
+router.use('/public/avatars', express.static('/root/pixelplanet/dist/avatars', {
+  maxAge: 12 * MONTH,
 }));
 
 /*
@@ -175,7 +181,11 @@ router.get('/history', history);
 /*
  * serve captcha
  */
-router.get('/captcha.svg', captcha);
+router.get('/captcha.png', captcha);
 
+/*
+ * Faction routes
+ */
+router.use('/api/factions', factions);
 
 export default router;
