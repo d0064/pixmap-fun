@@ -1,0 +1,19 @@
+apps:
+  - script     : ./server.js
+    name       : 'ppfun'
+    node_args  : --nouse-idle-notification --expose-gc
+    watch      : [ 'server.js' ]
+    watch_delay: 5000
+    env:
+      PORT: 3000
+      HOST: "0.0.0.0"
+      REDIS_URL: 'redis://localhost:6379'
+      MYSQL_HOST: "localhost"
+      MYSQL_USER: "small"
+      MYSQL_DATABASE: "small5"
+      MYSQL_PW: "small123"
+      SESSION_SECRET: "ayyylmao"
+      ADMIN_IDS: "4,5,11"
+
+
+
