@@ -20,7 +20,7 @@ apps:
       GUILDED_INVITE: 'https://discord.gg/KXQf9q9RjV'
 
       SHARD_NAME: 'scb'
-      CORS_HOSTS: 'pixmap.fun,scb.pixmap.fun'
+      CORS_HOSTS: '.pixmap.fun'
       HOURLY_EVENT: 1
       BACKUP_URL: 'https://backup.pixmap.fun/'
       BACKUP_DIR: '/var/www/ppbc/history'
