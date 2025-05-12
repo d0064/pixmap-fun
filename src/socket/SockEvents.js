@@ -265,6 +265,15 @@ class SocketEvents extends EventEmitter {
     this.onlineCounter = online;
     this.emit('onlineCounter', online);
   }
+
+  /*
+   * Force refresh chat for all users in a channel
+   * @param channelId numerical id of chat channel
+   * @param purgedMessageIds array of message IDs that were purged
+   */
+  broadcastChatRefresh(channelId, purgedMessageIds = []) {
+    this.emit('chatRefresh', channelId, purgedMessageIds);
+  }
 }
 
 export default SocketEvents;

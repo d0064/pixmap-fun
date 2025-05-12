@@ -175,6 +175,15 @@ class SocketServer {
       });
     });
 
+    socketEvents.on('chatRefresh', (channelId, purgedMessageIds) => {
+      const text = `cr,${JSON.stringify([channelId, purgedMessageIds])}`;
+      this.wss.clients.forEach((ws) => {
+        if (ws.user && chatProvider.userHasChannelAccess(ws.user, channelId)) {
+          ws.send(text);
+        }
+      });
+    });
+
  //   socketEvents.on('rateLimitTrigger', (ip, blockTime) => {
  //     rateLimiter.forceTrigger(ip, blockTime);
  //     const amount = this.killAllWsByUerIp(ip);

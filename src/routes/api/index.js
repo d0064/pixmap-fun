@@ -21,8 +21,30 @@ import baninfo from './baninfo';
 import getiid from './getiid';
 import shards from './shards';
 import banme from './banme';
+import getData from './data';
 
 const router = express.Router();
+
+// CORS handling
+router.use((req, res, next) => {
+  const origin = req.headers.origin;
+  logger.info(`API request from origin: ${origin}`);
+  
+  res.set({
+    'Access-Control-Allow-Origin': origin || 'https://pixmap.fun',
+    'Access-Control-Allow-Credentials': 'true',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
+    'Vary': 'Origin'
+  });
+
+  if (req.method === 'OPTIONS') {
+    logger.info('Handling OPTIONS preflight request');
+    res.sendStatus(200);
+    return;
+  }
+  next();
+});
 
 // set cache-control
 router.use((req, res, next) => {
@@ -104,6 +126,8 @@ router.get('/me', me);
 router.post('/banme', banme);
 
 router.use('/auth', auth);
+
+router.get('/data', getData);
 
 // Add proper error handling middleware
 router.use((err, req, res, next) => {

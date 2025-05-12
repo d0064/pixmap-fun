@@ -102,6 +102,21 @@ const Chat = () => {
     }
   }, [channels, messages, chatChannel]);
 
+  // Add effect to handle chat refreshes
+  useEffect(() => {
+    const handleChatRefresh = () => {
+      if (channels[chatChannel]) {
+        dispatch(fetchChatMessages(chatChannel));
+      }
+    };
+
+    // Listen for chat refresh events
+    window.addEventListener('chatRefresh', handleChatRefresh);
+    return () => {
+      window.removeEventListener('chatRefresh', handleChatRefresh);
+    };
+  }, [channels, chatChannel, dispatch]);
+
   useEffect(() => {
     if (channels[chatChannel]) {
       const channelName = channels[chatChannel][0];

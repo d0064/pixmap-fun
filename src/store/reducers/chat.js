@@ -174,6 +174,17 @@ export default function chat(
 
     case 's/REC_CHAT_HISTORY': {
       const { cid, history } = action;
+      // If history is empty array, it means we're refreshing the chat
+      if (history.length === 0) {
+        return {
+          ...state,
+          messages: {
+            ...state.messages,
+            [cid]: [], // Clear messages for this channel
+          },
+        };
+      }
+      // Otherwise, add message IDs to the history
       for (let i = 0; i < history.length; i += 1) {
         msgId += 1;
         history[i].push(msgId);

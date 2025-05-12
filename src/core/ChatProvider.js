@@ -26,6 +26,7 @@ import {
   mute,
   unmute,
   allowedChat,
+  getPixelCount,
 } from '../data/redis/chat';
 import { banIP } from '../data/sql/Ban';
 import Ban from '/root/pixelplanet/src/data/sql/Ban.js';
@@ -523,6 +524,81 @@ export class ChatProvider {
         }
         return 'No country is currently muted from this channel';
       }
+
+      case 'purge': {
+        if (args.length < 2) {
+          return 'Usage: /purge <userid> <amount>';
+        }
+
+        const targetUser = args[0];
+        const amount = args[1];
+
+        // Purge specific user's messages
+        const userId = parseInt(targetUser, 10);
+        if (isNaN(userId)) {
+          return 'Invalid user ID';
+        }
+
+        const messageCount = parseInt(amount, 10);
+        if (isNaN(messageCount) || messageCount <= 0) {
+          return 'Invalid message count';
+        }
+
+        // Get the user's name for the confirmation message
+        const userResult = await query('SELECT name FROM Users WHERE id = ?', [userId]);
+        if (!userResult || userResult.length === 0) {
+          return 'User not found';
+        }
+        const userName = userResult[0].name;
+
+        // Get the messages to be purged
+        const messagesToPurge = await Message.findAll({
+          where: {
+            cid: channelId,
+            uid: userId
+          },
+          order: [['createdAt', 'DESC']],
+          limit: messageCount
+        });
+
+        // Delete the messages
+        await Message.destroy({
+          where: {
+            cid: channelId,
+            uid: userId
+          },
+          order: [['createdAt', 'DESC']],
+          limit: messageCount
+        });
+
+        // Clear the messages from the chat buffer
+        const messages = this.chatMessageBuffer.buffer.get(channelId);
+        if (messages) {
+          // Filter out the most recent messages from this user
+          let count = 0;
+          for (let i = messages.length - 1; i >= 0 && count < messageCount; i--) {
+            if (messages[i][3] === userId) { // messages[i][3] is the uid
+              messages.splice(i, 1);
+              count++;
+            }
+          }
+        }
+
+        // Broadcast a system message to refresh the chat
+        this.broadcastChatMessage(
+          'info',
+          `${messageCount} messages from ${userName} have been purged by ${initiator}`,
+          channelId,
+          this.infoUserId
+        );
+
+        // Force refresh the chat for all users with the purged message IDs
+        const purgedMessageIds = messagesToPurge.map(msg => msg.id);
+        socketEvents.broadcastChatRefresh(channelId, purgedMessageIds);
+
+        return null;
+      }
+
       case 'autoban': {
         if (args[0]) {
           this.autobanPhrase = args.join(' ');
@@ -538,6 +614,7 @@ export class ChatProvider {
         }
         return 'Autoban phrase is currently not set on this shard';
       }
+
       case 'ban': {
         if (args.length < 3) {
           return 'Usage: /ban "<reason>" <duration> <username_or_id>'; 
@@ -839,6 +916,10 @@ export class ChatProvider {
     const { id } = user;
     const { t } = user.ttag;
     const { name } = user;
+    const pixelCount = await getPixelCount(id);
+    if (pixelCount < 1000 && user.userlvl === 0) {
+      return t`You need atleast 1000 pixels to chat. Right now you have ${pixelCount} pixels.`;
+    }
 
     if (!name || !id) {
       return null;

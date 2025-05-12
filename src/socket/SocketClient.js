@@ -235,49 +235,55 @@ class SocketClient {
     );
   }
 
+  handleChatRefresh(channelId, purgedMessageIds) {
+    if (this.store) {
+      // Dispatch a custom event to trigger chat refresh
+      window.dispatchEvent(new CustomEvent('chatRefresh', {
+        detail: { channelId, purgedMessageIds }
+      }));
+    }
+  }
+
   onMessage({ data: message }) {
     try {
-      // Try to parse as JSON for announcement
-      if (typeof message === 'string' && message.startsWith('{')) {
-        const data = JSON.parse(message);
-        if (data.type === 'announcement') {
-          // You may want to use a global event or a callback here
-          window.dispatchEvent(new CustomEvent('announcement', { detail: data }));
-          return;
-        }
-      }
-      if (typeof message === 'string') {
-        this.onTextMessage(message);
-      } else {
+      // Handle binary messages
+      if (message instanceof ArrayBuffer) {
         this.onBinaryMessage(message);
+        return;
+      }
+
+      // Handle text messages
+      const comma = message.indexOf(',');
+      if (comma === -1) {
+        throw new Error('No comma');
+      }
+      const key = message.slice(0, comma);
+      const val = JSON.parse(message.slice(comma + 1));
+
+      switch (key) {
+        case 'cr': {
+          // chat refresh
+          const [channelId, purgedMessageIds] = val;
+          this.handleChatRefresh(channelId, purgedMessageIds);
+          break;
+        }
+        case 'cm':
+          this.store.dispatch(receiveChatMessage(...val));
+          break;
+        case 'ac':
+          this.store.dispatch(addChatChannel(val));
+          break;
+        case 'rc':
+          this.store.dispatch(removeChatChannel(val));
+          break;
+        default:
+          // nothing
       }
     } catch (err) {
       console.log(
         `An error occurred while parsing websocket message ${message}`,
         err,
       );
-    }
-  }
-
-  onTextMessage(message) {
-    const comma = message.indexOf(',');
-    if (comma === -1) {
-      return;
-    }
-    const key = message.slice(0, comma);
-    const val = JSON.parse(message.slice(comma + 1));
-    switch (key) {
-      case 'cm':
-        this.store.dispatch(receiveChatMessage(...val));
-        break;
-      case 'ac':
-        this.store.dispatch(addChatChannel(val));
-        break;
-      case 'rc':
-        this.store.dispatch(removeChatChannel(val));
-        break;
-      default:
-        // nothing
     }
   }
 
