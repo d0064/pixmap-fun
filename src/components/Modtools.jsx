@@ -11,12 +11,14 @@ import Canvastools from './ModCanvastools';
 import Admintools from './Admintools';
 import Watchtools from './ModWatchtools';
 import IIDTools from './ModIIDtools';
+import ModIntelTools from './ModIntelTools';
 
 const CONTENT = {
   Canvas: Canvastools,
   Admin: Admintools,
   Watch: Watchtools,
   IID: IIDTools,
+  Intel: ModIntelTools,
 };
 
 function Modtools() {

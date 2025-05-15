@@ -31,6 +31,35 @@ const upload = multer({
     }
 });
 
+// Search users endpoint
+router.get('/search', async (req, res) => {
+    const searchQuery = req.query.q;
+    
+    if (!searchQuery) {
+        return res.status(400).json({ error: 'Search query is required' });
+    }
+
+    // Sanitize input - only allow alphanumeric characters, spaces, and basic punctuation
+    const sanitizedQuery = searchQuery.replace(/[^a-zA-Z0-9\s\-_.,]/g, '');
+    
+    if (sanitizedQuery.length === 0) {
+        return res.status(400).json({ error: 'Invalid search query' });
+    }
+
+    try {
+        // Search by username or ID
+        const results = await query(
+            'SELECT id, name FROM Users WHERE name LIKE ? OR id = ? LIMIT 10',
+            [`%${sanitizedQuery}%`, isNaN(sanitizedQuery) ? 0 : parseInt(sanitizedQuery, 10)]
+        );
+
+        return res.json(results);
+    } catch (error) {
+        console.error('User search error:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
 router.get('/:id', async (req, res) => {
     const userId = req.params.id;
 

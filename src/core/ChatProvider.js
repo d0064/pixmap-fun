@@ -527,7 +527,7 @@ export class ChatProvider {
 
       case 'purge': {
         if (args.length < 2) {
-          return 'Usage: /purge <userid> <amount>';
+          return 'Usage: /purge <userid> <amount|all>';
         }
 
         const targetUser = args[0];
@@ -539,17 +539,33 @@ export class ChatProvider {
           return 'Invalid user ID';
         }
 
-        const messageCount = parseInt(amount, 10);
-        if (isNaN(messageCount) || messageCount <= 0) {
-          return 'Invalid message count';
-        }
-
         // Get the user's name for the confirmation message
         const userResult = await query('SELECT name FROM Users WHERE id = ?', [userId]);
         if (!userResult || userResult.length === 0) {
           return 'User not found';
         }
         const userName = userResult[0].name;
+
+        let messageCount;
+        let isPurgeAll = false;
+
+        if (amount.toLowerCase() === 'all') {
+          isPurgeAll = true;
+          // Get all messages from this user in the channel
+          const messagesToPurge = await Message.findAll({
+            where: {
+              cid: channelId,
+              uid: userId
+            },
+            order: [['createdAt', 'DESC']]
+          });
+          messageCount = messagesToPurge.length;
+        } else {
+          messageCount = parseInt(amount, 10);
+          if (isNaN(messageCount) || messageCount <= 0) {
+            return 'Invalid message count';
+          }
+        }
 
         // Get the messages to be purged
         const messagesToPurge = await Message.findAll({
@@ -558,7 +574,7 @@ export class ChatProvider {
             uid: userId
           },
           order: [['createdAt', 'DESC']],
-          limit: messageCount
+          limit: isPurgeAll ? undefined : messageCount
         });
 
         // Delete the messages
@@ -568,18 +584,27 @@ export class ChatProvider {
             uid: userId
           },
           order: [['createdAt', 'DESC']],
-          limit: messageCount
+          limit: isPurgeAll ? undefined : messageCount
         });
 
         // Clear the messages from the chat buffer
         const messages = this.chatMessageBuffer.buffer.get(channelId);
         if (messages) {
-          // Filter out the most recent messages from this user
-          let count = 0;
-          for (let i = messages.length - 1; i >= 0 && count < messageCount; i--) {
-            if (messages[i][3] === userId) { // messages[i][3] is the uid
-              messages.splice(i, 1);
-              count++;
+          if (isPurgeAll) {
+            // Remove all messages from this user
+            for (let i = messages.length - 1; i >= 0; i--) {
+              if (messages[i][3] === userId) { // messages[i][3] is the uid
+                messages.splice(i, 1);
+              }
+            }
+          } else {
+            // Filter out the most recent messages from this user
+            let count = 0;
+            for (let i = messages.length - 1; i >= 0 && count < messageCount; i--) {
+              if (messages[i][3] === userId) { // messages[i][3] is the uid
+                messages.splice(i, 1);
+                count++;
+              }
             }
           }
         }

@@ -21,6 +21,7 @@ import {
   toggleLightGrid,
   toggleHistoricalView,
   selectStyle,
+  setChatHistoryLength,
 } from '../../store/actions';
 
 const SettingsItemSelect = ({
@@ -68,6 +69,7 @@ const Settings = () => {
     chatNotify,
     isHistoricalView,
     templatesAvailable,
+    chatHistoryLength,
   ] = useSelector((state) => [
     state.gui.showGrid,
     state.gui.showPixelNotify,
@@ -81,6 +83,7 @@ const Settings = () => {
     state.gui.chatNotify,
     state.canvas.isHistoricalView,
     state.templates.available,
+    state.gui.chatHistoryLength,
   ], shallowEqual);
   const dispatch = useDispatch();
   const audioAvailable = window.AudioContext || window.webkitAudioContext;
@@ -164,6 +167,14 @@ const Settings = () => {
       >
         {t`Show Grid in white instead of black.`}
       </SettingsItem>
+      <SettingsItemSelect
+        title={t`Chat History Length`}
+        values={['10', '25', '50', '100', '150', '200']}
+        selected={String(chatHistoryLength)}
+        onSelect={(value) => dispatch(setChatHistoryLength(parseInt(value, 10)))}
+      >
+        {t`Number of chat messages to display (1-200)`}
+      </SettingsItemSelect>
       {(window.ssv && window.ssv.backupurl) && (
       <SettingsItem
         title={t`Historical View`}

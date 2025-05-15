@@ -7,6 +7,7 @@
 import { t } from 'ttag';
 
 import { dateToString } from '../../core/utils';
+import store from '../store';
 
 export const shardHost = (function getShardHost() {
   if (!window.ssv
@@ -267,8 +268,10 @@ export async function requestHistoricalTimes(day, canvasId) {
 }
 
 export async function requestChatMessages(cid) {
+  const state = store.getState();
+  const limit = state.gui.chatHistoryLength;
   const response = await fetch(
-    `${shardOrigin}/api/chathistory?cid=${cid}&limit=50`,
+    `${shardOrigin}/api/chathistory?cid=${cid}&limit=${limit}`,
     { credentials: 'include' },
   );
   // timeout in order to not spam api requests and get rate limited

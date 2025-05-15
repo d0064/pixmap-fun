@@ -4,13 +4,24 @@
 import logger from '../core/logger';
 import requestCaptcha from '../core/captchaserver';
 import { getIPFromRequest } from '../utils/ip';
-import { setCaptchaSolution } from '../data/redis/captcha';
+import { setCaptchaSolution, needCaptcha } from '../data/redis/captcha';
 
-export default (req, res) => {
+export default async (req, res) => {
   res.set({
     'Access-Control-Expose-Headers': 'captcha-id',
     'Cache-Control': 'no-cache, no-store, must-revalidate',
   });
+
+  const ip = getIPFromRequest(req);
+  const captchaStatus = await needCaptcha(ip);
+
+  if (captchaStatus === 2) {
+    res.status(429);
+    res.json({
+      error: 'You have been temporarily banned from requesting captchas',
+    });
+    return;
+  }
 
   requestCaptcha((err, text, data, id) => {
     if (res.writableEnded) {

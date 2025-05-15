@@ -499,3 +499,10 @@ export function propagateMe(state) {
     userlvl,
   };
 }
+
+export function setChatHistoryLength(length) {
+  return {
+    type: 's/SET_CHAT_HISTORY_LENGTH',
+    length,
+  };
+}

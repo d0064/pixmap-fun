@@ -55,6 +55,9 @@ const GlobalCaptcha = ({ close }) => {
             case 4:
               errorText = t`No captcha id given`;
               break;
+            case 5:
+              errorText = t`You have been temporarily banned from solving captchas`;
+              break;
             default:
               errorText = t`Unknown Captcha Error`;
           }

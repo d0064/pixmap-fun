@@ -13,7 +13,11 @@ async function getUrlAndId() {
     const pngBlob = await resp.blob();
     return [URL.createObjectURL(pngBlob), captchaid];
   }
-  return null;
+  if (resp.status === 429) {
+    const data = await resp.json();
+    throw new Error(data.error || 'You have been temporarily banned from requesting captchas');
+  }
+  throw new Error(t`Could not load captcha`);
 }
 
 const floatStyle = {
@@ -34,13 +38,13 @@ const Captcha = ({ autoload, width, setLegit }) => {
     if (imgLoaded) {
       setImgLoaded(false);
     }
-    const captchaResponse = await getUrlAndId();
-    if (!captchaResponse) {
-      setErrors([t`Could not load captcha`]);
-      return;
+    try {
+      const captchaResponse = await getUrlAndId();
+      const [pngUrl, captchaid] = captchaResponse;
+      setCaptchaData({ url: pngUrl, id: captchaid });
+    } catch (error) {
+      setErrors([error.message]);
     }
-    const [pngUrl, captchaid] = captchaResponse;
-    setCaptchaData({ url: pngUrl, id: captchaid });
   };
 
   useEffect(() => {

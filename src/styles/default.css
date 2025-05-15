@@ -762,25 +762,21 @@ tr:nth-child(odd) {
 @media (max-width: 604px) {
   .modal, .Alert {
     position: fixed;
-    top: 0px;
-    left: 0px;
-    right: 0px;
-    bottom: 0px;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
     transform: none;
     max-width: none;
     max-height: none;
+    width: 100%;
+    height: 100%;
     outline: none;
     border: none;
     border-radius: inherit !important;
   }
 
-  .modal-topbtn.pop {
-    right: 52px;
-  }
-
   .modal {
-    height: 100%;
-    width: 100%;
     padding: 0;
   }
 
@@ -791,13 +787,17 @@ tr:nth-child(odd) {
 
 .overlay {
   position: fixed;
-  top: 0px;
-  left: 0px;
-  right: 0px;
-  bottom: 0px;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   background-color: rgba(255, 255, 255, 0.75);
   opacity: 0;
   transition: opacity 200ms ease-in-out;
+}
+
+.overlay.show {
+  opacity: 1;
 }
 
 .chatbox div .chatarea  {
@@ -1295,8 +1295,17 @@ table td span {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   padding: 20px;
   max-width: 600px;
-  margin: 20px auto;
+  margin: 0 auto;
   transition: transform 0.3s ease;
+}
+
+.modal .user-profile {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 20px;
+  background-color: transparent;
+  box-shadow: none;
+  transform: none;
 }
 
 .user-profile:hover {
@@ -1759,4 +1768,175 @@ table td span {
 
 .message-content {
   display: inline-block;
+}
+
+/* Users Window Styles */
+.users-window {
+  padding: 20px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 800px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.search-container {
+  position: relative;
+  max-width: 600px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.search-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 15px;
+  color: #666;
+  font-size: 18px;
+}
+
+.search-input {
+  width: 100%;
+  padding: 12px 15px 12px 45px;
+  border: 2px solid #e0e0e0;
+  border-radius: 25px;
+  font-size: 16px;
+  outline: none;
+  transition: all 0.3s ease;
+}
+
+.search-input:focus {
+  border-color: #4a90e2;
+  box-shadow: 0 0 10px rgba(74, 144, 226, 0.1);
+}
+
+.loading {
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #666;
+  font-size: 14px;
+}
+
+.error {
+  color: #d32f2f;
+  font-size: 14px;
+  margin-top: 8px;
+  text-align: center;
+}
+
+.search-results {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 20px;
+}
+
+.user-result {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 20px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: 1px solid #e0e0e0;
+}
+
+.user-result:hover {
+  transform: translateX(5px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-color: #4a90e2;
+}
+
+.username {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.user-id {
+  color: #666;
+  font-size: 14px;
+  background: #e8e8e8;
+  padding: 4px 8px;
+  border-radius: 12px;
+}
+
+.no-results {
+  text-align: center;
+  color: #666;
+  padding: 40px 20px;
+  font-size: 16px;
+  border-radius: 12px;
+  margin: 20px;
+}
+
+/* Menu Button Styles */
+.menu-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 15px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  color: inherit;
+}
+
+.menu-button:hover {
+  background-color: rgba(0, 0, 0, 0.1);
+  transform: translateX(5px);
+}
+
+.button-icon {
+  font-size: 20px;
+  color: #4a90e2;
+}
+
+.button-text {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* Modal specific styles */
+.modal .users-window {
+  height: 100vh;
+  max-width: none;
+  margin: 0;
+  padding: 40px;
+}
+
+.modal .search-container {
+  max-width: 800px;
+}
+
+.modal .search-results {
+  max-width: 800px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+#usersbutton {
+  left: 16px;
+  top: 221px;
+}
+
+/* Remove old menu button styles since we're not using them anymore */
+.menu-button,
+.button-icon,
+.button-text {
+  display: none;
 }

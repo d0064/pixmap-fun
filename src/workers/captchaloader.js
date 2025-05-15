@@ -8,6 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import ppfunCaptcha from 'ppfun-captcha';
 import { isMainThread, parentPort } from 'worker_threads';
+import { createCanvas, loadImage } from 'canvas';
 
 import { getRandomString } from '../core/utils';
 
@@ -25,8 +26,9 @@ const font = fs.readdirSync(path.resolve(__dirname, '..', FONT_FOLDER))
     path.resolve(__dirname, '..', FONT_FOLDER, e),
   ));
 
-function createCaptcha() {
-  return ppfunCaptcha.create({
+async function createCaptcha() {
+  // Generate captcha with SVG
+  const captcha = ppfunCaptcha.create({
     width: 510,
     height: 320,
     fontSize: 190,
@@ -37,23 +39,34 @@ function createCaptcha() {
     style: 'stroke-width: 4;',
     background: '#EFEFEF',
     font,
-    output: 'png',
-    noise: {
-      enabled: true,
-      density: 0.8, // Increased noise density
-      colors: [
-        '#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#FF00FF', '#00FFFF',
-        '#FF8000', '#8000FF', '#00FF80', '#FF0080', '#80FF00', '#0080FF'
-      ],
-      opacity: 0.5 // Set to 50% transparency
-    }
   });
+
+  // Create canvas and draw the SVG content
+  const canvas = createCanvas(510, 320);
+  const ctx = canvas.getContext('2d');
+
+  // Fill background
+  ctx.fillStyle = '#EFEFEF';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Draw the SVG content
+  const svgData = `data:image/svg+xml;base64,${Buffer.from(captcha.data).toString('base64')}`;
+  const img = await loadImage(svgData);
+  ctx.drawImage(img, 0, 0);
+
+  // Convert to PNG buffer
+  const pngBuffer = canvas.toBuffer('image/png');
+
+  return {
+    text: captcha.text,
+    data: pngBuffer
+  };
 }
 
-parentPort.on('message', (msg) => {
+parentPort.on('message', async (msg) => {
   try {
     if (msg === 'createCaptcha') {
-      const captcha = createCaptcha();
+      const captcha = await createCaptcha();
       const captchaid = getRandomString();
       parentPort.postMessage([
         null,
@@ -64,7 +77,6 @@ parentPort.on('message', (msg) => {
     }
   } catch (error) {
     console.warn(
-      // eslint-disable-next-line max-len
       `Captchas: Error on createCaptcha: ${error.message}`,
     );
     parentPort.postMessage(['Failure!']);

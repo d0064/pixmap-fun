@@ -37,7 +37,7 @@ const UI = () => {
           <PalselButton />
           <Palette />
           {(!is3D) && <GlobeButton />}
-          {(!is3D && isOnMobile) && <PencilButton />}
+          {!is3D && <PencilButton />}
           <CoolDownBox />
         </>
       )}

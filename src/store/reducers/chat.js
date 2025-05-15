@@ -1,4 +1,5 @@
 import { MAX_CHAT_MESSAGES } from '../../core/constants';
+import store from '../store';
 
 const initialState = {
   /*

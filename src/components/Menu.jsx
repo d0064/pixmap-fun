@@ -10,6 +10,7 @@ import HelpButton from './buttons/HelpButton';
 import SettingsButton from './buttons/SettingsButton';
 import LogInButton from './buttons/LogInButton';
 import DownloadButton from './buttons/DownloadButton';
+import UsersButton from './buttons/UsersButton';
 
 const Menu = () => {
   const [render, setRender] = useState(false);
@@ -35,6 +36,7 @@ const Menu = () => {
         <LogInButton />
         <DownloadButton />
         <HelpButton />
+        <UsersButton />
       </div>
     )
   );

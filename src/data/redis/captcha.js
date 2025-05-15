@@ -12,8 +12,13 @@ import {
 } from '../../core/config';
 
 const TTL_CACHE = CAPTCHA_TIME * 60; // seconds
+const RATE_LIMIT_PER_HOUR = 30; // maximum captchas per hour
+const RATE_LIMIT_TTL = 3600; // 1 hour in seconds
+const REQUEST_RATE_LIMIT_PER_HOUR = 120; // maximum captcha requests per hour
 
 export const PREFIX = 'human';
+export const RATE_LIMIT_PREFIX = 'ratelimit';
+export const REQUEST_RATE_LIMIT_PREFIX = 'reqratelimit';
 
 /*
  * chars that are so similar that we allow them to get mixed up
@@ -95,6 +100,7 @@ export async function setCaptchaSolution(
  * @return 0 if solution right
  *         1 if timed out
  *         2 if wrong
+ *         5 if rate limited
  */
 export async function checkCaptchaSolution(
   text,
@@ -109,6 +115,23 @@ export async function checkCaptchaSolution(
   if (!captchaid) {
     return 4;
   }
+
+  // Check rate limit
+  const ipn = getIPv6Subnet(ip);
+  const rateLimitKey = `${RATE_LIMIT_PREFIX}:${ipn}`;
+  const captchaCount = await client.incr(rateLimitKey);
+  
+  // Set TTL on first increment
+  if (captchaCount === 1) {
+    await client.expire(rateLimitKey, RATE_LIMIT_TTL);
+  }
+
+  // Check if rate limit exceeded
+  if (captchaCount > RATE_LIMIT_PER_HOUR) {
+    logger.info(`CAPTCHA ${ip} rate limited (${captchaCount} attempts in last hour)`);
+    return 5;
+  }
+
   const solution = await client.getDel(`capt:${captchaid}`);
   if (solution) {
     if (evaluateResult(solution, text)) {
@@ -140,19 +163,38 @@ export async function checkCaptchaSolution(
 /*
  * check if captcha is needed
  * @param ip
- * @return boolean true if needed
+ * @return 0 if captcha not needed
+ *         1 if captcha needed
+ *         2 if rate limited
  */
 export async function needCaptcha(ip) {
   if (CAPTCHA_TIME < 0) {
-    return false;
+    return 0;
   }
+
+  // Check request rate limit
+  const ipn = getIPv6Subnet(ip);
+  const requestRateLimitKey = `${REQUEST_RATE_LIMIT_PREFIX}:${ipn}`;
+  const requestCount = await client.incr(requestRateLimitKey);
+  
+  // Set TTL on first increment
+  if (requestCount === 1) {
+    await client.expire(requestRateLimitKey, RATE_LIMIT_TTL);
+  }
+
+  // Check if rate limit exceeded
+  if (requestCount > REQUEST_RATE_LIMIT_PER_HOUR) {
+    logger.info(`CAPTCHA ${ip} request rate limited (${requestCount} requests in last hour)`);
+    return 2;
+  }
+
   const key = `${PREFIX}:${getIPv6Subnet(ip)}`;
   const ttl = await client.ttl(key);
   if (ttl > 0) {
-    return false;
+    return 0;
   }
   logger.info(`CAPTCHA ${ip} got captcha`);
-  return true;
+  return 1;
 }
 
 /*

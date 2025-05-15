@@ -25,6 +25,8 @@ import {
   makeMod,
 } from '../../core/adminfunctions';
 import announcementManager from '../../core/AnnouncementManager';
+import ipIntelligence from '../../core/IPIntelligence';
+import userCorrelation from '../../core/UserCorrelation';
 
 const router = express.Router();
 
@@ -76,7 +78,6 @@ router.use(async (req, res, next) => {
 router.post('/', upload.single('image'), async (req, res, next) => {
   const aLogger = (text) => {
     const timeString = new Date().toLocaleTimeString();
-    // eslint-disable-next-line max-len
     const logText = `@[${escapeMd(req.user.regUser.name)}](${req.user.id}) ${text}`;
     modtoolsLogger.info(
       `${timeString} | MODTOOLS> ${logText}`,
@@ -94,6 +95,63 @@ router.post('/', upload.single('image'), async (req, res, next) => {
   };
 
   try {
+    // New enhanced IP intelligence endpoint
+    if (req.body.ipintel) {
+      const ip = req.body.ip;
+      if (!ip) {
+        res.status(400).send('No IP provided');
+        return;
+      }
+      const info = await ipIntelligence.getEnhancedIPInfo(ip);
+      res.status(200).json(info);
+      return;
+    }
+
+    // New user correlation endpoint
+    if (req.body.usercorr) {
+      const userId = parseInt(req.body.userId, 10);
+      if (Number.isNaN(userId)) {
+        res.status(400).send('Invalid user ID');
+        return;
+      }
+      const info = await userCorrelation.getUserDevices(userId);
+      if (!info) {
+        res.status(404).send('User not found');
+        return;
+      }
+      res.status(200).json(info);
+      return;
+    }
+
+    // New bulk IP analysis endpoint
+    if (req.body.bulkip) {
+      const ips = req.body.ips.split('\n').map(ip => ip.trim()).filter(ip => ip);
+      if (!ips.length) {
+        res.status(400).send('No IPs provided');
+        return;
+      }
+      const results = await Promise.all(ips.map(ip => ipIntelligence.getEnhancedIPInfo(ip)));
+      res.status(200).json(results);
+      return;
+    }
+
+    // New device tracking endpoint
+    if (req.body.devices) {
+      const iid = req.body.iid;
+      if (!iid) {
+        res.status(400).send('No IID provided');
+        return;
+      }
+      const userId = await userCorrelation.getUserIdFromIID(iid);
+      if (!userId) {
+        res.status(404).send('User not found for this IID');
+        return;
+      }
+      const info = await userCorrelation.getUserDevices(userId);
+      res.status(200).json(info);
+      return;
+    }
+
     if (req.body.message) {
       // Handle announcement
       const announcement = req.body.message;

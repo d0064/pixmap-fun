@@ -11,6 +11,7 @@ const initialState = {
   paletteOpen: true,
   mute: false,
   chatNotify: true,
+  chatHistoryLength: 50, // Default to 50 messages
   // top-left button menu
   menuOpen: false,
   // show online users per canvas instead of total
@@ -184,6 +185,14 @@ export default function gui(
         moveU: 0,
         moveV: 0,
         moveW: 0,
+      };
+    }
+
+    case 's/SET_CHAT_HISTORY_LENGTH': {
+      const { length } = action;
+      return {
+        ...state,
+        chatHistoryLength: Math.min(200, Math.max(1, length)),
       };
     }
 

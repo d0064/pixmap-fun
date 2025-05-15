@@ -102,12 +102,12 @@ const TemplateSettings = () => {
 
       {(!isOnMobile) && (
       <SettingsItem
-        title={t`Right-Shift Auto-Color`}
+        title={t`Shift Auto-Color`}
         value={oRightShift}
         onToggle={() => dispatch(toggleRightShift())}
       >
         {
-          t`Place pixels from overlay on right-shift, instead of history.`
+          t`Place pixels from overlay on shift, instead of history/pencil.`
         }
       </SettingsItem>
       )}
