@@ -9,10 +9,13 @@ import path from 'path';
 import ppfunCaptcha from 'ppfun-captcha';
 import { isMainThread, parentPort } from 'worker_threads';
 import { createCanvas, loadImage } from 'canvas';
+import generateCaptcha from '../core/captcha-Swing.js';
 
 import { getRandomString } from '../core/utils';
 
 const FONT_FOLDER = 'captchaFonts';
+
+const useSwingCaptcha = true; // Set to false if you want to use ppfun-captcha
 
 if (isMainThread) {
   throw new Error(
@@ -65,9 +68,42 @@ async function createCaptcha() {
 
 parentPort.on('message', async (msg) => {
   try {
+
+    let captcha;
+    let captchaid;
+
     if (msg === 'createCaptcha') {
-      const captcha = await createCaptcha();
-      const captchaid = getRandomString();
+
+      if (useSwingCaptcha) {
+        try {
+          captcha = await generateCaptcha({
+            imageSizeX: 300, imageSizeY: 180,
+            fonts: ["Arial", "Consolas", "Courier New", "Times New Roman"],
+            textX: 300*0.2, textY: 180*0.6,
+            textCoordDeviation: 0.45,
+            noiseAlpha: 0.3,
+            textHueDeviation: 30,
+            captchaLength: 5+Math.round(Math.random()),
+            fontFolderDir: '../../src/core/captcha-Swing-Fonts',
+            enableLogs: false
+          });
+
+          //console.log(`SwingCaptcha generated: buffer length: ${captcha.bufferImage.length}; text: ${captcha.captchaText}`);
+
+          const text = captcha.captchaText;
+          const data = captcha.bufferImage;
+          captcha = { text, data };
+
+          captchaid = getRandomString();
+          //console.log(`SwingCaptcha generated with id & text: ${captchaid} - ${text}`);
+        } catch (error) {
+          console.warn(`Exception in SwingCaptcha: ${error}`);
+        }
+      } else {
+        captcha = await createCaptcha();
+        captchaid = getRandomString();
+      }
+      
       parentPort.postMessage([
         null,
         captcha.text,
