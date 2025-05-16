@@ -51,6 +51,7 @@ import cron from 'node-cron';
 import moment from 'moment';
 import canvases from './canvases';
 
+// Gets the userid from the Markdown Ping in the message
 function getUserFromMd(mdUserLink) {
   let mdUser = mdUserLink.trim();
   if (mdUser[0] === '@') {
@@ -363,7 +364,7 @@ export class ChatProvider {
     }
   }
 
-  /*
+  /* Check if the user has access to the channel
    * user.lang has to be set
    * this is just the case in chathistory.js and SocketServer
    */
@@ -379,6 +380,7 @@ export class ChatProvider {
       && this.langChannels[lang].id === cid);
   }
 
+  // Check if the message is a Private Message
   checkIfDm(user, cid) {
     if (this.defaultChannels[cid]) {
       return null;
@@ -390,10 +392,12 @@ export class ChatProvider {
     return null;
   }
 
+  // Obtains the history of a channel
   getHistory(cid, limit = 30) {
     return this.chatMessageBuffer.getMessages(cid, limit);
   }
 
+  // Automatically executes commands at scheduled times
   async executeScheduledCommands() {
     // Execute the first command
     await this.adminCommands('/oddity bcd 7200', 'channelId', { name: 'Scheduler' });
@@ -410,6 +414,7 @@ export class ChatProvider {
     }, 7200000); // 2 hours in milliseconds
   }
 
+  // Reset the cooldowns to default
   async disbandCooldowns() {
     // Restore original values for bcd and pcd
     const filePath = path.join(__dirname, '../dist/canvases.json');
@@ -442,6 +447,8 @@ export class ChatProvider {
     );
   }
 
+  // Formats time in highest unit possible
+  // Highest unit is the greatest unit above 1 (i.e. 90 seconds = 1.5 minutes)
   formatDuration(seconds) {
     if (seconds < 60) {
       return `${seconds} second${seconds !== 1 ? 's' : ''}`;
@@ -463,6 +470,7 @@ export class ChatProvider {
     }
   }
 
+  // Handles admin commands
   async adminCommands(message, channelId, user) {
     // admin commands
     const cmdArr = message.split(' ');
@@ -800,7 +808,11 @@ export class ChatProvider {
     fs.appendFileSync(logFilePath, logMessage);
   }
 
-  // Add method to format time remaining
+  /** Method to format time remaining
+   * 
+   * @param {*} ms - Time in milliseconds
+   * @returns Formatted time string
+   */
   formatTimeRemaining(ms) {
     const hours = Math.floor(ms / (60 * 60 * 1000));
     const minutes = Math.floor((ms % (60 * 60 * 1000)) / (60 * 1000));
@@ -813,7 +825,10 @@ export class ChatProvider {
     return timeStr.trim();
   }
 
-  // Update the handleVoidCommand method to match /void endpoint timing
+  /** Update the handleVoidCommand method to match /void endpoint timing
+   * @param {*} message - Message to check
+   * @return {string|null} - Returns a string if the message needs a void response, otherwise null
+  */
   handleVoidCommand(message) {
     // Check for "when void" command
     if (this.voidTimeRegex.test(message)) {
@@ -878,7 +893,7 @@ export class ChatProvider {
     return null;
   }
 
-  /*
+  /**
    * User.ttag for translation has to be set, this is just the case
    * in SocketServer for websocket connectionss
    * @param user User object
@@ -899,6 +914,7 @@ export class ChatProvider {
       return t`You need atleast 1000 pixels to chat. Right now you have ${pixelCount} pixels.`;
     }
 
+    // If the user does not exist
     if (!name || !id) {
       return null;
     }
@@ -920,6 +936,7 @@ export class ChatProvider {
       user.lastMessageTime[channelId] = now;
     }
 
+    // If the user is banned
     const userCheck = await query('SELECT banned, ban_expiration FROM Users WHERE id = ?', [id]);
     if (userCheck.length > 0 && userCheck[0].banned === 1) {
         // If there's an expiration time and it's in the past, auto-unban
@@ -930,6 +947,7 @@ export class ChatProvider {
         }
     }
 
+    // Bans the user if the name contains a bannable phrase
     if (name.trim() === ''
       || (this.autobanPhrase && message.includes(this.autobanPhrase))
     ) {
@@ -943,6 +961,9 @@ export class ChatProvider {
       return 'nope';
     }
 
+    // If the user has powers
+    // Truthy if userlvl is 0
+    // Falsy if userlvl is 1 or higher
     if (!user.userlvl) {
       const [allowed, needProxycheck] = await allowedChat(
         channelId,
@@ -981,6 +1002,7 @@ export class ChatProvider {
       return this.adminCommands(message, channelId, user);
     }
 
+    // Ratelimits the user
     if (!user.rateLimiter) {
       user.rateLimiter = new RateLimiter(20, 15, true);
     }
@@ -991,10 +1013,12 @@ export class ChatProvider {
       return t`You are sending messages too fast, you have to wait ${waitTime}s :(`;
     }
 
+    // If user does not have access to the channel
     if (!this.userHasChannelAccess(user, channelId)) {
       return t`You don\'t have access to this channel`;
     }
 
+    // Custom country flags
     let displayCountry = country;
     if (user.userlvl !== 0) {
       displayCountry = 'zz';
@@ -1010,31 +1034,24 @@ export class ChatProvider {
       displayCountry = 'fa';
     }
 
+    // If the user is not email verified
     if (USE_MAILER && !user.regUser.verified) {
       return t`Your mail has to be verified in order to chat`;
     }
 
+    // Chat message substring substitution
     for (let i = 0; i < this.substitutes.length; i += 1) {
       const substitute = this.substitutes[i];
       message = message.replace(substitute.regexp, substitute.replace);
     }
 
+    // If the message is too long
     if (message.length > 200) {
       // eslint-disable-next-line max-len
       return t`You can\'t send a message this long :(`;
     }
-
-    // Matches international characters
-    let matchedInternational = message.match(this.international);
-
-    // Check if the message contains international characters
-    if ((matchedInternational != null) && (channelId === this.enChannelId)) {
-
-      matchedInternational = [...new Set(matchedInternational)].join(', '); // Remove duplicates international characters
-
-      return t`This channel is for English messages only. Please use the \"int\" channel for international languages. Do you think your message was blocked by mistake? Ask the Pixmap staff on our Discord server to unblock these characters: ${matchedInternational}`;
-    }
     
+    // If the user is spamming
     if (user.last_message && user.last_message === message) {
       user.message_repeat += 1;
       if (user.message_repeat >= 4) {
@@ -1063,7 +1080,6 @@ export class ChatProvider {
     // Process mentions in the message
     const mentionRegex = /@(\w+)/g;
     let matches = message.match(mentionRegex);
-    
     if (matches) {
       // Convert @username to proper mention format
       for (const match of matches) {
@@ -1084,6 +1100,21 @@ export class ChatProvider {
       }
     }
 
+    // If the message contains international characters
+    // Truthy if userlvl is 0
+    // Falsy if userlvl is 1 or higher
+    if (!user.userlvl) {
+      const messageNoMentions = message.replace(/@\[[^\]]+\]\(\d+\)/gi, '');
+      let matchedInternational = messageNoMentions.match(this.international);
+      if ((matchedInternational != null) && (channelId === this.enChannelId)) {
+
+        matchedInternational = [...new Set(matchedInternational)].join(', '); // Remove duplicates international characters
+
+        return t`This channel is for English messages only. Please use the \"int\" channel for international languages. Do you think your message was blocked by mistake? Ask the Pixmap staff on our Discord server to unblock these characters: ${matchedInternational}`;
+      }
+    }
+    
+
     this.broadcastChatMessage(
       name,
       message,
@@ -1094,10 +1125,21 @@ export class ChatProvider {
     return null;
   }
 
+  /** Broadcasts a chat message
+   * 
+   * @param  {...any} args - Arguments to be passed to the chatMessageBuffer
+   * @returns broadcastChatMessage arguments
+   */
   broadcastChatMessage(...args) {
     return this.chatMessageBuffer.broadcastChatMessage(...args);
   }
 
+  /** Mutes user(s)
+   * 
+   * @param {*} nameOrId - Name or ID of the user(s) to mute
+   * @param {*} opts - Options
+   * @returns null
+   */
   async mute(nameOrId, opts) {
     const timeMin = opts.duration || null;
     const initiator = opts.initiator || null;
@@ -1136,6 +1178,12 @@ export class ChatProvider {
     return null;
   }
 
+  /** Unmutes user(s)
+   * 
+   * @param {*} nameOrId - Name or ID of the user(s) to unmute
+   * @param {*} opts - Options
+   * @returns null
+   */
   async unmute(nameOrId, opts) {
     const initiator = opts.initiator || null;
     const printChannel = opts.printChannel || null;
