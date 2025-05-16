@@ -76,7 +76,6 @@ export class ChatProvider {
     this.autobanPhrase = null;
     this.apiSocketUserId = 1;
     this.caseCheck = /^[A-Z !.]*$/;
-    this.cyrillic = /[\u0436-\u043B]'/;
     this.substitutes = [
       {
         regexp: /http[s]?:\/\/(old.)?pixelplanet\.fun\/#/g,
@@ -86,6 +85,45 @@ export class ChatProvider {
     this.chatMessageBuffer = new ChatMessageBuffer(socketEvents);
     this.clearOldMessages = this.clearOldMessages.bind(this);
     this.channelCooldowns = {}; // Track cooldowns per channel
+
+    // First range line does NOT start with a "|"
+    // Last range line ends with a ","
+    this.international = new RegExp(
+      '[\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF]' + // Latin-1 Supplement (i.e. "ã")
+      '|[\u0100-\u017E\u0180-\u024F]' + // Latin Extended A & B (i.e. "Ǽ")
+      '|[\u0250-\u02AF]' + // IPA Extensions (i.e. "ˈæpəl")
+      '|[\u02B0-\u02FF]' + // Spacing Modifier Letters (i.e. "ʰ")
+      '|[\u0300-\u036F]' + // Combining Diacritical Marks (i.e. " ͥ  ")
+      '|[\u0370-\u058C\u058F-\u06DD\u06DF-\u06E8\u06EA-\u07F5\u07F8-\u08FF]' + // Greek "Ω", Coptic "ϣ", Cyrillic "Ѣ", Aremenian "Ա", Hebrew "א", Arabic "ا", Syriac "ܔ", Thaana "ޑ", NKo "߁" Samaritan "ࠕ", Mandaic "ࡆ"
+      '|[\u0900-\u0D9D\u0D9F-\u10FF]' + // Devanagari "न", Bengali "ব", Gurmukhi "ਗ", Gujarati "ગ", Oriya "ଗ", Tamil "க", Telugu "గ", Kannada "ಗ", Malayalam "ഗ", Sinhala "ඞ", Thai "ก", Lao "ກ", Tibetan "ཀ", Myanmar "က", Gregorian "Ⴤ"
+      '|[\u1100-\u197F]' + // Hangul Jamo "ᄀ", Ethiopic "ሀ", Cherokee "Ꭰ", Canadian Syllabics "ᐁ", Ogham "ᚃ", Runic "ᚠ", Tagalog "ᜀ", Hanunoo "ᜁ", Buhid "ᝠ", Tagbanua "ᝡ", Khmer "ក", Mongolian "ᠠ", Limbu "ᤦ", Tai Le "ꓐ", Tai Lue "ᥐ"
+      '|[\u1980-\u1CBF]' + // New Tai Lue "ᦀ", Khmer Symbols "᧠", Buginese "ᨀ", Tai Tham "ᨠ", Combining Diacritical Marks Extended "◌᪰", Balinese "ᬀ", Sundanese "ᮀ", Batak "ᯀ", Lepcha "ᰀ", Ol Chiki "ᱝ", Cyrillic Extended C "ᲀ", Gregorian Extended "Ა"
+      '|[\u1CC0-\u1FFF]' + // Sundanese Supplement "᳀", Vedic Extentions "᳐", Phonetic Extensions "ᴸᴼᴸ", Phonetic Extensions Supplement "ᶀ", Combining Diacritical Marks Supplement "◌᷀  ", Latin Extended Additional "Ṉ", Greek Extended "ᾣ"
+      '|[\u2070-\u209F\u20D0-\u2129\u212B-\u214F\u2160-\u218F\u2460-\u24FF\u2776-\u2793]' + // Superscripts and Subscripts "⁰", Combining Diacritical Marks for Symbols "◌⃕", Letterlike Symbols "℃", Number Forms "Ⅹ", Enclosed Alphanumeric Supplement "Ⓔ", Dingbats "➉"
+      '|[\u2C00-\u2DFF\u2E80-\u2FDF]' + // Galgolitic "Ⰰ", Latin Extended C "Ⱡ", Coptic "Ⲁ", Georgian Supplement "ⴀ", Tifinagh "ⴴ", Ethiopic Extended "ⶀ", Cyrillic Extended A " ⷠ", CJK Radicals Supplement "⻆", Kangxi Radicals "⿔"
+      '|[\u2FF0-\u31EF]' + // Ideographic Description Characters "⿰", CJK Symbols and Punctuation "〠", Hiragana "あ", Katakana "ア", Bopomofo "ㄅ", Hangul Compatibility Jamo "ㄲ", Kanbun "㆔", Bopomofo Extended "ㆠ", CJK Strokes "㇀"
+      '|[\u31F0-\u9FFF]' + // Katakana Phonetic Extensions "ㇰ", Enclosed CJK Letters and Months "㈼", CJK Compatibility "㎤", CJK Unified Ideographs Extension A "㐀", Yijing Hexagram Symbols "䷐", CJK Unified Ideographs "蒚"
+      '|[\uA000-\uA87F]' + // Yi Syllables "ꀀ", Yi Radicals "꒧", Lisu "ꓐ", Vai "ꔀ", Cyrillic Extended B "Ꙃ", Bamum "ꚠ", Modifier Tone Letters "꜀", Latin Extended D "Ꝇ", Syloti Nagri "ꠀ", Common Indic Number Forms "꠵", Phags-pa "ꡤ"
+      '|[\uA880-\uA9C0\uA9C3-\uAAFF]' + // Saurashtra "ꢀ", Devanagari Extended "ꣽ", Kayah Li "꤀", Rejang "ꤰ", Hangul Jamo Extended "ꥠ", Javanese "꧃", Myanmar Extended B "ꧠ", Cham "ꨀ", Myanmar Extended A "ꩠ", Tai Viet "ꪀ", Meetei Mayek Extensions "ꫠ"
+      '|[\uAB00-\uD7FF\uF900-\uFB4F]' + // Ethiopic Extended A "ꬁ", Latin Extended E "ꬰ", Cherokee Supplement "ꭰ", Hangul Syllables "가", Hangul Jamo Extended B "ힰ", CJK Compatibility Ideographs "豈", Alphabetic Presentation Forms "ﬀ"
+      '|[\uFB50-\uFDFF\uFE10-\uFFEF]' + // Arabic Presentation Forms A "ﭐ", Vertical Forms "︐", Combining Half Marks "◌︠ ", CJK Compatibility Forms "︻", Small Form Variants "﹠", Arabic Presentation Forms B "ﺵ", Halfwidth and Fullwidth Forms "ｹ"
+      '|[\u{10000}-\u{1018F}\u{10280}-\u{1037F}]' + // Linear B Syllabary "𐀀", Linear B Ideograms "𐂀", Aegean Numbers "𐄀", Ancient Greek Numbers "𐅀", Lycian "𐊀", Carian "𐊠", Coptic Epact Numbers " 𐋠", Old Italic "𐌀", Gothic "𐌰", Old Permic "𐍐"
+      '|[\u{10380}-\u{1083F}]' + // Ugaritic "𐎀", Old Persian "𐎠", Deseret "𐐀", Shavian "𐑐", Osmanya "𐒀", Osage "𐒰", Elbasan "𐔀", Caucasian Albanian "𐔰", Vithkuqi "𐕰", Todhri "𐗀", Linear A "𐘀", Latin Extended F "𐞀", Cypriot Syllabary "𐠀"
+      '|[\u{10840}-\u{10A9F}]' + // Imperial Aramaic "𐡀", Palmyrene "𐡠", Nabataean "𐢀", Hatran "𐣠", Phoenician "𐤀", Lydian "𐤠", Meroitic Hieroglyphs "𐦀", Meroitic Cursive "𐦠", Kharoshthi "𐩂", Old South Arabian "𐩠", Old North Arabian "𐪀"
+      '|[\u{10AC0}-\u{10E7F}]' + // Manichaean "𐫀", Avestan "𐬀", Inscriptional Parthian "𐭀", Inscriptional Pahlavi "𐭿", Psalter Pahlavi "𐮀", Old Turkic "𐰀", Old Hungarian "𐲀", Hanifi Rohingya "𐴀", Garay "𐵀", Rumi Numeral Symbols "𐹠"
+      '|[\u{10E80}-\u{111DF}]' + // Yezidi "𐺀", Arabic Extended C "𐻂", Old Sogdian "𐼀", Sogdian "𐼰", Old Uyghur "𐽰", Chorasmian "𐾰", Elymaic "𐿠", Brahmi "𑀐", Kaithi "𑂀", Sora Sompeng "𑃐", Chakma "𑄃", Mahajani "𑅐", Sharada "𑆀"
+      '|[\u{111EF}-\u{116FF}]' + // Sinhala Archaic Numbers "𑇡", Khojki "𑈀", Multani "𑊀", Khudawadi "𑊰", Grantha "𑌀", Tuli-Tigalari "𑎀", Newa "𑐀", Tirhuta "𑒀", Siddham "𑖀", Modi "𑘀", Mongolian Supplement "𑙠", Takri "𑚀", Myanmar Extended C "𑛐"
+      '|[\u{11700}-\u{11B5F}]' + // Ahom "𑜀", Dogra "𑠀", Warang Citi "𑢠", Dives Akuru "𑤀", Nandinagari "𑦠", Zanabazar Square "𑨀", Soyombo "𑩐", Unified Canadian Aboriginal Syllabics Extended A "𑪰", Pau Chin Hau "𑫀", Devanagari Extended A "𑫀"
+      '|[\u{11BC0}-\u{1247F}]' + // Sunuwar "𑯀", Bhaiksuki "𑰀", Marchen "𑱰", Masaram Gondi "𑴀", Gunjala Gondi "𑵠", Makasar "𑻠", Kawi "𑼀", Lisu Supplement "𑾰", Tamil Supplement "𑿀", Cuneiform "�", Cuneiform Numbers and Punctuation "�"
+      '|[\u{12480}-\u{1613F}]' + // Early Dynastic Cuneiform "𒒀", Cypro-Minoan "𒾐", Egyptian Hieroglyphs "𓀀", Egyptian Hieroglyph Format Controls "𓐰", Egyptian Hieroglyph Extended A "𓑠", Anatolian Hieroglyphs "𔐀", Gurung Khema "𖄀"
+      '|[\u{16800}-\u{18AFF}]' + // Bamum Supplement "𖠀", Mro "𖩀", Tangsa "𖩰", Bassa Vah "𖫐", Pahawh Hmong "𖬀", Kirat Rai "𖵀", Medefaidrin "𖹀", Miao "𖼀", Ideographic Symbols and Punctuation "𖿠", Tangut "𗀀", Tangut Components "𘠀"
+      '|[\u{18B00}-\u{1BCAF}]' + // Khitan Small Script "𘬀", Tangut Supplement "𘴀", Kana Extended B "𚿰", Kana Supplement "𛀀", Kana Extended A "𛄀", Small Kana Extension "𛄲", Nushu "𛅰", Duployan "𛰀", Shorthand Format Controls "𛲠"
+      '|[\u{1CC00}-\u{1D0FF}\u{1D200}-\u{1D2FF}]' + // Symbols for Legacy Computing Supplement "𜰀", Znamenny Musical Notation "𜼀", Byzantine Musical Symbols "𝀀", Ancient Greek Musical Notation "𝈀", Kaktovik Numerals "𝋀", Mayan Numerals "𝋠"
+      '|[\u{1D300}-\u{1E14F}]' + // Tai Xuan Jing Symbols "𝌀", Counting Rod "𝍠", Mathematical Alphanumeric Symbols "A", Sutton SignWriting "𝠀", Latin Extended G "𝼀", Glagolitic Supplement "𞀀", Cyrillic Extended D "𞀰", Nyiakeng Puachue Hmong "𞄀"
+      '|[\u{1E290}-\u{1EEFF}]' + // Toto "𞊐", Wancho "𞋀", Nag Mundari "𞓐", Ol Onal "𞗐", Ethiopic Extended B "𞟠", Mende Kikakui "𞠀", Adlam "𞤀", Indic Siyaq Numbers "𞱱", Ottoman Siyaq Numbers "𞴁", Arabic Mathematical Alphabetic Symbols "𞸀"
+      '|[\u{1F100}-\u{1F2FF}\u{20000}-\u{323AF}]', // Enclosed Alphanumeric Supplement "🄮", Enclosed Ideographic Supplement "🈐", CJK Unified Ideographs Extension B C D E F G H I "𠆝", CJK Compatibility Ideographs Supplement "你"
+      'giu'
+    );
 
     socketEvents.on('recvChatMessage', async (user, message, channelId) => {
       const errorMsg = await this.sendMessage(user, message, channelId);
@@ -640,96 +678,11 @@ export class ChatProvider {
         return 'Autoban phrase is currently not set on this shard';
       }
 
-      case 'ban': {
-        if (args.length < 3) {
-          return 'Usage: /ban "<reason>" <duration> <username_or_id>'; 
-        }
-  
-        const reason = args.slice(0, -2).join(' ') || 'no reason provided'; 
-        const durationArg = args[args.length - 2]; 
-        const targetUser = args[args.length - 1]; 
+      case 'ban':
+        return 'Ban has moved to the mod area, Please check there :)';
 
-        const duration = this.parseDuration(durationArg);
-        if (duration === null) {
-          return 'Invalid duration format. Use formats like 1d, 7d, 1w, etc.';
-        }
-  
-        // check if targetUser is a valid id or username
-        let searchResult;
-        if (!isNaN(targetUser)) {
-          searchResult = await query('SELECT * FROM Users WHERE id = ?', [targetUser]);
-        } else {
-          // use case-insensitive comparison for username
-          searchResult = await query('SELECT * FROM Users WHERE name = ?', [targetUser]);
-        }
-  
-        if (!searchResult || searchResult.length === 0) {
-          return `User "${targetUser}" not found.`; 
-        }
-  
-        const userData = searchResult[0]; 
-        const { id } = userData; 
-        const moderator = user.name; 
-        const banExpiration = duration > 0 ? new Date(Date.now() + duration * 1000) : null; 
-  
-        await query('UPDATE Users SET banned = 1, moderator = ?, ban_expiration = ?, ban_reason = ? WHERE id = ?', [moderator, banExpiration, reason, id]);
-  
-        this.logBanAction(moderator, userData.name, reason, durationArg);
-  
-        if (duration > 0) {
-          setTimeout(async () => {
-            await query('UPDATE Users SET banned = 0, moderator = NULL, ban_expiration = NULL WHERE id = ?', [id]);
-          }, duration * 1000); 
-        }
-  
-        this.broadcastChatMessage(
-          'info',
-          `User "${userData.name}" has been banned for ${this.formatDuration(duration)} for: ${reason}`,
-          channelId,
-          this.infoUserId
-        );
-  
-        return null;
-      }
-
-      case 'unban': {
-        if (args.length < 1) {
-          return 'Usage: /unban <username_or_id>'; 
-        }
-
-        const targetUser = args.pop(); 
-        let searchResult;
-
-        if (!isNaN(targetUser)) {
-          searchResult = await query('SELECT * FROM Users WHERE id = ?', [targetUser]);
-        } else {
-          searchResult = await query('SELECT * FROM Users WHERE name = ?', [targetUser]);
-        }
-
-        if (!searchResult || searchResult.length === 0) {
-          return `User "${targetUser}" not found.`; 
-        }
-
-        const { id, name, banned } = searchResult[0]; 
-
-        if (banned === 0) {
-          return `User "${name}" is not banned.`; 
-        }
-
-        await query('UPDATE Users SET banned = 0, moderator = NULL, ban_expiration = NULL WHERE id = ?', [id]);
-
-        this.broadcastChatMessage(
-          'info',
-          `User "${name}" has been unbanned.`,
-          channelId,
-          this.infoUserId
-        );
-
-        // Log the unban action
-        this.logUnbanAction(user.name, name);
-
-        return null;
-      }
+      case 'unban':
+        return 'Unban has moved to the mod area, Please check there :)';
 
       case 'reason': {
         if (args.length < 1) {
@@ -967,9 +920,14 @@ export class ChatProvider {
       user.lastMessageTime[channelId] = now;
     }
 
-    const userCheck = await query('SELECT banned FROM Users WHERE id = ?', [id]);
+    const userCheck = await query('SELECT banned, ban_expiration FROM Users WHERE id = ?', [id]);
     if (userCheck.length > 0 && userCheck[0].banned === 1) {
-      return t`You are banned, You can not type`;
+        // If there's an expiration time and it's in the past, auto-unban
+        if (userCheck[0].ban_expiration && new Date(userCheck[0].ban_expiration) < new Date()) {
+            await query('UPDATE Users SET banned = 0, ban_expiration = NULL, ban_reason = NULL WHERE id = ?', [id]);
+        } else {
+            return t`You are banned, You can not type`;
+        }
     }
 
     if (name.trim() === ''
@@ -1066,8 +1024,15 @@ export class ChatProvider {
       return t`You can\'t send a message this long :(`;
     }
 
-    if (message.match(this.cyrillic) && channelId === this.enChannelId) {
-      return t`Please use int channel`;
+    // Matches international characters
+    let matchedInternational = message.match(this.international);
+
+    // Check if the message contains international characters
+    if ((matchedInternational != null) && (channelId === this.enChannelId)) {
+
+      matchedInternational = [...new Set(matchedInternational)].join(', '); // Remove duplicates international characters
+
+      return t`This channel is for English messages only. Please use the \"int\" channel for international languages. Do you think your message was blocked by mistake? Ask the Pixmap staff on our Discord server to unblock these characters: ${matchedInternational}`;
     }
     
     if (user.last_message && user.last_message === message) {
