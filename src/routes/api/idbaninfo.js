@@ -1,41 +1,48 @@
 import { query } from '../../data/sql/database';
+import getMe from '../../core/me';
 
 async function idbaninfo(req, res, next) {
     try {
-        const userId = req.query.id;
-
-        if (!userId) {
-            return res.status(400).json({ error: 'User ID is required' });
-        }
-
-        const userResult = await query('SELECT banned FROM Users WHERE id = ?', [userId]);
-
-        if (!userResult || userResult.length === 0) {
-            return res.status(404).json({ error: 'User not found' });
-        }
-
-        const userData = userResult[0];
-
-        if (userData.banned === 0) {
+        // First get user data using getMe
+        if (!req.user) {
             return res.status(200).json({ message: 'You are not banned' });
         }
 
-        const banInfo = await query('SELECT ban_reason, ban_expiration, moderator FROM Users WHERE id = ?', [userId]);
-
-        if (banInfo.length > 0) {
-            const banDetails = banInfo[0];
-            const duration = banDetails.ban_expiration ? Math.round((banDetails.ban_expiration.getTime() - Date.now()) / 1000) : 'Permanent';
-            return res.status(200).json({
-                moderator: banDetails.moderator,
-                duration,
-                reason: banDetails.ban_reason,
-            });
-        } else {
-            return res.status(404).json({ error: 'Ban information not found' });
+        const meData = await getMe(req.user, req.lang);
+        
+        if (!meData || !meData.id) {
+            return res.status(200).json({ message: 'You are not banned' });
         }
+
+        // Now check ban details with the ID we got
+        const banInfo = await query(`
+            SELECT u.banned, u.ban_reason, u.ban_expiration, u.moderator, m.name as mod_name 
+            FROM Users u 
+            LEFT JOIN Users m ON u.moderator = m.id 
+            WHERE u.id = ? AND u.banned = 1
+        `, [meData.id]);
+
+        if (!banInfo || banInfo.length === 0) {
+            return res.status(200).json({ message: 'You are not banned' });
+        }
+
+        const banDetails = banInfo[0];
+        let duration = banDetails.ban_expiration ? Math.round((banDetails.ban_expiration.getTime() - Date.now()) / 1000) : 'Permanent';
+        
+        if (duration !== 'Permanent' && duration <= 0) {
+            await query('UPDATE Users SET banned = 0, ban_expiration = NULL, ban_reason = NULL WHERE id = ?', [meData.id]);
+            return res.status(200).json({ message: 'You are not banned' });
+        }
+
+        return res.status(200).json({
+            moderator: banDetails.mod_name ? `${banDetails.mod_name} (${banDetails.moderator})` : banDetails.moderator,
+            duration,
+            reason: banDetails.ban_reason,
+        });
     } catch (err) {
+        console.error('Error in idbaninfo:', err);
         next(err);
     }
 }
 
-export default idbaninfo; 
+export default idbaninfo;

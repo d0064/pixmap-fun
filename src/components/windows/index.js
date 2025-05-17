@@ -10,6 +10,7 @@ import Chat from './Chat';
 import ForgotPassword from './ForgotPassword';
 import UserProfile from './UserProfile';
 import Users from './Users';
+import TemplatePosition from './TemplatePosition';
 
 export default {
   HELP: [Help, t`Help`],
@@ -22,6 +23,7 @@ export default {
   ARCHIVE: [Archive, t`Canvas Archive`],
   USER_PROFILE: [UserProfile, t`User Profile`],
   USERS: [Users, t`Users`],
+  TEMPLATE_POSITION: [TemplatePosition, t`Template Position`],
   /* other windows */
 };
 

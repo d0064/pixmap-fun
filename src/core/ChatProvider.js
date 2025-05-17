@@ -77,15 +77,33 @@ export class ChatProvider {
     this.autobanPhrase = null;
     this.apiSocketUserId = 1;
     this.caseCheck = /^[A-Z !.]*$/;
-    this.substitutes = [
-      {
-        regexp: /http[s]?:\/\/(old.)?pixelplanet\.fun\/#/g,
-        replace: '#',
-      },
-    ];
     this.chatMessageBuffer = new ChatMessageBuffer(socketEvents);
     this.clearOldMessages = this.clearOldMessages.bind(this);
     this.channelCooldowns = {}; // Track cooldowns per channel
+
+    // Substitutions. Can be multiple characters
+    // First string is the find, second is the replace
+    // Partial substitutions match partial words
+    this.partialSubstitutions = {
+      'ü': 'u',
+      'Ü': 'U',
+      'İ': 'i'
+    };
+    // Full substitutions match ONLY full words
+    this.fullSubstitutions = {
+      'nigger': 'nicer guy',
+      'niggers': 'nicer guys',
+      'nigga': 'nice guy',
+      'niga': 'nice guy',
+      'niggas': 'nice guys',
+      'nigas': 'nice guys',
+      'fag': 'bag',
+      'fags': 'bags',
+      'faggot': 'bagger',
+      'faggots': 'baggers'
+    }
+    this.partialSubstituteRegex = new RegExp(Object.keys(this.partialSubstitutions).join('|'), 'gi');
+    this.fullSubstituteRegex = new RegExp(`\\b(${Object.keys(this.fullSubstitutions).join('|')})\\b`, 'gi');
 
     // First range line does NOT start with a "|"
     // Last range line ends with a ","
@@ -1040,10 +1058,8 @@ export class ChatProvider {
     }
 
     // Chat message substring substitution
-    for (let i = 0; i < this.substitutes.length; i += 1) {
-      const substitute = this.substitutes[i];
-      message = message.replace(substitute.regexp, substitute.replace);
-    }
+    message = message.replace(this.partialSubstituteRegex, match => this.partialSubstitutions[match]);
+    message = message.replace(this.fullSubstituteRegex, match => this.fullSubstitutions[match]);
 
     // If the message is too long
     if (message.length > 200) {

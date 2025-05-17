@@ -12,8 +12,7 @@ import {
 } from '../core/utils';
 import { requestBanInfo } from '../store/actions/fetch';
 
-
-const BanInfo = ({ close }) => {
+const BanInfo = ({ close, isIdBan }) => {
   const [errors, setErrors] = useState([]);
   const [reason, setReason] = useState(null);
   const [mod, setMod] = useState(null);
@@ -29,7 +28,7 @@ const BanInfo = ({ close }) => {
     }
     setSubmitting(true);
     setErrors([]);
-    const info = await requestBanInfo();
+    const info = await requestBanInfo(isIdBan ? '/api/idbaninfo' : '/api/baninfo');
     setSubmitting(false);
     if (info.errors) {
       setErrors(info.errors);
@@ -37,12 +36,17 @@ const BanInfo = ({ close }) => {
     }
     const {
       sleft,
+      duration,
       mod: newMod,
       reason: newReason,
     } = info;
     if (sleft) {
       const tsDate = new Date(Date.now() + sleft * 1000);
       setExpireTs(sleft);
+      setExpire(tsDate.toLocaleString());
+    } else if (duration && duration !== 'Permanent') {
+      setExpireTs(duration);
+      const tsDate = new Date(Date.now() + duration * 1000);
       setExpire(tsDate.toLocaleString());
     }
     setMod(newMod);

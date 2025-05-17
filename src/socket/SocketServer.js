@@ -80,7 +80,6 @@ class SocketServer {
       const { user } = req;
       ws.user = user;
       ws.chunkCnt = 0;
-
       const { ip } = user;
 
       ws.send(dehydrateOnlineCounter(socketEvents.onlineCounter));

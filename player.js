@@ -4,7 +4,7 @@ const { createClient } = require('redis');
 
 // Configuration
 const MIN_PLAYERS = 50;      // Minimum players during night
-const MAX_PLAYERS = 420;     // Maximum players during day
+const MAX_PLAYERS = 210;     // Maximum players during day
 const NIGHT_START = 1;       // 1 AM UTC+4
 const NIGHT_END = 8;         // 8 AM UTC+4
 const CHECK_INTERVAL = 60000; // Check every 1 minute

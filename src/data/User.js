@@ -1,13 +1,13 @@
 /**
  *
  * user class which will be set for every single playing user,
- * loged in or not.
+ * loged in or not. 
  * If user is not logged in, id = null
  *
  * */
 
 import { QueryTypes, Utils } from 'sequelize';
-
+import { query } from './sql/database';
 import sequelize from './sql/sequelize';
 import { RegUser, Channel, UserBlock } from './sql';
 import { setCoolDown, getCoolDown } from './redis/cooldown';
@@ -60,6 +60,7 @@ class User {
    * 2: Mod
    */
   userlvl; // number
+  banned = false; // boolean
 
   constructor() {
     this.resetRegUser();
@@ -83,6 +84,19 @@ class User {
       if (reguser) {
         this.setRegUser(reguser);
         this.id = id;
+      }
+    }
+
+    // Check if user is banned
+    if (this.id) {
+      const banCheck = await query('SELECT banned, ban_expiration FROM Users WHERE id = ?', [this.id]);
+      if (banCheck && banCheck.length > 0 && banCheck[0].banned === 1) {
+        // If there's an expiration time and it's in the past, auto-unban
+        if (banCheck[0].ban_expiration && new Date(banCheck[0].ban_expiration) < new Date()) {
+          await query('UPDATE Users SET banned = 0, ban_expiration = NULL, ban_reason = NULL WHERE id = ?', [this.id]);
+        } else {
+          this.banned = true;
+        }
       }
     }
   }
@@ -244,12 +258,14 @@ class User {
       userlvl,
       channels,
       blocked,
+      banned,
     } = this;
     const data = {
       id,
       userlvl,
       channels,
       blocked,
+      banned,
     };
     if (this.regUser == null) {
       return {

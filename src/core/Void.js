@@ -8,7 +8,7 @@
 import socketEvents from '../socket/socketEvents';
 import {
   hydratePixelUpdate,
-} from '../socket/packets/server';
+} from '../socket/packets/server';``
 import { setPixelByOffset } from './setPixel';
 import { TILE_SIZE } from './constants';
 import { CANVAS_ID } from '../data/redis/Event';

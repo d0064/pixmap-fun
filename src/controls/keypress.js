@@ -20,10 +20,10 @@ import {
 import {
   toggleOVEnabled,
 } from '../store/actions/templates';
-import { HOLD_PAINT } from '../core/constants';
+import { HOLD_PAINT, PENCIL_STRATEGY } from '../core/constants';
 import { notify } from '../store/actions/thunks';
 
-const charKeys = ['g', 'h', 'x', 'm', 't', 'r', 'l', '+', '-'];
+const charKeys = ['g', 'h', 'x', 'm', 't', 'r', 'l', '+', '-', 'b'];
 
 export function createKeyUpHandler(store) {
   return (event) => {
@@ -145,11 +145,13 @@ export function createKeyDownHandler(store) {
         store.dispatch(selectHoverColor(-1));
         return;
       case 'Shift': {
+        const state = store.getState();
+        const useTemplateMode = state.templates.oRightShift;
+        
         if (event.location === KeyboardEvent.DOM_KEY_LOCATION_LEFT) {
           // left shift
           store.dispatch(selectHoldPaint(
-            (store.getState().templates.oRightShift)
-              ? HOLD_PAINT.OVERLAY : HOLD_PAINT.PENCIL,
+            useTemplateMode ? HOLD_PAINT.OVERLAY : HOLD_PAINT.PENCIL,
             true,
           ));
           return;
@@ -157,8 +159,7 @@ export function createKeyDownHandler(store) {
         if (event.location === KeyboardEvent.DOM_KEY_LOCATION_RIGHT) {
           // right shift
           store.dispatch(selectHoldPaint(
-            (store.getState().templates.oRightShift)
-              ? HOLD_PAINT.OVERLAY : HOLD_PAINT.HISTORY,
+            useTemplateMode ? HOLD_PAINT.OVERLAY : HOLD_PAINT.PENCIL,
             true,
           ));
           return;

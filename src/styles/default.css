@@ -500,6 +500,10 @@ tr:nth-child(odd) {
   left: 98px;
   top: 16px;
 }
+#templatebutton {
+  left: 139px;
+  top: 16px;
+}
 #voxelbutton {
   left: 180px;
   top: 16px;

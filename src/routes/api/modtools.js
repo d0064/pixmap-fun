@@ -23,6 +23,7 @@ import {
   getModList,
   removeMod,
   makeMod,
+  executeIDAction,
 } from '../../core/adminfunctions';
 import announcementManager from '../../core/AnnouncementManager';
 import ipIntelligence from '../../core/IPIntelligence';
@@ -189,14 +190,26 @@ router.post('/', upload.single('image'), async (req, res, next) => {
       const {
         iidaction, iid, reason, time,
       } = req.body;
-      const ret = await executeIIDAction(
-        iidaction,
-        iid,
-        reason,
-        time,
-        req.user.id,
-        bLogger,
-      );
+      let ret;
+      if (iidaction === 'banid' || iidaction === 'unbanid') {
+        ret = await executeIDAction(
+          iidaction,
+          iid,
+          reason,
+          time,
+          req.user.id,
+          bLogger,
+        );
+      } else {
+        ret = await executeIIDAction(
+          iidaction,
+          iid,
+          reason,
+          time,
+          req.user.id,
+          bLogger,
+        );
+      }
       res.status(200).send(ret);
       return;
     }

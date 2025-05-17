@@ -18,6 +18,7 @@ import blockdm from './blockdm';
 import privatize from './privatize';
 import modtools from './modtools';
 import baninfo from './baninfo';
+import idbaninfo from './idbaninfo';
 import getiid from './getiid';
 import shards from './shards';
 import banme from './banme';
@@ -67,6 +68,7 @@ router.use((err, req, res, next) => {
 
 // routes that don't need a user
 router.get('/baninfo', baninfo);
+router.get('/idbaninfo', idbaninfo);
 router.get('/getiid', getiid);
 router.get('/shards', shards);
 

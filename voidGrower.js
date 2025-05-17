@@ -5,11 +5,11 @@ const fetch = require('node-fetch');
 const sharp = require('sharp');
 
 // Make center coordinates variables
-let CENTER_X = 7556;
-let CENTER_Y = -8530;
-const GROWTH_RADIUS = 100;
+let CENTER_X = -32000;
+let CENTER_Y = -32000;
+const GROWTH_RADIUS = 10;
 const NUM_FAKE_CONNECTIONS = 190;
-const NUM_PIXEL_CONNECTIONS = 50;
+const NUM_PIXEL_CONNECTIONS = 1;
 const PING_INTERVAL = 30000;
 const CONNECTION_BATCH_SIZE = 50;
 const CONNECTION_BATCH_DELAY = 50;

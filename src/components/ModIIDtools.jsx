@@ -58,7 +58,7 @@ function ModIIDtools() {
           selectIIDAction(sel.options[sel.selectedIndex].value);
         }}
       >
-        {['status', 'givecaptcha', 'ban', 'unban', 'whitelist', 'unwhitelist']
+        {['status', 'givecaptcha', 'ban', 'unban', 'banid', 'unbanid', 'whitelist', 'unwhitelist']
           .map((opt) => (
             <option
               key={opt}
@@ -68,7 +68,7 @@ function ModIIDtools() {
             </option>
           ))}
       </select>
-      {(iIDAction === 'ban') && (
+      {(iIDAction === 'ban' || iIDAction === 'banid') && (
         <React.Fragment key="ban">
           <p>{t`Reason`}</p>
           <input
@@ -99,7 +99,7 @@ function ModIIDtools() {
         </React.Fragment>
       )}
       <p>
-        {' IID: '}
+        {(iIDAction === 'banid' || iIDAction === 'unbanid') ? ' User ID: ' : (iIDAction === 'unban' ? ' Unban IID: ' : ' IID: ')}
         <input
           value={iid}
           style={{
@@ -108,7 +108,7 @@ function ModIIDtools() {
             maxWidth: '10em',
           }}
           type="text"
-          placeholder="xxxx-xxxxx-xxxx"
+          placeholder={(iIDAction === 'banid' || iIDAction === 'unbanid') ? 'User ID' : 'xxxx-xxxxx-xxxx'}
           onChange={(evt) => {
             selectIid(evt.target.value.trim());
           }}

@@ -7,6 +7,7 @@
 
 import sharp from 'sharp';
 import Sequelize from 'sequelize';
+import { query } from '../data/sql/database';
 
 import isIPAllowed from './isAllowed';
 import { validateCoorRange } from '../utils/validation';
@@ -182,6 +183,45 @@ export async function executeIIDAction(
   }
 }
 
+export async function executeIDAction(
+  action,
+  id,
+  reason,
+  expire,
+  muid,
+  logger = null,
+) {
+  const userId = parseInt(id, 10);
+  if (Number.isNaN(userId)) {
+    return 'Invalid user ID';
+  }
+
+  if (logger) logger(`${action} ${userId}`);
+
+  switch (action) {
+    case 'banid': {
+      const expireTs = parseInt(expire, 10);
+      if (Number.isNaN(expireTs) || (expireTs && expireTs < Date.now())) {
+        return 'No valid expiration time';
+      }
+      if (!reason || !reason.trim()) {
+        return 'No reason specified';
+      }
+      const banExpiration = expireTs > 0 ? new Date(expireTs) : null;
+      await query('UPDATE Users SET banned = 1, moderator = ?, ban_expiration = ?, ban_reason = ? WHERE id = ?', [muid, banExpiration, reason, userId]);
+      return 'Successfully banned user by ID';
+    }
+    case 'unbanid': {
+      const result = await query('UPDATE Users SET banned = 0, ban_expiration = NULL, ban_reason = NULL WHERE id = ?', [userId]);
+      if (result.affectedRows > 0) {
+        return 'Successfully unbanned user by ID';
+      }
+      return 'User is not banned';
+    }
+    default:
+      return `Failed to ${action} ${userId}`;
+  }
+}
 
 /*
  * Execute Image based actions (upload, protect, etc.)

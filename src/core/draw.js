@@ -268,6 +268,17 @@ export default async function drawByOffsets(
 
 // Function to check if a user is banned
 async function isUserBanned(id) {
-    const result = await query('SELECT banned FROM Users WHERE id = ?', [id]);
-    return result[0]?.banned === 1; // Return true if banned
+    const result = await query('SELECT banned, ban_expiration FROM Users WHERE id = ?', [id]);
+    if (!result[0]) return false;
+    
+    // If user is banned
+    if (result[0].banned === 1) {
+        // If there's an expiration time and it's in the past, auto-unban
+        if (result[0].ban_expiration && new Date(result[0].ban_expiration) < new Date()) {
+            await query('UPDATE Users SET banned = 0, ban_expiration = NULL, ban_reason = NULL WHERE id = ?', [id]);
+            return false;
+        }
+        return true;
+    }
+    return false;
 }

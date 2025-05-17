@@ -102,6 +102,16 @@ class TemplateLoader {
     return null;
   }
 
+  getTemplateColor(x, y) {
+    const state = this.#store.getState();
+    const { canvasId } = state.canvas;
+    const rgb = this.getColorOfPixel(canvasId, x, y);
+    if (!rgb) {
+      return null;
+    }
+    return state.canvas.palette.getClosestIndexOfColor(...rgb);
+  }
+
   getTemplatesInView(canvasId, x, y, horizontalRadius, verticalRadius) {
     const topX = x - horizontalRadius;
     const topY = y - verticalRadius;
