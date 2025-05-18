@@ -89,26 +89,49 @@ export class ChatProvider {
       'Ü': 'U',
       'İ': 'i'
     };
-    // Full substitutions match ONLY full words
-    this.fullSubstitutions = {
-      'nigger': 'nicer guy',
-      'niggers': 'nicer guys',
-      'nigga': 'nice guy',
-      'niga': 'nice guy',
-      'niggas': 'nice guys',
-      'nigas': 'nice guys',
-      'fag': 'bag',
-      'fags': 'bags',
-      'faggot': 'bagger',
-      'faggots': 'baggers'
-    }
     this.partialSubstituteRegex = new RegExp(Object.keys(this.partialSubstitutions).join('|'), 'gi');
-    this.fullSubstituteRegex = new RegExp(`\\b(${Object.keys(this.fullSubstitutions).join('|')})\\b`, 'gi');
+
+    /* 
+      Full substitutions match ONLY full words
+      RegEx Guide:
+      Square brackets match any character inside (e.g. [il1] will match "i" or "l" or "1")
+      Plus will match 1 or MORE of the previous operator (e.g. `[n]+` will match one or more "n")
+      `[i1!l]+` will match one or more of any combo of those characters (e.g. "ii!!111il" will match)
+      Pipe is OR operator
+      Asterisk matches 0 or MORE of the previous operator (e.g. `[s]*` will match zero or more "s")
+      Parentheses group things (e.g. `(?:[a]|[e][r])[s]` will match "as" OR "ers")
+      YOU MUST USE "(?:" AND ")" FOR PARENTHESES OR IT WILL BREAK!!!
+      Paste it into https://regexr.com/ and you can get a breakdown in the "Tools" section
+      TWO BACKSLASHES ARE REQUIRED TO ESCAPE!
+
+      Quick Paste List:
+      o -> (?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])
+      i/l -> [il1!\\|]
+      s -> [s\\$]
+      a -> [a\\@]
+    */
+    this.fullSubstitutions = {
+      '[n]+[il1!\\|]+[g]+(?:[a\\@]+|[e]+[r]+)[s\\$]*': 'Wolf', // Nigger
+      '[f]+[a\\@]+[g]+(?:(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+|[t]+)*[s\$]*': 'Fox', // Faggot
+      '[c]+[u]+[n]+[t]+[s\\$]*': 'Gorilla', // Cunt
+      '[r]+[e]+[t]+[a\\@]+[r]+[d]+[s\\$]*': 'Duck', // Retard
+      '[b]+[a\\@]+[s\\$]+[t]+[a\\@]+[r]+[d]+[s\\$]*': 'Raccoon', // Bastard
+      '[w]+[h]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[r]+[e]+[s\\$]*': 'Goat', // Whore
+      '[b]+[il1!\\|]+[t]+[c]+[h]+[e]*[s\\$]*': 'Hyena', // Bitch
+      '[m]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[t]+[h]+[e]+[r]+[f]+[u]+[c]+[k]+(?:[a\\@]|[e]+[r]+)*[s\\$]*': 'Chimpanzee', // Motherfucker
+      '[p]+[e]+[d]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+(?:[p]+[h]+[il1!\\|]+[e]+)*[s\\$]*': 'Koala', // Pedo(phile)
+      '[s\\$]+[il1!\\|]+[u]+[t]+[s\\$]*': 'Hamster', // Slut
+      '[t]+[r]+[a\\@]+[n]+(?:[y]+|[il1!\\|]+[e]+)[s\\$]*': 'Chameleon', // Tranny
+      '[b]+[il1!\\|]+[m]+[b]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[s\\$]*': 'Woodchuck', // Bimbo
+      '[c]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[u]+[g]+[a\\@]+[r]+[s\\$]*': 'Platypus' // Cougar
+    }
+    this.fullSubstitutionsObject = Object.keys(this.fullSubstitutions);
+    this.fullSubstituteRegex = new RegExp(this.fullSubstitutionsObject.map(pattern => `(\\b${pattern}\\b)`).join('|'), 'gi');
 
     // First range line does NOT start with a "|"
     // Last range line ends with a ","
     this.international = new RegExp(
-      '[\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF]' + // Latin-1 Supplement (i.e. "ã")
+      '[\u00A0\u00AD\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF]' + // Latin-1 Supplement (i.e. "ã")
       '|[\u0100-\u017E\u0180-\u024F]' + // Latin Extended A & B (i.e. "Ǽ")
       '|[\u0250-\u02AF]' + // IPA Extensions (i.e. "ˈæpəl")
       '|[\u02B0-\u02FF]' + // Spacing Modifier Letters (i.e. "ʰ")
@@ -117,30 +140,32 @@ export class ChatProvider {
       '|[\u0900-\u0D9D\u0D9F-\u10FF]' + // Devanagari "न", Bengali "ব", Gurmukhi "ਗ", Gujarati "ગ", Oriya "ଗ", Tamil "க", Telugu "గ", Kannada "ಗ", Malayalam "ഗ", Sinhala "ඞ", Thai "ก", Lao "ກ", Tibetan "ཀ", Myanmar "က", Gregorian "Ⴤ"
       '|[\u1100-\u197F]' + // Hangul Jamo "ᄀ", Ethiopic "ሀ", Cherokee "Ꭰ", Canadian Syllabics "ᐁ", Ogham "ᚃ", Runic "ᚠ", Tagalog "ᜀ", Hanunoo "ᜁ", Buhid "ᝠ", Tagbanua "ᝡ", Khmer "ក", Mongolian "ᠠ", Limbu "ᤦ", Tai Le "ꓐ", Tai Lue "ᥐ"
       '|[\u1980-\u1CBF]' + // New Tai Lue "ᦀ", Khmer Symbols "᧠", Buginese "ᨀ", Tai Tham "ᨠ", Combining Diacritical Marks Extended "◌᪰", Balinese "ᬀ", Sundanese "ᮀ", Batak "ᯀ", Lepcha "ᰀ", Ol Chiki "ᱝ", Cyrillic Extended C "ᲀ", Gregorian Extended "Ა"
-      '|[\u1CC0-\u1FFF]' + // Sundanese Supplement "᳀", Vedic Extentions "᳐", Phonetic Extensions "ᴸᴼᴸ", Phonetic Extensions Supplement "ᶀ", Combining Diacritical Marks Supplement "◌᷀  ", Latin Extended Additional "Ṉ", Greek Extended "ᾣ"
-      '|[\u2070-\u209F\u20D0-\u2129\u212B-\u214F\u2160-\u218F\u2460-\u24FF\u2776-\u2793]' + // Superscripts and Subscripts "⁰", Combining Diacritical Marks for Symbols "◌⃕", Letterlike Symbols "℃", Number Forms "Ⅹ", Enclosed Alphanumeric Supplement "Ⓔ", Dingbats "➉"
-      '|[\u2C00-\u2DFF\u2E80-\u2FDF]' + // Galgolitic "Ⰰ", Latin Extended C "Ⱡ", Coptic "Ⲁ", Georgian Supplement "ⴀ", Tifinagh "ⴴ", Ethiopic Extended "ⶀ", Cyrillic Extended A " ⷠ", CJK Radicals Supplement "⻆", Kangxi Radicals "⿔"
+      '|[\u1CC0-\u200F\u2011\u2028-\u202F\u205F-\u2061\u2065-\u206F]' + // Sundanese Supplement "᳀", Vedic Extentions "᳐", Phonetic Extensions "ᴸᴼᴸ", Phonetic Extensions Supplement "ᶀ", Combining Diacritical Marks Supplement "◌᷀  ", Latin Extended Additional "Ṉ", Greek Extended "ᾣ", General Punctuation " "
+      '|[\u2070-\u209F\u20C1-\u2129\u212B-\u214F\u2160-\u218F\u242A-\u243F\u244B-\u24FF\u2776-\u2793]' + // Superscripts and Subscripts "⁰", Combining Diacritical Marks for Symbols "◌⃕", Letterlike Symbols "℃", Number Forms "Ⅹ", Control Pictures "␦", Optical Character Recognition "⑂", Enclosed Alphanumeric Supplement "Ⓔ", Dingbats "➉"
+      '|[\u2B74\u2B75\u2B96\u2C00-\u2DFF\u2E5E-\u2FDF]' + // Miscellaneous Symbols and Arrows "⭳", Galgolitic "Ⰰ", Latin Extended C "Ⱡ", Coptic "Ⲁ", Georgian Supplement "ⴀ", Tifinagh "ⴴ", Ethiopic Extended "ⶀ", Cyrillic Extended A " ⷠ", CJK Radicals Supplement "⻆", Kangxi Radicals "⿔"
       '|[\u2FF0-\u31EF]' + // Ideographic Description Characters "⿰", CJK Symbols and Punctuation "〠", Hiragana "あ", Katakana "ア", Bopomofo "ㄅ", Hangul Compatibility Jamo "ㄲ", Kanbun "㆔", Bopomofo Extended "ㆠ", CJK Strokes "㇀"
       '|[\u31F0-\u9FFF]' + // Katakana Phonetic Extensions "ㇰ", Enclosed CJK Letters and Months "㈼", CJK Compatibility "㎤", CJK Unified Ideographs Extension A "㐀", Yijing Hexagram Symbols "䷐", CJK Unified Ideographs "蒚"
       '|[\uA000-\uA87F]' + // Yi Syllables "ꀀ", Yi Radicals "꒧", Lisu "ꓐ", Vai "ꔀ", Cyrillic Extended B "Ꙃ", Bamum "ꚠ", Modifier Tone Letters "꜀", Latin Extended D "Ꝇ", Syloti Nagri "ꠀ", Common Indic Number Forms "꠵", Phags-pa "ꡤ"
       '|[\uA880-\uA9C0\uA9C3-\uAAFF]' + // Saurashtra "ꢀ", Devanagari Extended "ꣽ", Kayah Li "꤀", Rejang "ꤰ", Hangul Jamo Extended "ꥠ", Javanese "꧃", Myanmar Extended B "ꧠ", Cham "ꨀ", Myanmar Extended A "ꩠ", Tai Viet "ꪀ", Meetei Mayek Extensions "ꫠ"
       '|[\uAB00-\uD7FF\uF900-\uFB4F]' + // Ethiopic Extended A "ꬁ", Latin Extended E "ꬰ", Cherokee Supplement "ꭰ", Hangul Syllables "가", Hangul Jamo Extended B "ힰ", CJK Compatibility Ideographs "豈", Alphabetic Presentation Forms "ﬀ"
-      '|[\uFB50-\uFDFF\uFE10-\uFFEF]' + // Arabic Presentation Forms A "ﭐ", Vertical Forms "︐", Combining Half Marks "◌︠ ", CJK Compatibility Forms "︻", Small Form Variants "﹠", Arabic Presentation Forms B "ﺵ", Halfwidth and Fullwidth Forms "ｹ"
-      '|[\u{10000}-\u{1018F}\u{10280}-\u{1037F}]' + // Linear B Syllabary "𐀀", Linear B Ideograms "𐂀", Aegean Numbers "𐄀", Ancient Greek Numbers "𐅀", Lycian "𐊀", Carian "𐊠", Coptic Epact Numbers " 𐋠", Old Italic "𐌀", Gothic "𐌰", Old Permic "𐍐"
+      '|[\uFB50-\uFDFF\uFE10-\uFFF8\uFFFE\uFFFF]' + // Arabic Presentation Forms A "ﭐ", Vertical Forms "︐", Combining Half Marks "◌︠ ", CJK Compatibility Forms "︻", Small Form Variants "﹠", Arabic Presentation Forms B "ﺵ", Halfwidth and Fullwidth Forms "ｹ"
+      '|[\u{10000}-\u{1018F}\u{1019D}-\u{1019F}\u{101A1}-\u{101CF}\u{101FE}-\u{101FF}\u{10280}-\u{1037F}]' + // Linear B Syllabary "𐀀", Linear B Ideograms "𐂀", Aegean Numbers "𐄀", Ancient Greek Numbers "𐅀", Lycian "𐊀", Carian "𐊠", Coptic Epact Numbers " 𐋠", Old Italic "𐌀", Gothic "𐌰", Old Permic "𐍐"
       '|[\u{10380}-\u{1083F}]' + // Ugaritic "𐎀", Old Persian "𐎠", Deseret "𐐀", Shavian "𐑐", Osmanya "𐒀", Osage "𐒰", Elbasan "𐔀", Caucasian Albanian "𐔰", Vithkuqi "𐕰", Todhri "𐗀", Linear A "𐘀", Latin Extended F "𐞀", Cypriot Syllabary "𐠀"
       '|[\u{10840}-\u{10A9F}]' + // Imperial Aramaic "𐡀", Palmyrene "𐡠", Nabataean "𐢀", Hatran "𐣠", Phoenician "𐤀", Lydian "𐤠", Meroitic Hieroglyphs "𐦀", Meroitic Cursive "𐦠", Kharoshthi "𐩂", Old South Arabian "𐩠", Old North Arabian "𐪀"
       '|[\u{10AC0}-\u{10E7F}]' + // Manichaean "𐫀", Avestan "𐬀", Inscriptional Parthian "𐭀", Inscriptional Pahlavi "𐭿", Psalter Pahlavi "𐮀", Old Turkic "𐰀", Old Hungarian "𐲀", Hanifi Rohingya "𐴀", Garay "𐵀", Rumi Numeral Symbols "𐹠"
       '|[\u{10E80}-\u{111DF}]' + // Yezidi "𐺀", Arabic Extended C "𐻂", Old Sogdian "𐼀", Sogdian "𐼰", Old Uyghur "𐽰", Chorasmian "𐾰", Elymaic "𐿠", Brahmi "𑀐", Kaithi "𑂀", Sora Sompeng "𑃐", Chakma "𑄃", Mahajani "𑅐", Sharada "𑆀"
-      '|[\u{111EF}-\u{116FF}]' + // Sinhala Archaic Numbers "𑇡", Khojki "𑈀", Multani "𑊀", Khudawadi "𑊰", Grantha "𑌀", Tuli-Tigalari "𑎀", Newa "𑐀", Tirhuta "𑒀", Siddham "𑖀", Modi "𑘀", Mongolian Supplement "𑙠", Takri "𑚀", Myanmar Extended C "𑛐"
+      '|[\u{111E0}-\u{116FF}]' + // Sinhala Archaic Numbers "𑇡", Khojki "𑈀", Multani "𑊀", Khudawadi "𑊰", Grantha "𑌀", Tuli-Tigalari "𑎀", Newa "𑐀", Tirhuta "𑒀", Siddham "𑖀", Modi "𑘀", Mongolian Supplement "𑙠", Takri "𑚀", Myanmar Extended C "𑛐"
       '|[\u{11700}-\u{11B5F}]' + // Ahom "𑜀", Dogra "𑠀", Warang Citi "𑢠", Dives Akuru "𑤀", Nandinagari "𑦠", Zanabazar Square "𑨀", Soyombo "𑩐", Unified Canadian Aboriginal Syllabics Extended A "𑪰", Pau Chin Hau "𑫀", Devanagari Extended A "𑫀"
       '|[\u{11BC0}-\u{1247F}]' + // Sunuwar "𑯀", Bhaiksuki "𑰀", Marchen "𑱰", Masaram Gondi "𑴀", Gunjala Gondi "𑵠", Makasar "𑻠", Kawi "𑼀", Lisu Supplement "𑾰", Tamil Supplement "𑿀", Cuneiform "�", Cuneiform Numbers and Punctuation "�"
       '|[\u{12480}-\u{1613F}]' + // Early Dynastic Cuneiform "𒒀", Cypro-Minoan "𒾐", Egyptian Hieroglyphs "𓀀", Egyptian Hieroglyph Format Controls "𓐰", Egyptian Hieroglyph Extended A "𓑠", Anatolian Hieroglyphs "𔐀", Gurung Khema "𖄀"
       '|[\u{16800}-\u{18AFF}]' + // Bamum Supplement "𖠀", Mro "𖩀", Tangsa "𖩰", Bassa Vah "𖫐", Pahawh Hmong "𖬀", Kirat Rai "𖵀", Medefaidrin "𖹀", Miao "𖼀", Ideographic Symbols and Punctuation "𖿠", Tangut "𗀀", Tangut Components "𘠀"
       '|[\u{18B00}-\u{1BCAF}]' + // Khitan Small Script "𘬀", Tangut Supplement "𘴀", Kana Extended B "𚿰", Kana Supplement "𛀀", Kana Extended A "𛄀", Small Kana Extension "𛄲", Nushu "𛅰", Duployan "𛰀", Shorthand Format Controls "𛲠"
-      '|[\u{1CC00}-\u{1D0FF}\u{1D200}-\u{1D2FF}]' + // Symbols for Legacy Computing Supplement "𜰀", Znamenny Musical Notation "𜼀", Byzantine Musical Symbols "𝀀", Ancient Greek Musical Notation "𝈀", Kaktovik Numerals "𝋀", Mayan Numerals "𝋠"
+      '|[\u{1CC00}-\u{1D0FF}\u{1D127}\u{1D128}\u{1D1EB}-\u{1D2FF}]' + // Symbols for Legacy Computing Supplement "𜰀", Znamenny Musical Notation "𜼀", Byzantine Musical Symbols "𝀀", Ancient Greek Musical Notation "𝈀", Kaktovik Numerals "𝋀", Mayan Numerals "𝋠"
       '|[\u{1D300}-\u{1E14F}]' + // Tai Xuan Jing Symbols "𝌀", Counting Rod "𝍠", Mathematical Alphanumeric Symbols "A", Sutton SignWriting "𝠀", Latin Extended G "𝼀", Glagolitic Supplement "𞀀", Cyrillic Extended D "𞀰", Nyiakeng Puachue Hmong "𞄀"
       '|[\u{1E290}-\u{1EEFF}]' + // Toto "𞊐", Wancho "𞋀", Nag Mundari "𞓐", Ol Onal "𞗐", Ethiopic Extended B "𞟠", Mende Kikakui "𞠀", Adlam "𞤀", Indic Siyaq Numbers "𞱱", Ottoman Siyaq Numbers "𞴁", Arabic Mathematical Alphabetic Symbols "𞸀"
-      '|[\u{1F100}-\u{1F2FF}\u{20000}-\u{323AF}]', // Enclosed Alphanumeric Supplement "🄮", Enclosed Ideographic Supplement "🈐", CJK Unified Ideographs Extension B C D E F G H I "𠆝", CJK Compatibility Ideographs Supplement "你"
+      // Enclosed Alphanumeric Supplement "🄮", Enclosed Ideographic Supplement "🈐", CJK Unified Ideographs Extension B C D E F G H I "𠆝", CJK Compatibility Ideographs Supplement "你"
+      '|[\u{1F02C}-\u{1F02F}\u{1F094}-\u{1F09F}\u{1F0AF}\u{1F0B0}\u{1F0C0}\u{1F0D0}\u{1F0F6}-\u{1F2FF}\u{1F6D8}-\u{1F6DB}\u{1F6ED}-\u{1F6EF}\u{1F6FD}-\u{1F6FF}\u{1F777}-\u{1F77A}\u{1F7DA}-\u{1F7DF}\u{1F7EC}-\u{1F7EF}\u{1F7F1}-\u{1F7FF}\u{1F80C}-\u{1F80F}\u{1F848}-\u{1F84F}\u{1F85A}-\u{1F85F}\u{1F888}-\u{1F88F}\u{1F8AE}-\u{1F8AF}\u{1F8BC}-\u{1F8BF}\u{1F8C2}-\u{1F8FF}\u{1FA54}-\u{1FA5F}\u{1FA6E}-\u{1FA6F}\u{1FA7D}-\u{1FA7F}\u{1FA8A}-\u{1FA8E}\u{1FAC7}-\u{1FACD}\u{1FADD}-\u{1FADE}\u{1FAEA}-\u{1FAEF}\u{1FAF9}-\u{1FAFF}\u{1FB93}\u{1FBFA}-\u{323AF}]' + 
+      '|[\u{E0000}\u{E0002}-\u{E001F}]', // Tags (All of these are intentionally invisible so no example can be provided)
       'giu'
     );
 
@@ -1059,7 +1084,17 @@ export class ChatProvider {
 
     // Chat message substring substitution
     message = message.replace(this.partialSubstituteRegex, match => this.partialSubstitutions[match]);
-    message = message.replace(this.fullSubstituteRegex, match => this.fullSubstitutions[match]);
+    message = message.replace(this.fullSubstituteRegex, (...args) => {
+      // args[0] = full match
+      // args[1] to args[n] = capture groups from each pattern
+      for (let i = 1; i < args.length - 2; i++) {
+        if (args[i] !== undefined) {
+          const matchedPattern = this.fullSubstitutionsObject[i - 1];
+          return this.fullSubstitutions[matchedPattern];
+        }
+      }
+      return args[0]; // fallback: return original
+    });
 
     // If the message is too long
     if (message.length > 200) {
