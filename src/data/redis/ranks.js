@@ -11,6 +11,7 @@ export const HOURLY_CRANKED_KEY = 'crankh';
 export const PREV_DAILY_CRANKED_KEY = 'pcrankd';
 export const PREV_DAILY_CRANKED_TS_KEY = 'pcrankdts';
 export const PREV_DAY_TOP_KEY = 'prankd';
+export const TOTAL_CRANKED_KEY = 'crankt';
 const DAY_STATS_RANKS_KEY = 'ds';
 const CDAY_STATS_RANKS_KEY = 'cds';
 const ONLINE_CNTR_KEY = 'tonl';
@@ -96,9 +97,28 @@ export async function getCountryRanks(start, amount) {
     DAILY_CRANKED_KEY, start, start + amount, {
       REV: true,
     });
+  
+  // Get hourly stats for comparison
+  const hourlyStats = await client.zRangeWithScores(
+    HOURLY_CRANKED_KEY, 0, -1, {
+      REV: true,
+    });
+  const hourlyMap = new Map();
+  hourlyStats.forEach(({ value, score }) => hourlyMap.set(value, Number(score)));
+
+  // Get total country stats
+  const totalStats = await client.zRangeWithScores(
+    TOTAL_CRANKED_KEY, 0, -1, {
+      REV: true,
+    });
+  const totalMap = new Map();
+  totalStats.forEach(({ value, score }) => totalMap.set(value, Number(score)));
+
   ranks = ranks.map((r) => ({
     cc: r.value,
     px: Number(r.score),
+    hourlyPx: hourlyMap.get(r.value) || 0,
+    totalPx: totalMap.get(r.value) || 0,
   }));
   return ranks;
 }

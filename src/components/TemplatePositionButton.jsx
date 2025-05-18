@@ -10,9 +10,9 @@ const TemplatePositionButton = () => {
 
   const handleClick = () => {
     dispatch(openWindow(
-      'TEMPLATE_POSITION',
-      t`Template Position`,
-      null,
+      'SETTINGS',
+      t`Templates`,
+      { focusTemplates: true },
       false,
       true,
     ));
@@ -26,7 +26,7 @@ const TemplatePositionButton = () => {
       className="actionbuttons"
       onClick={handleClick}
       role="button"
-      title={t`Template Position`}
+      title={t`Templates`}
       tabIndex={-1}
     >
       <MdMap />

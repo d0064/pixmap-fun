@@ -16,8 +16,8 @@ import templateLoader from '../ui/templateLoader';
 import {
   toggleOVEnabled,
   toggleSmallPxls,
-  toggleRightShift,
   setOvOpacity,
+  setKeyBinding,
 } from '../store/actions/templates';
 
 
@@ -28,14 +28,14 @@ const TemplateSettings = () => {
     oVEnabled,
     oSmallPxls,
     oOpacity,
-    oRightShift,
+    keyBindings,
     isOnMobile,
   ] = useSelector((state) => [
     state.templates.list,
     state.templates.ovEnabled,
     state.templates.oSmallPxls,
     state.templates.oOpacity,
-    state.templates.oRightShift,
+    state.templates.keyBindings,
     state.user.isOnMobile,
   ], shallowEqual);
   const [editingIndices, setEditingIndices] = useState([]);
@@ -100,17 +100,46 @@ const TemplateSettings = () => {
         <div className="modaldivider" />
       </div>
 
-      {(!isOnMobile) && (
-      <SettingsItem
-        title={t`Shift Auto-Color`}
-        value={oRightShift}
-        onToggle={() => dispatch(toggleRightShift())}
+      <div className="setitem">
+        <h3 className="settitle">{t`Shift/Spacebar Customization`}</h3>
+        <div className="modaldesc">{t`Customize how the right-shift, left-shift and spacebar places`}</div>
+        <div style={{ marginTop: '10px' }}>
+          <div style={{ marginBottom: '10px' }}>
+            <label style={{ marginRight: '10px' }}>{t`Left Shift:`}</label>
+            <select
+              value={keyBindings.leftShift}
+              onChange={(e) => dispatch(setKeyBinding('leftShift', e.target.value))}
+            >
+              <option value="OVERLAY">{t`Template Placing`}</option>
+              <option value="HISTORY">{t`History`}</option>
+              <option value="PENCIL">{t`Place with Color`}</option>
+            </select>
+          </div>
+          <div style={{ marginBottom: '10px' }}>
+            <label style={{ marginRight: '10px' }}>{t`Right Shift:`}</label>
+            <select
+              value={keyBindings.rightShift}
+              onChange={(e) => dispatch(setKeyBinding('rightShift', e.target.value))}
       >
-        {
-          t`Place pixels from overlay on shift, instead of history/pencil.`
-        }
-      </SettingsItem>
-      )}
+              <option value="OVERLAY">{t`Template Placing`}</option>
+              <option value="HISTORY">{t`History`}</option>
+              <option value="PENCIL">{t`Place with Color`}</option>
+            </select>
+          </div>
+          <div style={{ marginBottom: '10px' }}>
+            <label style={{ marginRight: '10px' }}>{t`Spacebar:`}</label>
+            <select
+              value={keyBindings.spacebar}
+              onChange={(e) => dispatch(setKeyBinding('spacebar', e.target.value))}
+            >
+              <option value="OVERLAY">{t`Template Placing`}</option>
+              <option value="HISTORY">{t`History`}</option>
+              <option value="PENCIL">{t`Place with Color`}</option>
+            </select>
+          </div>
+        </div>
+        <div className="modaldivider" />
+      </div>
 
       {list.map(({
         enabled, imageId, canvasId, title, x, y, width, height,

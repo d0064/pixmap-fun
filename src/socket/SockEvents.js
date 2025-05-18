@@ -274,6 +274,15 @@ class SocketEvents extends EventEmitter {
   broadcastChatRefresh(channelId, purgedMessageIds = []) {
     this.emit('chatRefresh', channelId, purgedMessageIds);
   }
+
+  /*
+   * broadcast announcement to all users
+   * @param message announcement message
+   * @param username moderator name
+   */
+  broadcastAnnouncement(message, username) {
+    this.emit('announcement', { message, username });
+  }
 }
 
 export default SocketEvents;

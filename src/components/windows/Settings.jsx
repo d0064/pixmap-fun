@@ -2,7 +2,7 @@
  *
  */
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useSelector, useDispatch, shallowEqual } from 'react-redux';
 import { c, t } from 'ttag';
 
@@ -85,8 +85,22 @@ const Settings = () => {
     state.templates.available,
     state.gui.chatHistoryLength,
   ], shallowEqual);
+
+  const { windows, args } = useSelector((state) => ({
+    windows: state.windows.windows,
+    args: state.windows.args,
+  }), shallowEqual);
+
   const dispatch = useDispatch();
   const audioAvailable = window.AudioContext || window.webkitAudioContext;
+  const templateSettingsRef = useRef(null);
+
+  useEffect(() => {
+    const currentWindow = windows[0];
+    if (currentWindow && args[currentWindow.windowId]?.focusTemplates && templateSettingsRef.current) {
+      templateSettingsRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [windows, args]);
 
   return (
     <div className="content">
@@ -206,7 +220,11 @@ const Settings = () => {
         </div>
       )}
       <div className="modaldivider" />
-      {(templatesAvailable) && <TemplateSettings />}
+      {(templatesAvailable) && (
+        <div ref={templateSettingsRef}>
+          <TemplateSettings />
+        </div>
+      )}
     </div>
   );
 };

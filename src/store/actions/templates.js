@@ -48,12 +48,6 @@ export function toggleSmallPxls() {
   };
 }
 
-export function toggleRightShift() {
-  return {
-    type: 's/TGL_RIGHTSHIFT',
-  };
-}
-
 export function setOvOpacity(opacity) {
   return {
     type: 's/SET_O_OPACITY',
@@ -73,5 +67,13 @@ export function updatedTemplateImage(imageId, width, height) {
     imageId,
     width,
     height,
+  };
+}
+
+export function setKeyBinding(key, value) {
+  return {
+    type: 's/SET_KEY_BINDING',
+    key,
+    value,
   };
 }

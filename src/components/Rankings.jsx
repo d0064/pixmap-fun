@@ -225,6 +225,7 @@ const Rankings = () => {
                   <th>#</th>
                   <th>{t`Country`}</th>
                   <th>Pixels</th>
+                  <th>{t`+last hour`}</th>
                 </tr>
               ),
             }[area]}
@@ -268,6 +269,7 @@ const Rankings = () => {
                     src={`/cf/${rank.cc}.gif`}
                   /></td>
                   <td>{rank.px}</td>
+                  <td>{rank.hourlyPx || 0}</td>
                 </tr>
               )),
             }[area]}

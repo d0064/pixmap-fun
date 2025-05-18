@@ -25,11 +25,88 @@ const AREAS = {
   SOCIAL_SETTINGS: SocialSettings,
 };
 
-const Stat = ({ text, value, rank }) => (
-  <p>
+const PixelStatsTooltip = ({ dailyPixels, totalPixels, canvasId }) => {
+  const [isVisible, setIsVisible] = useState(false);
+  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const [canvasStats, setCanvasStats] = useState(null);
+
+  useEffect(() => {
+    const fetchCanvasStats = async () => {
+      try {
+        const response = await fetch(`/api/user/${id}/canvas/${canvasId}/stats`);
+        if (response.ok) {
+          const data = await response.json();
+          setCanvasStats(data);
+        }
+      } catch (error) {
+        console.error('Error fetching canvas stats:', error);
+      }
+    };
+
+    if (isVisible && canvasId) {
+      fetchCanvasStats();
+    }
+  }, [isVisible, canvasId]);
+
+  const handleMouseMove = (e) => {
+    setPosition({
+      x: e.clientX + 10,
+      y: e.clientY + 10,
+    });
+  };
+
+  return (
+    <div
+      className="pixel-stats-tooltip"
+      onMouseEnter={() => setIsVisible(true)}
+      onMouseLeave={() => setIsVisible(false)}
+      onMouseMove={handleMouseMove}
+    >
+      {isVisible && (
+        <div
+          className="tooltip-content"
+          style={{
+            position: 'fixed',
+            left: `${position.x}px`,
+            top: `${position.y}px`,
+            zIndex: 1000,
+          }}
+        >
+          <div className="tooltip-row">
+            <span className="tooltip-label">{t`Daily Pixels:`}</span>
+            <span className="tooltip-value">{numberToString(dailyPixels)}</span>
+          </div>
+          <div className="tooltip-row">
+            <span className="tooltip-label">{t`Total Pixels:`}</span>
+            <span className="tooltip-value">{numberToString(totalPixels)}</span>
+          </div>
+          {canvasStats && (
+            <>
+              <div className="tooltip-divider" />
+              <div className="tooltip-row">
+                <span className="tooltip-label">{t`Canvas ${canvasId} Daily:`}</span>
+                <span className="tooltip-value">{numberToString(canvasStats.dailyPixels)}</span>
+              </div>
+              <div className="tooltip-row">
+                <span className="tooltip-label">{t`Canvas ${canvasId} Total:`}</span>
+                <span className="tooltip-value">{numberToString(canvasStats.totalPixels)}</span>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const Stat = ({ text, value, rank, dailyPixels, totalPixels, canvasId }) => (
+  <p className="stat-container">
     <span className="stattext">{(rank) ? `${text}: #` : `${text}: `}</span>
     &nbsp;
-    <span className="statvalue">{numberToString(value)}</span>
+    <span className="statvalue">
+      {numberToString(value)}
+      {!rank && <PixelStatsTooltip dailyPixels={dailyPixels} totalPixels={totalPixels} canvasId={canvasId} />}
+    </span>
   </p>
 );
 
@@ -278,6 +355,8 @@ const UserAreaContent = () => {
       <Stat
         text={t`Today Placed Pixels`}
         value={stats.dailyTotalPixels}
+        dailyPixels={stats.dailyTotalPixels}
+        totalPixels={stats.totalPixels}
       />
       <Stat
         text={t`Daily Rank`}
@@ -287,6 +366,8 @@ const UserAreaContent = () => {
       <Stat
         text={t`Placed Pixels`}
         value={stats.totalPixels}
+        dailyPixels={stats.dailyTotalPixels}
+        totalPixels={stats.totalPixels}
       />
       <Stat
         text={t`Total Rank`}

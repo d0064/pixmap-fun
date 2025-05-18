@@ -9,7 +9,12 @@ const initialState = {
   mEnabled: false,
   oOpacity: 40,
   oSmallPxls: true,
-  oRightShift: false,
+  // Custom key bindings for shift/spacebar
+  keyBindings: {
+    leftShift: 'OVERLAY',  // OVERLAY, HISTORY, PENCIL
+    rightShift: 'HISTORY', // OVERLAY, HISTORY, PENCIL
+    spacebar: 'PENCIL',    // OVERLAY, HISTORY, PENCIL
+  },
   /*
    * [{
    *   enabled,
@@ -113,12 +118,6 @@ export default function templates(
         oSmallPxls: !state.oSmallPxls,
       };
 
-    case 's/TGL_RIGHTSHIFT':
-      return {
-        ...state,
-        oRightShift: !state.oRightShift,
-      };
-
     case 's/SET_O_OPACITY':
       return {
         ...state,
@@ -129,6 +128,15 @@ export default function templates(
       return {
         ...state,
         available: true,
+      };
+
+    case 's/SET_KEY_BINDING':
+      return {
+        ...state,
+        keyBindings: {
+          ...state.keyBindings,
+          [action.key]: action.value,
+        },
       };
 
     case 'persist/REHYDRATE':

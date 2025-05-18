@@ -48,12 +48,20 @@ async function submitProtAction(
   tlcoords,
   brcoords,
   callback,
+  schedule = false,
+  scheduleDate = null,
+  scheduleTime = null,
 ) {
   const data = new FormData();
   data.append('protaction', action);
   data.append('canvasid', canvas);
   data.append('ulcoor', tlcoords);
   data.append('brcoor', brcoords);
+  if (schedule) {
+    data.append('schedule', 'true');
+    data.append('scheduledate', scheduleDate);
+    data.append('scheduletime', scheduleTime);
+  }
   const resp = await fetch(`${shardOrigin}/api/modtools`, {
     credentials: 'include',
     method: 'POST',
@@ -69,6 +77,9 @@ async function submitRollback(
   tlcoords,
   brcoords,
   callback,
+  schedule = false,
+  scheduleDate = null,
+  scheduleTime = null,
 ) {
   const data = new FormData();
   const timeString = dateToString(date);
@@ -77,6 +88,11 @@ async function submitRollback(
   data.append('canvasid', canvas);
   data.append('ulcoor', tlcoords);
   data.append('brcoor', brcoords);
+  if (schedule) {
+    data.append('schedule', 'true');
+    data.append('scheduledate', scheduleDate);
+    data.append('scheduletime', scheduleTime);
+  }
   const resp = await fetch(`${shardOrigin}/api/modtools`, {
     credentials: 'include',
     method: 'POST',
@@ -153,6 +169,10 @@ function ModCanvastools() {
   const [cleanerstats, setCleanerStats] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [times, setTimes] = useState([]);
+  const [scheduleRollback, setScheduleRollback] = useState(false);
+  const [scheduleProtect, setScheduleProtect] = useState(false);
+  const [scheduleDate, setScheduleDate] = useState('');
+  const [scheduleTime, setScheduleTime] = useState('00:00');
 
   const [
     canvasId,

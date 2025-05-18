@@ -80,6 +80,7 @@ class SocketServer {
       const { user } = req;
       ws.user = user;
       ws.chunkCnt = 0;
+
       const { ip } = user;
 
       ws.send(dehydrateOnlineCounter(socketEvents.onlineCounter));
@@ -166,10 +167,11 @@ class SocketServer {
     });
 
     socketEvents.on('announcement', ({ message, username }) => {
+      // Broadcast announcement to all connected clients
       const data = JSON.stringify({ type: 'announcement', message, username });
-      this.wss.clients.forEach((ws) => {
-        if (ws.readyState === ws.OPEN) {
-          ws.send(data);
+      this.wss.clients.forEach((client) => {
+        if (client.readyState === WebSocket.OPEN) {
+          client.send(data);
         }
       });
     });

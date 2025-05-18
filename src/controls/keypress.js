@@ -70,6 +70,9 @@ export function createKeyUpHandler(store) {
       case 'CapsLock':
         store.dispatch(selectHoldPaint(HOLD_PAINT.OFF));
         break;
+      case ' ': // spacebar
+        store.dispatch(selectHoldPaint(HOLD_PAINT.OFF));
+        break;
       default:
     }
   };
@@ -146,26 +149,25 @@ export function createKeyDownHandler(store) {
         return;
       case 'Shift': {
         const state = store.getState();
-        const useTemplateMode = state.templates.oRightShift;
+        const { keyBindings } = state.templates;
         
         if (event.location === KeyboardEvent.DOM_KEY_LOCATION_LEFT) {
-          // left shift
-          store.dispatch(selectHoldPaint(
-            useTemplateMode ? HOLD_PAINT.OVERLAY : HOLD_PAINT.PENCIL,
-            true,
-          ));
+          // left shift - use custom binding
+          store.dispatch(selectHoldPaint(HOLD_PAINT[keyBindings.leftShift], true));
           return;
         }
         if (event.location === KeyboardEvent.DOM_KEY_LOCATION_RIGHT) {
-          // right shift
-          store.dispatch(selectHoldPaint(
-            useTemplateMode ? HOLD_PAINT.OVERLAY : HOLD_PAINT.PENCIL,
-            true,
-          ));
+          // right shift - use custom binding
+          store.dispatch(selectHoldPaint(HOLD_PAINT[keyBindings.rightShift], true));
           return;
         }
         return;
       }
+      case ' ': // spacebar
+        const state = store.getState();
+        const { keyBindings } = state.templates;
+        store.dispatch(selectHoldPaint(HOLD_PAINT[keyBindings.spacebar], true));
+        return;
       default:
     }
 

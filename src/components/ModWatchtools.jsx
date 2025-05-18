@@ -83,6 +83,7 @@ function ModWatchtools() {
   const [table, setTable] = useState({});
   const [resp, setResp] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [proxyQuality, setProxyQuality] = useState(null);
 
   const [
     canvasId,
@@ -101,6 +102,26 @@ function ModWatchtools() {
   } = table;
   const cidColumn = (types) ? (types.indexOf('cid')) : -1;
 
+  const handleProxyQualityCheck = async (ip) => {
+    setSubmitting(true);
+    try {
+      const data = new FormData();
+      data.append('proxyquality', true);
+      data.append('ip', ip);
+      const resp = await fetch(`${shardOrigin}/api/modtools`, {
+        credentials: 'include',
+        method: 'POST',
+        body: data,
+      });
+      const result = await resp.json();
+      setProxyQuality(result);
+    } catch (err) {
+      setResp(`Error: ${err.message}`);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <>
       <div className="content">
@@ -116,6 +137,25 @@ function ModWatchtools() {
               tabIndex={-1}
               className="modallink"
               onClick={() => setResp(null)}
+            >
+              {t`Close`}
+            </span>
+          </div>
+        )}
+        {proxyQuality && (
+          <div className="respbox">
+            <h3>Proxy Quality Results</h3>
+            <p>Overall Score:</p>
+            <p>{proxyQuality.overall.toFixed(1)}% confidence <b>not</b> a proxy</p>
+            <p>Providers Checked: {proxyQuality.providers}</p>
+            <p>ProxyCheck.io: {proxyQuality.proxycheck.proxy === 'yes' ? 'Proxy' : 'Clean'} ({proxyQuality.proxycheck.type})</p>
+            <p>IP-API.com: {proxyQuality.ip_api.status === 'success' ? (proxyQuality.ip_api.proxy ? 'Proxy' : 'Clean') : 'Failed'}</p>
+            <p>IP-API.co: {proxyQuality.ipapi.proxy ? 'Proxy' : 'Clean'}</p>
+            <span
+              role="button"
+              tabIndex={-1}
+              className="modallink"
+              onClick={() => setProxyQuality(null)}
             >
               {t`Close`}
             </span>
@@ -392,6 +432,13 @@ function ModWatchtools() {
                                   val.slice(0, val.indexOf('/')),
                                 )}
                               >{val}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleProxyQualityCheck(val.slice(0, val.indexOf('/')))}
+                                style={{ marginLeft: '5px' }}
+                              >
+                                {t`Check Proxy`}
+                              </button>
                             </td>
                           );
                         }
@@ -417,9 +464,9 @@ function ModWatchtools() {
                             return (<td key={type}><span>{val}</span></td>);
                           }
                           return (
-                            <td key={type} title={val.slice(seperator + 1)}>
+                            <td key={type}>
                               <span>
-                                {val.slice(0, seperator)}
+                                {val.slice(0, seperator)} ({val.slice(seperator + 1)})
                               </span>
                             </td>
                           );

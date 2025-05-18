@@ -25,7 +25,6 @@ import {
   makeMod,
   executeIDAction,
 } from '../../core/adminfunctions';
-import announcementManager from '../../core/AnnouncementManager';
 import ipIntelligence from '../../core/IPIntelligence';
 import userCorrelation from '../../core/UserCorrelation';
 
@@ -105,6 +104,332 @@ router.post('/', upload.single('image'), async (req, res, next) => {
       }
       const info = await ipIntelligence.getEnhancedIPInfo(ip);
       res.status(200).json(info);
+      return;
+    }
+
+    // New proxy quality check endpoint
+    if (req.body.proxyquality) {
+      const ip = req.body.ip;
+      if (!ip) {
+        res.status(400).send('No IP provided');
+        return;
+      }
+
+      try {
+        const results = await Promise.all([
+          // Primary providers
+          fetch(`http://proxycheck.io/v2/${ip}?risk=1&vpn=1&asn=1&port=1&seen=1&days=7`)
+            .then(async (r) => {
+              if (!r.ok) {
+                const text = await r.text();
+                throw new Error(`ProxyCheck.io error: ${text}`);
+              }
+              return r.json();
+            })
+            .catch((err) => ({ 
+              status: 'error', 
+              message: err.message || 'ProxyCheck.io failed',
+              proxy: 'unknown',
+              type: 'error'
+            })),
+          fetch(`http://ip-api.com/json/${ip}?fields=status,message,country,countryCode,region,regionName,city,zip,lat,lon,timezone,isp,org,as,asname,reverse,mobile,proxy,hosting`)
+            .then(async (r) => {
+              if (!r.ok) {
+                const text = await r.text();
+                throw new Error(`IP-API.com error: ${text}`);
+              }
+              return r.json();
+            })
+            .catch((err) => ({ 
+              status: 'fail', 
+              message: err.message || 'IP-API.com failed',
+              proxy: false
+            })),
+          fetch(`http://ipapi.co/${ip}/json/`)
+            .then(async (r) => {
+              if (!r.ok) {
+                const text = await r.text();
+                throw new Error(`IP-API.co error: ${text}`);
+              }
+              return r.json();
+            })
+            .catch((err) => ({ 
+              proxy: false, 
+              vpn: false, 
+              message: err.message || 'IP-API.co failed'
+            })),
+          // Additional providers with deep analysis
+          fetch(`https://ipqualityscore.com/api/json/ip/${ip}?strictness=1&allow_public_access_points=true&fast=true&lighter_penalties=true&mobile=true`)
+            .then(async (r) => {
+              if (!r.ok) {
+                const text = await r.text();
+                throw new Error(`IPQualityScore error: ${text}`);
+              }
+              return r.json();
+            })
+            .catch((err) => ({ 
+              success: false,
+              message: err.message || 'IPQualityScore failed',
+              proxy: false
+            })),
+          fetch(`https://ipinfo.io/${ip}/json?token=${process.env.IPINFO_TOKEN || ''}`)
+            .then(async (r) => {
+              if (!r.ok) {
+                const text = await r.text();
+                throw new Error(`IPInfo.io error: ${text}`);
+              }
+              return r.json();
+            })
+            .catch((err) => ({ 
+              error: true,
+              message: err.message || 'IPInfo.io failed'
+            })),
+          fetch(`https://ipwhois.app/json/${ip}?objects=connection,timezone,security`)
+            .then(async (r) => {
+              if (!r.ok) {
+                const text = await r.text();
+                throw new Error(`IPWhois error: ${text}`);
+              }
+              return r.json();
+            })
+            .catch((err) => ({ 
+              success: false,
+              message: err.message || 'IPWhois failed'
+            })),
+          // Additional deep analysis providers
+          fetch(`https://api.abuseipdb.com/api/v2/check?ipAddress=${ip}&maxAgeInDays=90`, {
+            headers: {
+              'Key': process.env.ABUSEIPDB_KEY || '',
+              'Accept': 'application/json',
+            }
+          })
+            .then(async (r) => {
+              if (!r.ok) {
+                const text = await r.text();
+                throw new Error(`AbuseIPDB error: ${text}`);
+              }
+              return r.json();
+            })
+            .catch((err) => ({ 
+              success: false,
+              message: err.message || 'AbuseIPDB failed'
+            }))
+        ]);
+        
+        const quality = {
+          providers: results.length,
+          proxycheck: results[0][ip] || { proxy: 'no', type: 'unknown' },
+          ip_api: results[1] || { status: 'fail' },
+          ipapi: results[2] || { proxy: false, vpn: false },
+          ipqualityscore: results[3] || { success: false },
+          ipinfo: results[4] || { error: true },
+          ipwhois: results[5] || { success: false },
+          abuseipdb: results[6] || { success: false }
+        };
+
+        // Deep analysis classification
+        const classification = {
+          isResidential: false,
+          isDatacenter: false,
+          isMobile: false,
+          isHosting: false,
+          isVPN: false,
+          isTor: false,
+          isProxy: false,
+          isPublicProxy: false,
+          isPrivateProxy: false,
+          isOrganization: false,
+          abuseScore: 0,
+          riskLevel: 'low',
+          proxyType: 'none',
+          details: []
+        };
+
+        // Analyze ProxyCheck.io data
+        if (quality.proxycheck.proxy === 'yes') {
+          classification.isProxy = true;
+          if (quality.proxycheck.type) {
+            const type = quality.proxycheck.type.toLowerCase();
+            classification.proxyType = type;
+            if (type.includes('vpn')) classification.isVPN = true;
+            if (type.includes('tor')) classification.isTor = true;
+            if (type.includes('hosting')) classification.isHosting = true;
+            if (type.includes('residential')) classification.isResidential = true;
+            if (type.includes('datacenter')) classification.isDatacenter = true;
+            if (type.includes('mobile')) classification.isMobile = true;
+          }
+        }
+
+        // Analyze IP-API.com data
+        if (quality.ip_api.status === 'success') {
+          if (quality.ip_api.proxy) classification.isProxy = true;
+          if (quality.ip_api.hosting) classification.isHosting = true;
+          if (quality.ip_api.mobile) classification.isMobile = true;
+          if (quality.ip_api.org && !quality.ip_api.org.toLowerCase().includes('isp')) {
+            classification.isOrganization = true;
+          }
+        }
+
+        // Analyze IPQualityScore data
+        if (quality.ipqualityscore.success) {
+          if (quality.ipqualityscore.proxy) classification.isProxy = true;
+          if (quality.ipqualityscore.vpn) classification.isVPN = true;
+          if (quality.ipqualityscore.tor) classification.isTor = true;
+          if (quality.ipqualityscore.mobile) classification.isMobile = true;
+          if (quality.ipqualityscore.risk_score > 0.7) {
+            classification.abuseScore += quality.ipqualityscore.risk_score * 100;
+          }
+        }
+
+        // Analyze IPInfo.io data
+        if (!quality.ipinfo.error) {
+          if (quality.ipinfo.privacy?.proxy) classification.isProxy = true;
+          if (quality.ipinfo.privacy?.vpn) classification.isVPN = true;
+          if (quality.ipinfo.privacy?.tor) classification.isTor = true;
+          if (quality.ipinfo.company?.type === 'hosting') classification.isHosting = true;
+          if (quality.ipinfo.company?.type === 'isp') classification.isResidential = true;
+        }
+
+        // Analyze IPWhois data
+        if (quality.ipwhois.success) {
+          if (quality.ipwhois.type === 'hosting') classification.isHosting = true;
+          if (quality.ipwhois.connection?.isp?.toLowerCase().includes('mobile')) {
+            classification.isMobile = true;
+          }
+          if (quality.ipwhois.connection?.isp?.toLowerCase().includes('proxy')) {
+            classification.isProxy = true;
+            if (quality.ipwhois.connection.isp.toLowerCase().includes('public')) {
+              classification.isPublicProxy = true;
+            } else {
+              classification.isPrivateProxy = true;
+            }
+          }
+        }
+
+        // Analyze AbuseIPDB data
+        if (quality.abuseipdb.success) {
+          classification.abuseScore += quality.abuseipdb.data.abuseConfidenceScore;
+        }
+
+        // Calculate risk level based on all factors
+        let riskScore = 0;
+        if (classification.isProxy) riskScore += 30;
+        if (classification.isVPN) riskScore += 20;
+        if (classification.isTor) riskScore += 25;
+        if (classification.isPublicProxy) riskScore += 15;
+        if (classification.isHosting) riskScore += 10;
+        if (classification.abuseScore > 50) riskScore += 20;
+
+        // Determine risk level
+        if (riskScore >= 80) classification.riskLevel = 'critical';
+        else if (riskScore >= 60) classification.riskLevel = 'high';
+        else if (riskScore >= 40) classification.riskLevel = 'medium';
+        else if (riskScore >= 20) classification.riskLevel = 'low';
+        else classification.riskLevel = 'minimal';
+
+        // Add classification details
+        if (classification.isProxy) {
+          classification.details.push('Proxy detected');
+          if (classification.isPublicProxy) classification.details.push('Public proxy service');
+          if (classification.isPrivateProxy) classification.details.push('Private proxy service');
+        }
+        if (classification.isVPN) classification.details.push('VPN detected');
+        if (classification.isTor) classification.details.push('Tor exit node');
+        if (classification.isResidential) classification.details.push('Residential IP');
+        if (classification.isDatacenter) classification.details.push('Datacenter IP');
+        if (classification.isHosting) classification.details.push('Hosting provider');
+        if (classification.isMobile) classification.details.push('Mobile carrier');
+        if (classification.isOrganization) classification.details.push('Organization network');
+        if (classification.abuseScore > 0) {
+          classification.details.push(`Abuse score: ${classification.abuseScore.toFixed(1)}%`);
+        }
+
+        // Add classification to quality object
+        quality.classification = classification;
+        
+        // Calculate comprehensive danger score
+        let dangerScore = 0;
+        let totalWeight = 0;
+        
+        // ProxyCheck.io (weight: 3)
+        if (quality.proxycheck.proxy === 'yes') {
+          dangerScore += 3;
+          if (quality.proxycheck.type) {
+            switch(quality.proxycheck.type.toLowerCase()) {
+              case 'vpn': dangerScore += 1; break;
+              case 'tor': dangerScore += 2; break;
+              case 'hosting': dangerScore += 0.5; break;
+              case 'residential': dangerScore += 0.3; break;
+              case 'datacenter': dangerScore += 0.7; break;
+            }
+          }
+        }
+        totalWeight += 3;
+        
+        // IP-API.com (weight: 2)
+        if (quality.ip_api.status === 'success') {
+          if (quality.ip_api.proxy) dangerScore += 2;
+          if (quality.ip_api.hosting) dangerScore += 0.5;
+          if (quality.ip_api.mobile) dangerScore += 0.3;
+        }
+        totalWeight += 2;
+        
+        // IP-API.co (weight: 2)
+        if (quality.ipapi.proxy) dangerScore += 2;
+        if (quality.ipapi.vpn) dangerScore += 1;
+        totalWeight += 2;
+        
+        // IPQualityScore (weight: 2)
+        if (quality.ipqualityscore.success) {
+          if (quality.ipqualityscore.proxy) dangerScore += 2;
+          if (quality.ipqualityscore.vpn) dangerScore += 1;
+          if (quality.ipqualityscore.tor) dangerScore += 2;
+          if (quality.ipqualityscore.risk_score > 0.7) dangerScore += 1;
+        }
+        totalWeight += 2;
+        
+        // IPInfo.io (weight: 1)
+        if (!quality.ipinfo.error) {
+          if (quality.ipinfo.privacy?.proxy) dangerScore += 1;
+          if (quality.ipinfo.privacy?.vpn) dangerScore += 0.5;
+          if (quality.ipinfo.privacy?.tor) dangerScore += 1;
+        }
+        totalWeight += 1;
+        
+        // IPWhois (weight: 1)
+        if (quality.ipwhois.success) {
+          if (quality.ipwhois.type === 'hosting') dangerScore += 0.5;
+          if (quality.ipwhois.connection?.isp?.toLowerCase().includes('proxy')) dangerScore += 1;
+        }
+        totalWeight += 1;
+        
+        // Calculate final scores
+        quality.dangerScore = (dangerScore / totalWeight) * 100;
+        quality.overall = 100 - quality.dangerScore; // Convert danger score to safety score
+        
+        // Add error messages if any provider failed
+        quality.errors = [];
+        if (quality.proxycheck.message) quality.errors.push(quality.proxycheck.message);
+        if (quality.ip_api.message) quality.errors.push(quality.ip_api.message);
+        if (quality.ipapi.message) quality.errors.push(quality.ipapi.message);
+        if (quality.ipqualityscore.message) quality.errors.push(quality.ipqualityscore.message);
+        if (quality.ipinfo.message) quality.errors.push(quality.ipinfo.message);
+        if (quality.ipwhois.message) quality.errors.push(quality.ipwhois.message);
+        if (quality.abuseipdb.message) quality.errors.push(quality.abuseipdb.message);
+        
+        res.status(200).json(quality);
+      } catch (error) {
+        res.status(500).json({
+          error: 'Failed to check proxy quality',
+          message: error.message,
+          quality: {
+            providers: 0,
+            overall: 0,
+            dangerScore: 100,
+            errors: [error.message]
+          }
+        });
+      }
       return;
     }
 

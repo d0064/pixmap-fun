@@ -207,7 +207,7 @@ connectRedis()
     if (socketEvents.isCluster && socketEvents.amIImportant()) {
       logger.info('I am the main shard');
     }
-    rankings.initialize();
+    await rankings.initialize();
     if (HOURLY_EVENT) {
       rpgEvent.initialize();
     }

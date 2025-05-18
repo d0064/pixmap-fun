@@ -8,6 +8,7 @@ import IPInfo from './IPInfo';
 import Faction from './Faction';
 import FactionInvite from './FactionInvite';
 import FactionMember from './FactionMember';
+import ScheduledAction from './models/ScheduledAction';
 
 /*
  * User Channel access
@@ -57,4 +58,5 @@ export {
   Faction,
   FactionInvite,
   FactionMember,
+  ScheduledAction
 };

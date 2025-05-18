@@ -2,11 +2,10 @@
  * Main App
  */
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Provider } from 'react-redux';
 import { createRoot } from 'react-dom/client';
 import { IconContext } from 'react-icons';
-import socketClient from '../socket/SocketClient';
 
 import Style from './Style';
 import CoordinatesBox from './CoordinatesBox';
@@ -22,40 +21,6 @@ import AnnouncementModal from './AnnouncementModal';
 const iconContextValue = { style: { verticalAlign: 'middle' } };
 
 const App = () => {
-  const [announcement, setAnnouncement] = useState(null);
-
-  useEffect(() => {
-    // Listen for announcement messages
-    function handleAnnouncement(message) {
-      try {
-        // If the server sends as JSON string, parse it
-        const data = typeof message === 'string' ? JSON.parse(message) : message;
-        if (data.type === 'announcement') {
-          setAnnouncement({ message: data.message, username: data.username });
-        }
-      } catch (e) {}
-    }
-
-    // Patch the socket to listen for raw messages
-    const origOnMessage = socketClient.ws?.onmessage;
-    if (socketClient.ws) {
-      socketClient.ws.addEventListener('message', (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          if (data.type === 'announcement') {
-            setAnnouncement({ message: data.message, username: data.username });
-          }
-        } catch (e) {
-          // not an announcement, ignore
-        }
-      });
-    }
-
-    return () => {
-      // No need to clean up, as the socket will persist for the app's lifetime
-    };
-  }, []);
-
   return (
     <>
       <Style />
