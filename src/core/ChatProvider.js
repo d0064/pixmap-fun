@@ -103,6 +103,9 @@ export class ChatProvider {
       YOU MUST USE "(?:" AND ")" FOR PARENTHESES OR IT WILL BREAK!!!
       Paste it into https://regexr.com/ and you can get a breakdown in the "Tools" section
       TWO BACKSLASHES ARE REQUIRED TO ESCAPE!
+      "Filler" will be added between brackets/parentheses
+      The filler will match things such as "n...i'.c~e" so your RegEx can be "[n]+[i]+[c]+[e]+"
+      Repeating characters should be added. For example, if a word has "...gg..." you should add "[g]+[g]*" to your RegEx
 
       Quick Paste List:
       o -> (?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])
@@ -111,7 +114,7 @@ export class ChatProvider {
       a -> [a\\@]
     */
     this.fullSubstitutions = {
-      '[n]+[il1!\\|]+[g]+(?:[a\\@]+|[e]+[r]+)[s\\$]*': 'Wolf', // Nigger
+      '[n]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[il1!\\|o0])+[g]+[g]*(?:[a\\@]+|[e]+[r]+)[s\\$]*': 'Wolf', // Nigger
       '[f]+[a\\@]+[g]+(?:(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+|[t]+)*[s\$]*': 'Fox', // Faggot
       '[c]+[u]+[n]+[t]+[s\\$]*': 'Gorilla', // Cunt
       '[r]+[e]+[t]+[a\\@]+[r]+[d]+[s\\$]*': 'Duck', // Retard
@@ -125,6 +128,18 @@ export class ChatProvider {
       '[b]+[il1!\\|]+[m]+[b]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[s\\$]*': 'Woodchuck', // Bimbo
       '[c]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[u]+[g]+[a\\@]+[r]+[s\\$]*': 'Platypus' // Cougar
     }
+    this.fillerFullSubstitutions = '[~\`!@#\\$%\\^&\\*\\(\\)_\\+-=\\[\\]\\|\\{};:,\\.\\/<>\\?\"\']*'; // Filler text b.e't-w~e`e|n characters
+    this.regExToAddFillerToFullSubstitutions = /([\]\)][\+\*]*)(?=[\[\(])(?!$)/g; // Matches "]" or ")" followed by 0 or more "+" or "*" followed by 1 "[" or "("
+
+    // Temp key/value object that holds the the full substitutions with filler text
+    this.tempRegExObject = Object.fromEntries(
+      Object.entries(this.fullSubstitutions).map(([key, value]) => [
+        key.replace(this.regExToAddFillerToFullSubstitutions, `$1${this.fillerFullSubstitutions}`),
+        value
+      ])
+    );
+    this.fullSubstitutions = this.tempRegExObject; // Overrides the full substitutions object with the object with full substitutions + filler text
+
     this.fullSubstitutionsObject = Object.keys(this.fullSubstitutions);
     this.fullSubstituteRegex = new RegExp(this.fullSubstitutionsObject.map(pattern => `(\\b${pattern}\\b)`).join('|'), 'gi');
 
@@ -1082,20 +1097,6 @@ export class ChatProvider {
       return t`Your mail has to be verified in order to chat`;
     }
 
-    // Chat message substring substitution
-    message = message.replace(this.partialSubstituteRegex, match => this.partialSubstitutions[match]);
-    message = message.replace(this.fullSubstituteRegex, (...args) => {
-      // args[0] = full match
-      // args[1] to args[n] = capture groups from each pattern
-      for (let i = 1; i < args.length - 2; i++) {
-        if (args[i] !== undefined) {
-          const matchedPattern = this.fullSubstitutionsObject[i - 1];
-          return this.fullSubstitutions[matchedPattern];
-        }
-      }
-      return args[0]; // fallback: return original
-    });
-
     // If the message is too long
     if (message.length > 200) {
       // eslint-disable-next-line max-len
@@ -1151,10 +1152,26 @@ export class ChatProvider {
       }
     }
 
-    // If the message contains international characters
+    
     // Truthy if userlvl is 0
     // Falsy if userlvl is 1 or higher
     if (!user.userlvl) {
+
+      // Chat message substring substitution
+      message = message.replace(this.partialSubstituteRegex, match => this.partialSubstitutions[match]);
+      message = message.replace(this.fullSubstituteRegex, (...args) => {
+        // args[0] = full match
+        // args[1] to args[n] = capture groups from each pattern
+        for (let i = 1; i < args.length - 2; i++) {
+          if (args[i] !== undefined) {
+            const matchedPattern = this.fullSubstitutionsObject[i - 1];
+            return this.fullSubstitutions[matchedPattern];
+          }
+        }
+        return args[0]; // fallback: return original
+      });
+
+      // If the message contains international characters
       const messageNoMentions = message.replace(/@\[[^\]]+\]\(\d+\)/gi, '');
       let matchedInternational = messageNoMentions.match(this.international);
       if ((matchedInternational != null) && (channelId === this.enChannelId)) {
