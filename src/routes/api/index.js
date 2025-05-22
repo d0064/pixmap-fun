@@ -68,7 +68,6 @@ router.use((err, req, res, next) => {
 
 // routes that don't need a user
 router.get('/baninfo', baninfo);
-router.get('/idbaninfo', idbaninfo);
 router.get('/getiid', getiid);
 router.get('/shards', shards);
 
@@ -130,6 +129,8 @@ router.post('/banme', banme);
 router.use('/auth', auth);
 
 router.get('/data', getData);
+
+router.get('/idbaninfo', idbaninfo);
 
 // Add proper error handling middleware
 router.use((err, req, res, next) => {

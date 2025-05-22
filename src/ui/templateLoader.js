@@ -32,7 +32,7 @@ class TemplateLoader {
       this.#store = store;
       await this.#fileStorage.initialize();
       this.ready = true;
-      this.#store.dispatch(templatesReady());
+      this.#store.dispatch({ type: 'TEMPLATES_READY' });
       await this.syncDB();
     } catch (err) {
       // eslint-disable-next-line no-console

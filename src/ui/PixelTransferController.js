@@ -10,9 +10,12 @@ import {
   setPixelsFetching,
   receivePlacePixels,
 } from '../store/actions/socket';
-import {
+import {  
   notify,
 } from '../store/actions/thunks';
+import {
+  largeDurationToString,
+} from '../core/utils';
 
 class PixelTransferController {
   constructor() {
@@ -172,7 +175,24 @@ class PixelTransferController {
         break;
       case 18:
         errorTitle = t`Banned`;
-        msg = t`You are banned from placing pixels. Please contact an admin for more information.`;
+        try {
+          const response = await fetch('/api/idbaninfo');
+          
+          if (response.ok) {
+            const data = await response.json();
+            if (data.moderator) {
+              const formattedDuration = largeDurationToString(data.duration);
+              msg = t`You are banned from placing pixels. Reason: ${data.reason}. Duration: ${formattedDuration}. Moderator: ${data.moderator}`;
+            } else {
+              msg = t`You are banned from placing pixels. Please contact an admin for more information.`;
+            }
+          } else {
+            msg = t`You are banned from placing pixels. Please contact an admin for more information.`;
+          }
+        } catch (error) {
+          console.error('Error fetching ban details:', error);
+          msg = t`You are banned from placing pixels. Please contact an admin for more information.`;
+        }
         break;
       case 19:
         errorTitle = t`Dotting isn't Allowed`;
@@ -292,14 +312,32 @@ class PixelTransferController {
   }
 
   async getBanDetails(userId) {
-    const result = await query('SELECT moderator, reason, TIMESTAMPDIFF(SECOND, NOW(), ban_expiration) AS remainingTime FROM Users WHERE id = ? AND banned = 1', [userId]);
-    
-    if (result.length > 0) {
-      const { moderator, reason, remainingTime } = result[0];
-      const duration = remainingTime > 0 ? `${Math.floor(remainingTime / 60)} minutes` : 'permanently';
-      return { moderator, reason, duration };
+    try {
+      const response = await fetch('/api/idbaninfo', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ id: userId }),
+      });
+      
+      if (!response.ok) {
+        return null;
+      }
+      
+      const data = await response.json();
+      if (data.banned) {
+        return {
+          reason: data.reason || 'No reason provided',
+          duration: data.duration || 'Unknown',
+          moderator: data.moderator || 'Unknown',
+        };
+      }
+      return null;
+    } catch (error) {
+      console.error('Error fetching ban details:', error);
+      return null;
     }
-    return null;
   }
 }
 

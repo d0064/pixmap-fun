@@ -14,7 +14,6 @@ import MovementControls from './buttons/MovementControls';
 import Palette from './Palette';
 import Alert from './Alert';
 import HistorySelect from './HistorySelect';
-import TemplatePositionButton from './TemplatePositionButton';
 
 const UI = () => {
   const [
@@ -39,7 +38,6 @@ const UI = () => {
           <Palette />
           {(!is3D) && <GlobeButton />}
           {!is3D && <PencilButton />}
-          {!is3D && <TemplatePositionButton />}
           <CoolDownBox />
         </>
       )}

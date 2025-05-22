@@ -18,6 +18,7 @@ import {
   toggleSmallPxls,
   setOvOpacity,
   setKeyBinding,
+  toggleTemplateMoveMode,
 } from '../store/actions/templates';
 
 
@@ -30,6 +31,7 @@ const TemplateSettings = () => {
     oOpacity,
     keyBindings,
     isOnMobile,
+    templateMoveMode,
   ] = useSelector((state) => [
     state.templates.list,
     state.templates.ovEnabled,
@@ -37,6 +39,7 @@ const TemplateSettings = () => {
     state.templates.oOpacity,
     state.templates.keyBindings,
     state.user.isOnMobile,
+    state.templates.templateMoveMode,
   ], shallowEqual);
   const [editingIndices, setEditingIndices] = useState([]);
   const close = useCallback(() => setShowAdd(false), []);
@@ -68,6 +71,14 @@ const TemplateSettings = () => {
         onToggle={() => dispatch(toggleOVEnabled())}
       >
         {t`Show templates as overlays ingame.`}
+      </SettingsItem>
+      <SettingsItem
+        title={t`Enable Template Movement`}
+        keyBind={c('keybinds').t`K`}
+        value={templateMoveMode}
+        onToggle={() => dispatch(toggleTemplateMoveMode())}
+      >
+        {t`Enable template movement mode. Press K to toggle, then click a template to move it.`}
       </SettingsItem>
       <SettingsItem
         title={t`Small Pixels When Zoomed`}

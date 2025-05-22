@@ -2,7 +2,7 @@
  * LogIn Form
  */
 import React, {
-  useState, useCallback, useRef,
+  useState, useEffect, useCallback, useRef,
 } from 'react';
 import { useSelector, shallowEqual, useDispatch } from 'react-redux';
 import { t } from 'ttag';
@@ -11,16 +11,15 @@ import { dateToString, getToday } from '../core/utils';
 import { selectHistoricalTime } from '../store/actions';
 import { requestHistoricalTimes } from '../store/actions/fetch';
 
-
 function stringToDate(dateString) {
   if (!dateString) return '';
-  // YYYYMMDD
-  // eslint-disable-next-line max-len
+  // YYYYMMDD -> YYYY-MM-DD
   return `${dateString.substring(0, 4)}-${dateString.substring(4, 6)}-${dateString.substring(6)}`;
 }
 
 function stringToTime(timeString) {
   if (!timeString) return '';
+  // HHMM -> HH:MM
   return `${timeString.substring(0, 2)}:${timeString.substring(2)}`;
 }
 
@@ -53,50 +52,53 @@ const HistorySelect = () => {
     dispatch(selectHistoricalTime(dateString, timeString));
   }, [dispatch]);
 
+  // Load available times when historicalDate changes, to restore state
+  useEffect(() => {
+    if (!historicalDate) return;
+    (async () => {
+      setSubmitting(true);
+      const isoDate = stringToDate(historicalDate);
+      const available = await requestHistoricalTimes(isoDate, canvasId);
+      if (available?.length) {
+        setTimes(available);
+      }
+      setSubmitting(false);
+    })();
+  }, [historicalDate, canvasId]);
+
   const handleDateChange = useCallback(async (evt) => {
-    if (submitting) {
-      return;
-    }
+    if (submitting) return;
     setSubmitting(true);
     const date = evt.target.value;
-    const newTimes = await requestHistoricalTimes(date, canvasId);
-    if (newTimes && newTimes.length) {
-      setTimes(newTimes);
-      setTime(date, newTimes[0]);
+    const available = await requestHistoricalTimes(date, canvasId);
+    if (available?.length) {
+      setTimes(available);
+      // pick first time for new date
+      setTime(date, available[0]);
     }
     setSubmitting(false);
   }, [submitting, canvasId, setTime]);
 
   const changeTime = useCallback(async (diff) => {
-    if (!times.length
-      || !dateSelect || !dateSelect.current || !dateSelect.current.value) {
-      return;
-    }
+    if (!times.length || !dateSelect.current?.value) return;
 
-    let newTimes = times;
-    let newPos = times.indexOf(stringToTime(historicalTime)) + diff;
-    let newSelectedDate = dateSelect.current.value;
-    if (newPos >= times.length || newPos < 0) {
+    let available = times;
+    let pos = times.indexOf(stringToTime(historicalTime)) + diff;
+    let selectedDate = dateSelect.current.value;
+
+    if (pos < 0 || pos >= available.length) {
       setSubmitting(true);
-      if (newPos < 0) {
-        dateSelect.current.stepDown(1);
-      } else {
-        dateSelect.current.stepUp(1);
-      }
-      newSelectedDate = dateSelect.current.value;
-      newTimes = await requestHistoricalTimes(
-        newSelectedDate,
-        canvasId,
-      );
+      // step date up/down
+      dateSelect.current[pos < 0 ? 'stepDown' : 'stepUp'](1);
+      selectedDate = dateSelect.current.value;
+      available = await requestHistoricalTimes(selectedDate, canvasId);
       setSubmitting(false);
-      if (!newTimes || !newTimes.length) {
-        return;
-      }
-      newPos = (newPos < 0) ? (newTimes.length - 1) : 0;
+      if (!available?.length) return;
+      pos = pos < 0 ? available.length - 1 : 0;
     }
 
-    setTimes(newTimes);
-    setTime(newSelectedDate, newTimes[newPos]);
+    setTimes(available);
+    setTime(selectedDate, available[pos]);
   }, [historicalTime, times, canvasId, setTime]);
 
   const selectedDate = stringToDate(historicalDate);
@@ -115,36 +117,34 @@ const HistorySelect = () => {
         onChange={handleDateChange}
       />
       <div key="timeselcon">
-        { (!!times.length && historicalTime && !submitting)
-          && (
-            <div key="timesel">
-              <button
-                type="button"
-                className="hsar"
-                onClick={() => changeTime(-1)}
-              >←</button>
-              <select
-                value={selectedTime}
-                onChange={(evt) => setTime(selectedDate, evt.target.value)}
-              >
-                {times.map((value) => (
-                  <option
-                    key={value}
-                    value={value}
-                  >
-                    {value}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="hsar"
-                onClick={() => changeTime(+1)}
-              >→</button>
-            </div>
-          )}
-        { (submitting) && <p>{`${t`Loading`}...`}</p> }
-        { (!times.length && !submitting) && <p>{t`Select Date above`}</p> }
+        { !!times.length && historicalTime && !submitting ? (
+          <div key="timesel">
+            <button
+              type="button"
+              className="hsar"
+              onClick={() => changeTime(-1)}
+            >←</button>
+            <select
+              value={selectedTime}
+              onChange={(evt) => setTime(selectedDate, evt.target.value)}
+            >
+              {times.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="hsar"
+              onClick={() => changeTime(1)}
+            >→</button>
+          </div>
+        ) : submitting ? (
+          <p>{`${t`Loading`}...`}</p>
+        ) : (
+          <p>{t`Select Date above`}</p>
+        ) }
       </div>
     </div>
   );

@@ -201,6 +201,8 @@ export async function requestBlockDm(block) {
   const res = await makeAPIPOSTRequest(
     '/api/blockdm',
     { block },
+    true,  // include credentials
+    false, // do not add shard prefix
   );
   if (res.errors) {
     return res.errors[0];

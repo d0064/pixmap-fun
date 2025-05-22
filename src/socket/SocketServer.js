@@ -36,6 +36,7 @@ import drawByOffsets from '../core/draw';
 import isIPAllowed from '../core/isAllowed';
 import { HOUR } from '../core/constants';
 import { checkCaptchaSolution } from '../data/redis/captcha';
+import blacklistManager from '../core/blacklistManager';
 
 
 const ipCounter = new Counter();
@@ -46,9 +47,33 @@ class SocketServer {
   wss;
   // Map<number, Array>
   CHUNK_CLIENTS;
+  KNOWN_BOT_SIGNATURES;
+  blacklistedUsers;
+  blacklistedIPs;
 
   constructor() {
     this.CHUNK_CLIENTS = new Map();
+    this.KNOWN_BOT_SIGNATURES = [
+      'LiteDonkey',
+      'BIFJHBEABDEECFDDA',
+      'CDBAJEIJBGJGHFAFA',
+      'EDBCJGGEECAAFFI',
+      'humanLines',
+      'bsp',
+      'snake',
+      'spiral',
+      'circle',
+      'chess',
+      'zipper',
+      'rhombLine',
+      'alien',
+      'complex',
+      'binary',
+      'near'
+    ];
+
+    this.blacklistedUsers = new Set();
+    this.blacklistedIPs = new Set();
 
     this.broadcastPixelBuffer = this.broadcastPixelBuffer.bind(this);
     this.reloadUser = this.reloadUser.bind(this);
@@ -81,28 +106,51 @@ class SocketServer {
       ws.user = user;
       ws.chunkCnt = 0;
 
-      const { ip } = user;
+      const ip = req.headers['x-real-ip'] || req.socket.remoteAddress;
 
-      ws.send(dehydrateOnlineCounter(socketEvents.onlineCounter));
-
-      ws.on('error', (e) => {
-        // eslint-disable-next-line max-len
-        logger.error(`WebSocket Client Error for ${ws.user.name}: ${e.message}`);
-      });
-
-      ws.on('close', () => {
-        ipCounter.delete(ip);
-        this.deleteAllChunks(ws);
-      });
-
-      ws.on('message', (data, isBinary) => {
-        ws.timeLastMsg = Date.now();
-        if (isBinary) {
-          this.onBinaryMessage(data, ws);
-        } else {
-          const message = data.toString();
-          this.onTextMessage(message, ws);
+      // Check if user or IP is blacklisted using blacklistManager
+      blacklistManager.isBlacklisted(user.id, ip).then(isBlacklisted => {
+        if (isBlacklisted) {
+          logger.warn(`Blocked blacklisted user ${user.id} (${ip}) attempting to connect`);
+          ws.close(1008, 'You have been detected for using Litedonkey, You wont be able to appeal');
+          return;
         }
+
+        // Check for known bot signatures using blacklistManager
+        if (blacklistManager.isBot(req.headers, ip)) {
+          // Add user and IP to blacklist and ban them
+          blacklistManager.addToBlacklist(user.id, ip, user.name, user.iid);
+          logger.warn(`Permanently blacklisted and banned user ${user.id} (${ip}) for using LiteDonkey`);
+          
+          // Kill all connections from this IP
+          const killedConnections = this.killAllWsByUerIp(ip);
+          logger.warn(`Killed ${killedConnections} existing connections for banned bot user ${user.id} (${ip})`);
+          
+          // Close this connection
+          ws.close(1008, 'You have been detected for using Litedonkey, You wont be able to appeal');
+          return;
+        }
+
+        ws.send(dehydrateOnlineCounter(socketEvents.onlineCounter));
+
+        ws.on('error', (e) => {
+          logger.error(`WebSocket Client Error for ${ws.user.name}: ${e.message}`);
+        });
+
+        ws.on('close', () => {
+          ipCounter.delete(ip);
+          this.deleteAllChunks(ws);
+        });
+
+        ws.on('message', (data, isBinary) => {
+          ws.timeLastMsg = Date.now();
+          if (isBinary) {
+            this.onBinaryMessage(data, ws);
+          } else {
+            const message = data.toString();
+            this.onTextMessage(message, ws);
+          }
+        });
       });
     });
 
@@ -218,7 +266,6 @@ class SocketServer {
 //      ip,
 //      3000,
 //      'connection attempts',
-//     SocketServer.onRateLimitTrigger,
 //    );
 //    if (isLimited) {
 //      socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n');
@@ -256,6 +303,20 @@ class SocketServer {
       socket.destroy();
       return;
     }
+
+    // Check if user or IP is blacklisted
+    const isBlacklisted = await blacklistManager.isBlacklisted(user.id, ip);
+    if (isBlacklisted) {
+      const banHtml = blacklistManager.getBanPage();
+      socket.write('HTTP/1.1 403 Forbidden\r\n');
+      socket.write('Content-Type: text/html\r\n');
+      socket.write(`Content-Length: ${banHtml.length}\r\n`);
+      socket.write('\r\n');
+      socket.write(banHtml);
+      socket.destroy();
+      return;
+    }
+
     request.user = user;
     this.wss.handleUpgrade(request, socket, head, (ws) => {
       this.wss.emit('connection', ws, request);

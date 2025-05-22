@@ -7,9 +7,8 @@ async function idbaninfo(req, res, next) {
         if (!req.user) {
             return res.status(200).json({ message: 'You are not banned' });
         }
+        const meData = req.user;
 
-        const meData = await getMe(req.user, req.lang);
-        
         if (!meData || !meData.id) {
             return res.status(200).json({ message: 'You are not banned' });
         }

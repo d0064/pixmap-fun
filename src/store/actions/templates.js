@@ -77,3 +77,14 @@ export function setKeyBinding(key, value) {
     value,
   };
 }
+
+export const toggleTemplateMoveMode = () => ({
+  type: 's/TOGGLE_TEMPLATE_MOVE_MODE',
+});
+
+export function setCursor(cursor) {
+  return {
+    type: 'SET_CURSOR',
+    cursor,
+  };
+}

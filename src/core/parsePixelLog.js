@@ -10,46 +10,57 @@ import {
 } from '../data/sql/IPInfo';
 import { getIPv6Subnet } from '../utils/ip';
 
+// Number of days to read logs for
+const LOG_DAYS = 14;
 
-function parseFile(cb) {
-  const date = new Date();
-  const year = date.getUTCFullYear();
-  let month = date.getUTCMonth() + 1;
-  let day = date.getUTCDate();
-  if (day < 10) day = `0${day}`;
-  if (month < 10) month = `0${month}`;
-  const filename = `${PIXELLOGGER_PREFIX}${year}-${month}-${day}.log`;
-
-  return new Promise((resolve, reject) => {
-    const fileStream = fs.createReadStream(filename);
-
-    const rl = readline.createInterface({
-      input: fileStream,
-    });
-
-    rl.on('line', (line) => cb(line.split(' ')));
-
-    rl.on('error', (err) => {
-      reject(err);
-    });
-
-    rl.on('close', () => {
-      resolve();
-    });
-  });
+/**
+ * Constructs an array of log file paths for the last `days` days (including today).
+ * @param {number} days — number of days to include (defaults to LOG_DAYS).
+ * @returns {string[]} — list of filenames: `${PIXELLOGGER_PREFIX}YYYY-MM-DD.log`.
+ */
+function findLogFiles(days = LOG_DAYS) {
+  const files = [];
+  const now = new Date();
+  for (let i = 0; i < days; i++) {
+    const d = new Date(Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate() - i
+    ));
+    const yy = d.getUTCFullYear();
+    const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(d.getUTCDate()).padStart(2, '0');
+    files.push(`${PIXELLOGGER_PREFIX}${yy}-${mm}-${dd}.log`);
+  }
+  return files;
 }
 
-/*
- * Get summary of pixels per canvas placed by iid
- * @param iid Limit on one user (optional)
- * @param time timestamp of when to start
- * @return array of parsed pixel log lines
- *         string if error
+/**
+ * Reads each file in `files` line by line and invokes `cb(parts)` for each line.
+ * @param {string[]} files — array of log file paths.
+ * @param {(parts: string[]) => void} cb — callback receiving split line parts.
  */
-export async function getIIDSummary(
-  iid,
-  time,
-) {
+async function parseFiles(files, cb) {
+  for (const filename of files) {
+    if (!fs.existsSync(filename)) continue;
+    await new Promise((resolve, reject) => {
+      const rl = readline.createInterface({
+        input: fs.createReadStream(filename),
+      });
+      rl.on('line', line => cb(line.split(' ')));
+      rl.on('error', err => reject(err));
+      rl.on('close', () => resolve());
+    });
+  }
+}
+
+/**
+ * Summarizes pixel placements per canvas for a given IID.
+ * @param {string} iid — the user identifier to filter by.
+ * @param {number} time — UNIX timestamp to start from.
+ * @returns {object|string} — table object or error message.
+ */
+export async function getIIDSummary(iid, time) {
   const filterIP = await getIPofIID(iid);
   if (!filterIP) {
     return 'Could not resolve IID to IP';
@@ -57,66 +68,48 @@ export async function getIIDSummary(
   const cids = {};
 
   try {
-    await parseFile((parts) => {
+    const files = findLogFiles(); // uses LOG_DAYS
+    await parseFiles(files, parts => {
       const [tsStr, ipFull,, cid, x, y,, clrStr] = parts;
       const ts = parseInt(tsStr, 10);
-      if (ts >= time) {
-        const ip = getIPv6Subnet(ipFull);
-        if (ip === filterIP) {
-          const clr = parseInt(clrStr, 10);
-          let curVals = cids[cid];
-          if (!curVals) {
-            curVals = [0, 0, 0, 0, 0];
-            cids[cid] = curVals;
-          }
-          curVals[0] += 1;
-          curVals[1] = x;
-          curVals[2] = y;
-          curVals[3] = clr;
-          curVals[4] = ts;
+      if (ts >= time && getIPv6Subnet(ipFull) === filterIP) {
+        const clr = parseInt(clrStr, 10);
+        let record = cids[cid];
+        if (!record) {
+          record = [0, 0, 0, 0, 0];
+          cids[cid] = record;
         }
+        record[0] += 1;    // increment pixel count
+        record[1] = x;      // last x coordinate
+        record[2] = y;      // last y coordinate
+        record[3] = clr;    // last color
+        record[4] = ts;     // last timestamp
       }
     });
   } catch (err) {
-    return `Could not parse logfile: ${err.message}`;
+    return `Could not parse log files: ${err.message}`;
   }
 
+  // Construct table output
   const columns = ['rid', '#', 'canvas', 'last', 'clr', 'time'];
-  const types = ['number', 'number', 'cid', 'coord', 'clr', 'ts'];
-  const rows = [];
-  const cidKeys = Object.keys(cids);
-  for (let i = 0; i < cidKeys.length; i += 1) {
-    const cid = cidKeys[i];
-    const [pxls, x, y, clr, ts] = cids[cid];
-    rows.push([
-      i,
-      pxls,
-      cid,
-      `${x},${y}`,
-      clr,
-      ts,
-    ]);
-  }
+  const types   = ['number', 'number', 'cid', 'coord', 'clr', 'ts'];
+  const rows    = [];
+  Object.keys(cids).forEach((cid, i) => {
+    const [count, x, y, clr, ts] = cids[cid];
+    rows.push([i, count, cid, `${x},${y}`, clr, ts]);
+  });
 
-  return {
-    columns,
-    types,
-    rows,
-  };
+  return { columns, types, rows };
 }
 
-/*
- * Get pixels by iid
- * @param iid Limit on one user (optional)
- * @param time timestamp of when to start
- * @return array of parsed pixel log lines
- *         string if error
+/**
+ * Retrieves detailed pixel entries for a given IID.
+ * @param {string} iid — the user identifier to filter by.
+ * @param {number} time — UNIX timestamp to start from.
+ * @param {number} maxRows — maximum number of rows to return.
+ * @returns {object|string} — table object or error message.
  */
-export async function getIIDPixels(
-  iid,
-  time,
-  maxRows = 300,
-) {
+export async function getIIDPixels(iid, time, maxRows = 300) {
   const filterIP = await getIPofIID(iid);
   if (!filterIP) {
     return 'Could not resolve IID to IP';
@@ -124,215 +117,174 @@ export async function getIIDPixels(
   const pixels = [];
 
   try {
-    await parseFile((parts) => {
+    const files = findLogFiles();
+    await parseFiles(files, parts => {
       const [tsStr, ipFull,, cid, x, y,, clrStr] = parts;
       const ts = parseInt(tsStr, 10);
-      if (ts >= time) {
-        const ip = getIPv6Subnet(ipFull);
-        if (ip === filterIP) {
-          const clr = parseInt(clrStr, 10);
-          pixels.push([
-            cid,
-            x,
-            y,
-            clr,
-            ts,
-          ]);
-        }
+      if (ts >= time && getIPv6Subnet(ipFull) === filterIP) {
+        pixels.push([cid, x, y, parseInt(clrStr, 10), ts]);
       }
     });
   } catch (err) {
-    return `Could not parse logfile: ${err.message}`;
+    return `Could not parse log files: ${err.message}`;
   }
 
-  const pixelF = (pixels.length > maxRows)
-    ? pixels.slice(maxRows * -1)
-    : pixels;
+  // Select the last maxRows entries
+  const start = pixels.length > maxRows ? pixels.length - maxRows : 0;
+  const selected = pixels.slice(start);
 
   const columns = ['rid', 'canvas', 'coord', 'clr', 'time'];
-  const types = ['number', 'cid', 'coord', 'clr', 'ts'];
-  const rows = [];
-  for (let i = 0; i < pixelF.length; i += 1) {
-    const [cid, x, y, clr, ts] = pixelF[i];
-    rows.push([
-      i,
-      cid,
-      `${x},${y}`,
-      clr,
-      ts,
-    ]);
-  }
+  const types   = ['number', 'cid', 'coord', 'clr', 'ts'];
+  const rows    = selected.map(([cid, x, y, clr, ts], i) => [
+    i, cid, `${x},${y}`, clr, ts
+  ]);
 
-  return {
-    columns,
-    types,
-    rows,
-  };
+  return { columns, types, rows };
 }
 
-/*
- * Get summary of users placing in area of current day
- * @param canvasId id of canvas
- * @param xUL, yUL, xBR, yBR area of canvas
- * @param time timestamp of when to start
- * @param iid Limit on one user (optional)
- * @return array of parsed pixel log lines
- *         string if error
+/**
+ * Summarizes users placing pixels in a specified area over the last LOG_DAYS days.
+ * @param {string|number} canvasId — canvas identifier.
+ * @param {number} xUL — upper-left X coordinate.
+ * @param {number} yUL — upper-left Y coordinate.
+ * @param {number} xBR — bottom-right X coordinate.
+ * @param {number} yBR — bottom-right Y coordinate.
+ * @param {number} time — UNIX timestamp to start from.
+ * @param {string} iid — optional IID filter.
+ * @returns {object|string} — table object or error message.
  */
 export async function getSummaryFromArea(
-  canvasId,
-  xUL,
-  yUL,
-  xBR,
-  yBR,
-  time,
-  iid,
+  canvasId, xUL, yUL, xBR, yBR, time, iid
 ) {
   const ips = {};
   const uids = [];
   let filterIP = null;
+
   if (iid) {
     filterIP = await getIPofIID(iid);
     if (!filterIP) {
       return 'Could not resolve IID to IP';
     }
   }
+
   try {
-    await parseFile((parts) => {
+    const files = findLogFiles();
+    await parseFiles(files, parts => {
       const [tsStr, ipFull, uidStr, cid, x, y,, clrStr] = parts;
       const ts = parseInt(tsStr, 10);
-      if (ts >= time
-        // eslint-disable-next-line eqeqeq
-        && canvasId == cid
-        && x >= xUL
-        && x <= xBR
-        && y >= yUL
-        && y <= yBR
+      if (
+        ts >= time &&
+        String(cid) === String(canvasId) &&
+        x >= xUL && x <= xBR &&
+        y >= yUL && y <= yBR
       ) {
         const ip = getIPv6Subnet(ipFull);
-        if (filterIP && ip !== filterIP) {
-          return;
-        }
+        if (filterIP && ip !== filterIP) return;
         const clr = parseInt(clrStr, 10);
         const uid = parseInt(uidStr, 10);
-        let curVals = ips[ip];
-        if (!curVals) {
-          curVals = [0, uid, 0, 0, 0, 0];
-          ips[ip] = curVals;
+
+        let record = ips[ip];
+        if (!record) {
+          record = [0, uid, 0, 0, 0, 0];
+          ips[ip] = record;
           uids.push(uid);
         }
-        curVals[0] += 1;
-        curVals[2] = x;
-        curVals[3] = y;
-        curVals[4] = clr;
-        curVals[5] = ts;
+        record[0] += 1;    // increment pixel count
+        record[2] = x;      // last x coordinate
+        record[3] = y;      // last y coordinate
+        record[4] = clr;    // last color
+        record[5] = ts;     // last timestamp
       }
     });
   } catch (err) {
-    return `Could not parse logfile: ${err.message}`;
+    return `Could not parse log files: ${err.message}`;
   }
 
   const uid2Name = await getNamesToIds(uids);
+  const ipKeys   = Object.keys(ips);
+  const ip2Info  = await getInfoToIps(ipKeys);
 
-  const ipKeys = Object.keys(ips);
-  const ip2Info = await getInfoToIps(ipKeys);
-
-  let printIIDs = false;
-  let printUsers = false;
   const columns = ['rid', '#'];
-  const types = ['number', 'number'];
-  if (ip2Info.size > 0) {
-    printIIDs = true;
+  const types   = ['number', 'number'];
+  const printIIDs = ip2Info.size > 0;
+  const printUsers = uid2Name.size > 0;
+
+  if (printIIDs) {
     columns.push('IID', 'ct', 'cidr', 'org', 'pc');
     types.push('uuid', 'flag', 'cidr', 'string', 'string');
   }
-  if (uid2Name.size > 0) {
-    printUsers = true;
+  if (printUsers) {
     columns.push('User');
     types.push('user');
   }
   columns.push('last', 'clr', 'time');
   types.push('coord', 'clr', 'ts');
 
-  const rows = [];
-  for (let i = 0; i < ipKeys.length; i += 1) {
-    const ip = ipKeys[i];
-    const [pxls, uid, x, y, clr, ts] = ips[ip];
-    const row = [i, pxls];
-    if (printIIDs) {
-      const ipInfo = ip2Info.get(ip);
-      if (!ipInfo) {
-        row.push('N/A', 'xx', 'N/A', 'N/A', 'N/A');
-      } else {
-        let { pcheck } = ipInfo;
-        if (pcheck) {
-          const separator = pcheck.indexOf(',');
-          if (separator !== -1) {
-            pcheck = pcheck.slice(0, separator);
-          }
-        }
-        row.push(
-          ipInfo.uuid,
-          ipInfo.country,
-          ipInfo.cidr,
-          ipInfo.org || 'N/A',
-          pcheck || 'N/A',
-        );
-      }
-    }
-    if (printUsers) {
-      const userMd = (uid && uid2Name.has(uid))
-        ? `${uid2Name.get(uid)},${uid}` : 'N/A';
-      row.push(userMd);
-    }
-    row.push(`${x},${y}`, clr, ts);
-    rows.push(row);
-  }
+  const rows = ipKeys.map((ip, i) => {
+    const [count, uid, x, y, clr, ts] = ips[ip];
+    const row = [i, count];
 
-  return {
-    columns,
-    types,
-    rows,
-  };
+    if (printIIDs) {
+      const info = ip2Info.get(ip) || {};
+      let pc = info.pcheck || 'N/A';
+      if (pc && pc.includes(',')) pc = pc.split(',')[0];
+      row.push(info.uuid || 'N/A', info.country || 'xx',
+               info.cidr || 'N/A', info.org || 'N/A', pc);
+    }
+
+    if (printUsers) {
+      const name = uid2Name.get(uid);
+      row.push(name ? `${name},${uid}` : 'N/A');
+    }
+
+    row.push(`${x},${y}`, clr, ts);
+    return row;
+  });
+
+  return { columns, types, rows };
 }
 
-
+/**
+ * Retrieves detailed pixel entries in a specified area over the last LOG_DAYS days.
+ * @param {string|number} canvasId — canvas identifier.
+ * @param {number} xUL — upper-left X coordinate.
+ * @param {number} yUL — upper-left Y coordinate.
+ * @param {number} xBR — bottom-right X coordinate.
+ * @param {number} yBR — bottom-right Y coordinate.
+ * @param {number} time — UNIX timestamp to start from.
+ * @param {string} iid — optional IID filter.
+ * @param {number} maxRows — max number of rows to return.
+ * @returns {object|string} — table object or error message.
+ */
 export async function getPixelsFromArea(
-  canvasId,
-  xUL,
-  yUL,
-  xBR,
-  yBR,
-  time,
-  iid,
-  maxRows = 300,
+  canvasId, xUL, yUL, xBR, yBR, time, iid, maxRows = 300
 ) {
   const pixels = [];
-  const uids = [];
   const ips = [];
+  const uids = [];
   let filterIP = null;
+
   if (iid) {
     filterIP = await getIPofIID(iid);
     if (!filterIP) {
       return 'Could not resolve IID to IP';
     }
   }
+
   try {
-    await parseFile((parts) => {
+    const files = findLogFiles();
+    await parseFiles(files, parts => {
       const [tsStr, ipFull, uidStr, cid, x, y,, clrStr] = parts;
       const ts = parseInt(tsStr, 10);
-      if (ts >= time
-        // eslint-disable-next-line eqeqeq
-        && canvasId == cid
-        && x >= xUL
-        && x <= xBR
-        && y >= yUL
-        && y <= yBR
+
+      if (
+        ts >= time &&
+        String(cid) === String(canvasId) &&
+        x >= xUL && x <= xBR &&
+        y >= yUL && y <= yBR
       ) {
         const ip = getIPv6Subnet(ipFull);
-        if (filterIP && ip !== filterIP) {
-          return;
-        }
+        if (filterIP && ip !== filterIP) return;
         const clr = parseInt(clrStr, 10);
         const uid = parseInt(uidStr, 10);
         pixels.push([ip, uid, x, y, clr, ts]);
@@ -343,52 +295,37 @@ export async function getPixelsFromArea(
       }
     });
   } catch (err) {
-    return `Could not parse logfile: ${err.message}`;
+    return `Could not parse log files: ${err.message}`;
   }
 
   const uid2Name = await getNamesToIds(uids);
-  const ip2Id = await getIdsToIps(ips);
+  const ip2Id    = await getIdsToIps(ips);
 
-  const pixelF = (pixels.length > maxRows)
-    ? pixels.slice(maxRows * -1)
-    : pixels;
+  // Select the last maxRows entries
+  const startIndex = pixels.length > maxRows ? pixels.length - maxRows : 0;
+  const slice      = pixels.slice(startIndex);
 
-  let printIIDs = false;
-  let printUsers = false;
   const columns = ['rid'];
-  const types = ['number'];
-  if (!filterIP && ip2Id.size > 0) {
-    printIIDs = true;
-    columns.push('IID');
-    types.push('uuid');
-  }
-  if (!filterIP && uid2Name.size > 0) {
-    printUsers = true;
-    columns.push('User');
-    types.push('user');
-  }
-  columns.push('coord', 'clr', 'time');
-  types.push('coord', 'clr', 'ts');
+  const types   = ['number'];
+  const printIIDs  = !filterIP && ip2Id.size > 0;
+  const printUsers = !filterIP && uid2Name.size > 0;
 
-  const rows = [];
-  for (let i = 0; i < pixelF.length; i += 1) {
-    const [ip, uid, x, y, clr, ts] = pixelF[i];
+  if (printIIDs) {
+    columns.push('IID'); types.push('uuid');
+  }
+  if (printUsers) {
+    columns.push('User'); types.push('user');
+  }
+  columns.push('coord', 'clr', 'time'); types.push('coord', 'clr', 'ts');
+
+  const rows = slice.map(([ip, uid, x, y, clr, ts], i) => {
     const row = [i];
-    if (printIIDs) {
-      row.push(ip2Id.get(ip) || 'N/A');
-    }
-    if (printUsers) {
-      const userMd = (uid && uid2Name.has(uid))
-        ? `${uid2Name.get(uid)},${uid}` : 'N/A';
-      row.push(userMd);
-    }
+    if (printIIDs)  row.push(ip2Id.get(ip) || 'N/A');
+    if (printUsers) row.push(uid2Name.get(uid)
+      ? `${uid2Name.get(uid)},${uid}` : 'N/A');
     row.push(`${x},${y}`, clr, ts);
-    rows.push(row);
-  }
+    return row;
+  });
 
-  return {
-    columns,
-    types,
-    rows,
-  };
+  return { columns, types, rows };
 }
