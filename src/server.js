@@ -7,7 +7,6 @@ import compression from 'compression';
 import express from 'express';
 import http from 'http';
 import path from 'path';
-import multer from 'multer';
 
 import forceGC from './core/forceGC';
 import logger from './core/logger';
@@ -31,12 +30,9 @@ import {
 import { SECOND } from './core/constants';
 
 import startAllCanvasLoops from './core/tileserver';
-import { RegUser, Faction, FactionInvite } from './data/sql';
-import { validateName } from './utils/validation';
 
 const app = express();
 app.disable('x-powered-by');
-
 
 // Call Garbage Collector every 30 seconds
 setInterval(forceGC, 10 * 60 * SECOND);
@@ -83,83 +79,6 @@ app.use(compression({
     return compression.filter(req, res);
   },
 }));
-
-const storage = multer.diskStorage({
-  destination: function(req, file, cb) {
-    cb(null, path.join(__dirname, '../public/factions'));
-  },
-  filename: function(req, file, cb) {
-    var uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, 'faction-' + uniqueSuffix + path.extname(file.originalname));
-  }
-});
-
-const upload = multer({
-  storage: storage,
-  limits: { fileSize: 1024 * 1024 }, // 1MB
-  fileFilter: function(req, file, cb) {
-    var filetypes = /jpeg|jpg|png/;
-    var extname = filetypes.test(path.extname(file.originalname).toLowerCase());
-    var mimetype = filetypes.test(file.mimetype);
-    if (extname && mimetype) {
-      return cb(null, true);
-    }
-    cb(new Error('Only .png, .jpg and .jpeg format allowed!'));
-  }
-});
-
-app.post('/api/factions', upload.single('flag'), function(req, res) {
-  try {
-    var user = req.user;
-    if (!user || !user.regUser) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-
-    RegUser.findOne({
-      where: { id: user.regUser.id },
-      attributes: ['totalPixels']
-    }).then(function(userPixels) {
-      if (userPixels.totalPixels < 200000) {
-        return res.status(403).json({ error: 'Need 200,000 pixels to create faction' });
-      }
-
-      if (!validateName(req.body.name) || req.body.name.length < 3 || req.body.name.length > 20) {
-        return res.status(400).json({ error: 'Invalid faction name' });
-      }
-
-      if (user.regUser.factionId) {
-        return res.status(400).json({ error: 'Already in a faction' });
-      }
-
-      sequelize.transaction(function(t) {
-        return Faction.create({
-          name: req.body.name,
-          description: req.body.description || null,
-          flagPath: req.file ? req.file.filename : null
-        }, { transaction: t }).then(function(newFaction) {
-          return RegUser.update({
-            factionId: newFaction.id,
-            factionRole: 'leader',
-            factionJoinedAt: new Date()
-          }, {
-            where: { id: user.regUser.id },
-            transaction: t
-          }).then(function() {
-            return newFaction;
-          });
-        });
-      }).then(function(faction) {
-        res.json(faction);
-      }).catch(function(error) {
-        console.error('Faction creation error:', error);
-        res.status(500).json({ error: 'Failed to create faction' });
-      });
-    });
-  } catch (error) {
-    console.error('Faction creation error:', error);
-    res.status(500).json({ error: 'Failed to create faction' });
-  }
-});
 
 app.use('/public/factions', express.static(path.join(__dirname, '../public/factions')));
 

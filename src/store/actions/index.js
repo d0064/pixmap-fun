@@ -506,3 +506,7 @@ export function setChatHistoryLength(length) {
     length,
   };
 }
+
+export const toggleHeatmap = () => ({
+  type: 's/TGL_HEATMAP',
+});

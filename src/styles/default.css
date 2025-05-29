@@ -1944,3 +1944,39 @@ table td span {
 .button-text {
   display: none;
 }
+
+.faction-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+  padding-top: 15px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.faction-actions .button {
+  flex: 1;
+  padding: 8px 16px;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-align: center;
+}
+
+.faction-actions .button.primary {
+  background: #4a90e2;
+  color: white;
+  border: none;
+}
+
+.faction-actions .button.danger {
+  background: #e24a4a;
+  color: white;
+  border: none;
+}
+
+.faction-actions .button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}

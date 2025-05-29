@@ -16,10 +16,9 @@ import {
   setMoveU,
   setMoveV,
   setMoveW,
+  toggleHeatmap,
 } from '../store/actions';
-import {
-  toggleOVEnabled,
-} from '../store/actions/templates';
+import { toggleOVEnabled } from '../store/actions/templates';
 import { HOLD_PAINT, PENCIL_STRATEGY } from '../core/constants';
 import { notify } from '../store/actions/thunks';
 
@@ -210,6 +209,12 @@ export function createKeyDownHandler(store) {
         return;
       case 'n':
         store.dispatch(toggleMvmCtrls());
+        return;
+      case 'b':
+        store.dispatch(toggleHeatmap());
+        store.dispatch(notify((store.getState().gui.showHeatmap)
+          ? t`Heatmap ON`
+          : t`Heatmap OFF`));
         return;
       case 'r': {
         const { hover } = store.getState().canvas;

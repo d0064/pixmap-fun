@@ -109,7 +109,7 @@ export async function getIIDSummary(iid, time) {
  * @param {number} maxRows — maximum number of rows to return.
  * @returns {object|string} — table object or error message.
  */
-export async function getIIDPixels(iid, time, maxRows = 300) {
+export async function getIIDPixels(iid, time, maxRows = 1200) {
   const filterIP = await getIPofIID(iid);
   if (!filterIP) {
     return 'Could not resolve IID to IP';
@@ -257,7 +257,7 @@ export async function getSummaryFromArea(
  * @returns {object|string} — table object or error message.
  */
 export async function getPixelsFromArea(
-  canvasId, xUL, yUL, xBR, yBR, time, iid, maxRows = 300
+  canvasId, xUL, yUL, xBR, yBR, time, iid, maxRows = 1200
 ) {
   const pixels = [];
   const ips = [];

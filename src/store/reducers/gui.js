@@ -24,6 +24,8 @@ const initialState = {
   moveU: 0,
   moveV: 0,
   moveW: 0,
+  // heatmap toggle
+  showHeatmap: false,
 };
 
 
@@ -205,6 +207,13 @@ export default function gui(
         moveV: 0,
         moveW: 0,
       };
+
+    case 's/TGL_HEATMAP': {
+      return {
+        ...state,
+        showHeatmap: !state.showHeatmap,
+      };
+    }
 
     default:
       return state;

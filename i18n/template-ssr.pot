@@ -3,68 +3,80 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Plural-Forms: nplurals=2; plural=(n!=1);\n"
 
-#: src/core/ChatProvider.js:859
+#: src/core/ChatProvider.js:977
+#, javascript-format
+msgid ""
+"You need atleast 1000 pixels to chat. Right now you have ${ pixelCount } "
+"pixels."
+msgstr ""
+
+#: src/core/ChatProvider.js:997
 #, javascript-format
 msgid "There is a cooldown on this chat channel, Please try again in ${ waitTime }s"
 msgstr ""
 
-#: src/core/ChatProvider.js:866
+#: src/core/ChatProvider.js:1009
 msgid "You are banned, You can not type"
 msgstr ""
 
-#: src/core/ChatProvider.js:894
+#: src/core/ChatProvider.js:1042
 msgid "You can not send chat messages while using a proxy"
 msgstr ""
 
-#: src/core/ChatProvider.js:896
+#: src/core/ChatProvider.js:1044
 msgid "Your country is temporary muted from this chat channel"
 msgstr ""
 
-#: src/core/ChatProvider.js:899
+#: src/core/ChatProvider.js:1047
 msgid "You are permanently muted, join our guilded to appeal the mute"
 msgstr ""
 
-#: src/core/ChatProvider.js:901
+#: src/core/ChatProvider.js:1049
 msgid "You are banned"
 msgstr ""
 
-#: src/core/ChatProvider.js:903
+#: src/core/ChatProvider.js:1051
 msgid "Your Internet Provider is banned"
 msgstr ""
 
-#: src/core/ChatProvider.js:908
+#: src/core/ChatProvider.js:1056
 #, javascript-format
 msgid "You are muted for another ${ timeMin } minutes"
 msgstr ""
 
-#: src/core/ChatProvider.js:910
+#: src/core/ChatProvider.js:1058
 #, javascript-format
 msgid "You are muted for another ${ ttl } seconds"
 msgstr ""
 
-#: src/core/ChatProvider.js:927
+#: src/core/ChatProvider.js:1076
 #, javascript-format
 msgid "You are sending messages too fast, you have to wait ${ waitTime }s :("
 msgstr ""
 
-#: src/core/ChatProvider.js:931
+#: src/core/ChatProvider.js:1081
 msgid "You don't have access to this channel"
 msgstr ""
 
-#: src/core/ChatProvider.js:950
+#: src/core/ChatProvider.js:1102
 msgid "Your mail has to be verified in order to chat"
 msgstr ""
 
-#: src/core/ChatProvider.js:960
+#: src/core/ChatProvider.js:1108
 msgid "You can't send a message this long :("
 msgstr ""
 
-#: src/core/ChatProvider.js:964
-msgid "Please use int channel"
+#: src/core/ChatProvider.js:1117
+msgid "Stop flooding."
 msgstr ""
 
-#: src/core/ChatProvider.js:972
-msgid "Stop flooding."
+#: src/core/ChatProvider.js:1186
+#, javascript-format
+msgid ""
+"This channel is for English messages only. Please use the \"int\" channel "
+"for international languages. Do you think your message was blocked by "
+"mistake? Ask the Pixmap staff on our Discord server to unblock these "
+"characters: ${ matchedInternational }"
 msgstr ""
 
 #: src/utils/validation.js:17
@@ -143,6 +155,14 @@ msgstr ""
 msgid "Invalid url :( Please check your mail again."
 msgstr ""
 
+#: src/ssr/PopUp.jsx:47
+msgid "pm"
+msgstr ""
+
+#: src/ssr/PopUp.jsx:48
+msgid "PixelPlanet.Fun PopUp"
+msgstr ""
+
 #: src/ssr/Globe.jsx:37
 msgid "PixMap.Fun 3DGlobe"
 msgstr ""
@@ -165,169 +185,6 @@ msgstr ""
 
 #: src/ssr/Main.jsx:59
 msgid "Place color pixels on an map styled canvas with other players online"
-msgstr ""
-
-#: src/ssr/PopUp.jsx:47
-msgid "pm"
-msgstr ""
-
-#: src/ssr/PopUp.jsx:48
-msgid "PixelPlanet.Fun PopUp"
-msgstr ""
-
-#: src/ssr/PasswordReset.jsx:20
-msgid "PixMap.fun Password Reset"
-msgstr ""
-
-#: src/ssr/PasswordReset.jsx:21
-#: src/ssr/PasswordReset.jsx:41
-msgid "Reset your password here"
-msgstr ""
-
-#: src/core/MailProvider.js:105
-#: src/ssr/PasswordReset.jsx:28
-#: src/ssr/PasswordReset.jsx:49
-msgid "Reset Password"
-msgstr ""
-
-#: src/ssr/PasswordReset.jsx:30
-#: src/ssr/RedirectionPage.jsx:12
-msgid "Click here"
-msgstr ""
-
-#: src/ssr/PasswordReset.jsx:30
-msgid "to go back to pixmap"
-msgstr ""
-
-#: src/ssr/PasswordReset.jsx:40
-msgid "PixMap.Fun Password Reset"
-msgstr ""
-
-#: src/ssr/PasswordReset.jsx:50
-#, javascript-format
-msgid "Hello ${ name }, you can set your new password here:"
-msgstr ""
-
-#: src/ssr/PasswordReset.jsx:54
-msgid "New Password"
-msgstr ""
-
-#: src/ssr/PasswordReset.jsx:60
-msgid "Confirm New Password"
-msgstr ""
-
-#: src/ssr/PasswordReset.jsx:65
-msgid "Submit"
-msgstr ""
-
-#: src/routes/api/baninfo.js:32
-msgid "You are not banned"
-msgstr ""
-
-#: src/routes/api/modtools.js:53
-msgid "You are not logged in"
-msgstr ""
-
-#: src/routes/api/modtools.js:65
-msgid "You are not allowed to access this page"
-msgstr ""
-
-#: src/routes/api/modtools.js:215
-msgid "Just admins can do that"
-msgstr ""
-
-#: src/routes/api/auth/verify.js:26
-#: src/routes/api/auth/verify.js:35
-msgid "Mail verification"
-msgstr ""
-
-#: src/routes/api/auth/verify.js:27
-msgid "You are now verified :)"
-msgstr ""
-
-#: src/routes/api/auth/verify.js:35
-msgid ""
-"Your mail verification code is invalid or already expired :(, please "
-"request a new one."
-msgstr ""
-
-#: src/routes/api/auth/change_mail.js:44
-#: src/routes/api/auth/change_passwd.js:34
-#: src/routes/api/auth/delete_account.js:36
-msgid "You are not authenticated."
-msgstr ""
-
-#: src/routes/api/auth/change_mail.js:53
-#: src/routes/api/auth/change_passwd.js:43
-#: src/routes/api/auth/delete_account.js:55
-msgid "Incorrect password!"
-msgstr ""
-
-#: src/routes/api/auth/logout.js:11
-msgid "You are not even logged in."
-msgstr ""
-
-#: src/routes/api/auth/delete_account.js:65
-#: src/routes/api/auth/logout.js:20
-msgid "Server error when logging out."
-msgstr ""
-
-#: src/routes/api/auth/delete_account.js:46
-msgid "Muted Users can not delete their account."
-msgstr ""
-
-#: src/routes/api/auth/change_mail.js:22
-#: src/routes/api/auth/register.js:24
-msgid "This email provider is not allowed"
-msgstr ""
-
-#: src/routes/api/auth/register.js:31
-msgid "No Captcha given"
-msgstr ""
-
-#: src/routes/api/auth/register.js:34
-msgid "E-Mail already in use."
-msgstr ""
-
-#: src/routes/api/auth/register.js:36
-msgid "Username already in use."
-msgstr ""
-
-#: src/routes/api/auth/register.js:59
-msgid "You took too long, try again."
-msgstr ""
-
-#: src/routes/api/auth/register.js:62
-msgid "You failed your captcha"
-msgstr ""
-
-#: src/routes/api/auth/register.js:65
-msgid "Unknown Captcha Error"
-msgstr ""
-
-#: src/routes/api/auth/register.js:89
-msgid "Failed to create new user :("
-msgstr ""
-
-#: src/routes/api/auth/register.js:105
-msgid "Failed to establish session after register :("
-msgstr ""
-
-#: src/routes/api/auth/change_mail.js:62
-msgid "Muted Users can not do this."
-msgstr ""
-
-#: src/ssr/RedirectionPage.jsx:19
-msgid "PixMap.Fun Accounts"
-msgstr ""
-
-#: src/ssr/RedirectionPage.jsx:29
-msgid "You will be automatically redirected after 15s"
-msgstr ""
-
-#: src/ssr/RedirectionPage.jsx:30
-#, javascript-format
-msgid "Or ${ clickHere } to go back to pixmap"
 msgstr ""
 
 #: src/canvasesDesc.js:21
@@ -439,6 +296,165 @@ msgstr ""
 
 #: src/canvasesDesc.js:48
 msgid "Real Earth Canvas"
+msgstr ""
+
+#: src/ssr/PasswordReset.jsx:20
+msgid "PixMap.fun Password Reset"
+msgstr ""
+
+#: src/ssr/PasswordReset.jsx:21
+#: src/ssr/PasswordReset.jsx:41
+msgid "Reset your password here"
+msgstr ""
+
+#: src/core/MailProvider.js:105
+#: src/ssr/PasswordReset.jsx:28
+#: src/ssr/PasswordReset.jsx:49
+msgid "Reset Password"
+msgstr ""
+
+#: src/ssr/PasswordReset.jsx:30
+#: src/ssr/RedirectionPage.jsx:12
+msgid "Click here"
+msgstr ""
+
+#: src/ssr/PasswordReset.jsx:30
+msgid "to go back to pixmap"
+msgstr ""
+
+#: src/ssr/PasswordReset.jsx:40
+msgid "PixMap.Fun Password Reset"
+msgstr ""
+
+#: src/ssr/PasswordReset.jsx:50
+#, javascript-format
+msgid "Hello ${ name }, you can set your new password here:"
+msgstr ""
+
+#: src/ssr/PasswordReset.jsx:54
+msgid "New Password"
+msgstr ""
+
+#: src/ssr/PasswordReset.jsx:60
+msgid "Confirm New Password"
+msgstr ""
+
+#: src/ssr/PasswordReset.jsx:65
+msgid "Submit"
+msgstr ""
+
+#: src/routes/api/modtools.js:55
+msgid "You are not logged in"
+msgstr ""
+
+#: src/routes/api/modtools.js:67
+msgid "You are not allowed to access this page"
+msgstr ""
+
+#: src/routes/api/modtools.js:611
+msgid "Just admins can do that"
+msgstr ""
+
+#: src/routes/api/baninfo.js:32
+msgid "You are not banned"
+msgstr ""
+
+#: src/routes/api/auth/verify.js:26
+#: src/routes/api/auth/verify.js:35
+msgid "Mail verification"
+msgstr ""
+
+#: src/routes/api/auth/verify.js:27
+msgid "You are now verified :)"
+msgstr ""
+
+#: src/routes/api/auth/verify.js:35
+msgid ""
+"Your mail verification code is invalid or already expired :(, please "
+"request a new one."
+msgstr ""
+
+#: src/routes/api/auth/change_mail.js:44
+#: src/routes/api/auth/change_passwd.js:34
+#: src/routes/api/auth/delete_account.js:36
+msgid "You are not authenticated."
+msgstr ""
+
+#: src/routes/api/auth/delete_account.js:46
+msgid "Muted Users can not delete their account."
+msgstr ""
+
+#: src/routes/api/auth/change_mail.js:53
+#: src/routes/api/auth/change_passwd.js:43
+#: src/routes/api/auth/delete_account.js:55
+msgid "Incorrect password!"
+msgstr ""
+
+#: src/routes/api/auth/delete_account.js:65
+#: src/routes/api/auth/logout.js:20
+msgid "Server error when logging out."
+msgstr ""
+
+#: src/routes/api/auth/logout.js:11
+msgid "You are not even logged in."
+msgstr ""
+
+#: src/routes/api/auth/change_mail.js:22
+#: src/routes/api/auth/register.js:24
+msgid "This email provider is not allowed"
+msgstr ""
+
+#: src/routes/api/auth/change_mail.js:62
+msgid "Muted Users can not do this."
+msgstr ""
+
+#: src/routes/api/auth/register.js:31
+msgid "No Captcha given"
+msgstr ""
+
+#: src/routes/api/auth/register.js:34
+msgid "E-Mail already in use."
+msgstr ""
+
+#: src/routes/api/auth/register.js:36
+msgid "Username already in use."
+msgstr ""
+
+#: src/routes/api/auth/register.js:59
+msgid "You took too long, try again."
+msgstr ""
+
+#: src/routes/api/auth/register.js:62
+msgid "You failed your captcha"
+msgstr ""
+
+#: src/routes/api/auth/register.js:65
+msgid "You have been temporarily banned from solving captchas"
+msgstr ""
+
+#: src/routes/api/auth/register.js:68
+msgid "Unknown Captcha Error"
+msgstr ""
+
+#: src/routes/api/auth/register.js:92
+msgid "Failed to create new user :("
+msgstr ""
+
+#: src/routes/api/auth/register.js:108
+msgid "Failed to establish session after register :("
+msgstr ""
+
+#: src/ssr/RedirectionPage.jsx:19
+msgid "PixMap.Fun Accounts"
+msgstr ""
+
+#: src/ssr/RedirectionPage.jsx:29
+msgid "You will be automatically redirected after 15s"
+msgstr ""
+
+#: src/ssr/RedirectionPage.jsx:30
+#, javascript-format
+msgid "Or ${ clickHere } to go back to pixmap"
 msgstr ""
 
 #: src/core/MailProvider.js:66

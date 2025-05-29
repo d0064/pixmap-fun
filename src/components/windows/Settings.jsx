@@ -22,6 +22,7 @@ import {
   toggleHistoricalView,
   selectStyle,
   setChatHistoryLength,
+  toggleHeatmap,
 } from '../../store/actions';
 
 const SettingsItemSelect = ({
@@ -70,6 +71,7 @@ const Settings = () => {
     isHistoricalView,
     templatesAvailable,
     chatHistoryLength,
+    showHeatmap,
   ] = useSelector((state) => [
     state.gui.showGrid,
     state.gui.showPixelNotify,
@@ -84,6 +86,7 @@ const Settings = () => {
     state.canvas.isHistoricalView,
     state.templates.available,
     state.gui.chatHistoryLength,
+    state.gui.showHeatmap,
   ], shallowEqual);
 
   const { windows, args } = useSelector((state) => ({
@@ -180,6 +183,13 @@ const Settings = () => {
         onToggle={() => dispatch(toggleLightGrid())}
       >
         {t`Show Grid in white instead of black.`}
+      </SettingsItem>
+      <SettingsItem
+        title={t`Heatmap`}
+        value={showHeatmap}
+        onToggle={() => dispatch(toggleHeatmap())}
+      >
+        {t`Show heatmap of pixel changes (resets daily at 00:00 UTC).`}
       </SettingsItem>
       <SettingsItemSelect
         title={t`Chat History Length`}

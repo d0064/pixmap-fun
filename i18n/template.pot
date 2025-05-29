@@ -3,192 +3,207 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Plural-Forms: nplurals=2; plural=(n!=1);\n"
 
-#: src/controls/keypress.js:99
+#: src/controls/keypress.js:101
 #, javascript-format
 msgid "Switched to ${ canvasName }"
 msgstr ""
 
-#: src/controls/keypress.js:184
+#: src/controls/keypress.js:190
 msgid "Grid ON"
 msgstr ""
 
-#: src/controls/keypress.js:185
+#: src/controls/keypress.js:191
 msgid "Grid OFF"
 msgstr ""
 
-#: src/controls/keypress.js:195
+#: src/controls/keypress.js:201
 msgid "Pixel Notify ON"
 msgstr ""
 
-#: src/controls/keypress.js:196
+#: src/controls/keypress.js:202
 msgid "Pixel Notify OFF"
 msgstr ""
 
-#: src/controls/keypress.js:201
+#: src/controls/keypress.js:207
 msgid "Muted Sound"
 msgstr ""
 
-#: src/controls/keypress.js:202
+#: src/controls/keypress.js:208
 msgid "Unmuted Sound"
 msgstr ""
 
-#: src/components/CoordinatesBox.jsx:39
-#: src/components/GetIID.jsx:51
-#: src/controls/keypress.js:211
-msgid "Copied"
+#: src/controls/keypress.js:216
+msgid "Heatmap ON"
 msgstr ""
 
 #: src/controls/keypress.js:217
+msgid "Heatmap OFF"
+msgstr ""
+
+#: src/controls/keypress.js:223
+msgid "Copied"
+msgstr ""
+
+#: src/controls/keypress.js:229
 msgid "Overlay ON"
 msgstr ""
 
-#: src/controls/keypress.js:218
+#: src/controls/keypress.js:230
 msgid "Overlay OFF"
 msgstr ""
 
-#: src/controls/keypress.js:224
+#: src/controls/keypress.js:236
 msgid "Easter Egg ON"
 msgstr ""
 
-#: src/controls/keypress.js:225
+#: src/controls/keypress.js:237
 msgid "Easter Egg OFF"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:70
-#: src/ui/PixelTransferController.js:165
+#: src/ui/PixelTransferController.js:73
+#: src/ui/PixelTransferController.js:168
 msgid "Timeout"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:72
+#: src/ui/PixelTransferController.js:75
 msgid ""
 "Didn't get an answer from pixelplanet. Try to refresh if this problem "
 "persists."
 msgstr ""
 
-#: src/ui/PixelTransferController.js:104
+#: src/ui/PixelTransferController.js:107
 msgid "Invalid Canvas"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:105
+#: src/ui/PixelTransferController.js:108
 msgid "This canvas doesn't exist"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:108
-#: src/ui/PixelTransferController.js:112
-#: src/ui/PixelTransferController.js:116
+#: src/ui/PixelTransferController.js:111
+#: src/ui/PixelTransferController.js:115
+#: src/ui/PixelTransferController.js:119
 msgid "Invalid Coordinates"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:109
+#: src/ui/PixelTransferController.js:112
 msgid "x out of bounds"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:113
+#: src/ui/PixelTransferController.js:116
 msgid "y out of bounds"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:117
+#: src/ui/PixelTransferController.js:120
 msgid "z out of bounds"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:120
+#: src/ui/PixelTransferController.js:123
 msgid "Wrong Color"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:121
+#: src/ui/PixelTransferController.js:124
 msgid "Invalid color selected"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:124
+#: src/ui/PixelTransferController.js:127
 msgid "Just for registered Users"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:125
+#: src/ui/PixelTransferController.js:128
 msgid "You have to be logged in to place on this canvas"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:128
-#: src/ui/PixelTransferController.js:144
-#: src/ui/PixelTransferController.js:148
+#: src/ui/PixelTransferController.js:131
+#: src/ui/PixelTransferController.js:147
+#: src/ui/PixelTransferController.js:151
 msgid "Not allowed"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:130
+#: src/ui/PixelTransferController.js:133
 msgid "You can not access this canvas yet, because your pixel score is too low"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:133
+#: src/ui/PixelTransferController.js:136
 msgid "Pixel protected"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:140
+#: src/ui/PixelTransferController.js:143
 msgid "Please prove that you are human"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:145
+#: src/ui/PixelTransferController.js:148
 msgid "You are using a Proxy."
 msgstr ""
 
-#: src/ui/PixelTransferController.js:149
+#: src/ui/PixelTransferController.js:152
 msgid "Just the Top10 of yesterday can place here"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:152
+#: src/ui/PixelTransferController.js:155
 msgid "You are weird"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:154
+#: src/ui/PixelTransferController.js:157
 msgid "Server got confused by your pixels. Are you playing on multiple devices?"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:157
-#: src/ui/PixelTransferController.js:174
+#: src/ui/PixelTransferController.js:160
+#: src/ui/PixelTransferController.js:177
 msgid "Banned"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:161
+#: src/ui/PixelTransferController.js:164
 msgid "Range Banned"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:162
+#: src/ui/PixelTransferController.js:165
 msgid "Your Internet Provider is banned from this game"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:167
+#: src/ui/PixelTransferController.js:170
 msgid "Didn't get an answer from pixmap. Try to refresh if this problem persists."
 msgstr ""
 
-#: src/ui/PixelTransferController.js:170
+#: src/ui/PixelTransferController.js:173
 msgid "Email Not Verified"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:171
+#: src/ui/PixelTransferController.js:174
 msgid "You need to verify your email address to place pixels"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:175
+#: src/ui/PixelTransferController.js:185
+#, javascript-format
+msgid ""
+"You are banned from placing pixels. Reason: ${ data.reason }. Duration: ${ "
+"formattedDuration }. Moderator: ${ data.moderator }"
+msgstr ""
+
+#: src/ui/PixelTransferController.js:187
+#: src/ui/PixelTransferController.js:190
+#: src/ui/PixelTransferController.js:194
 msgid ""
 "You are banned from placing pixels. Please contact an admin for more "
 "information."
 msgstr ""
 
-#: src/ui/PixelTransferController.js:178
+#: src/ui/PixelTransferController.js:198
 msgid "Dotting isn't Allowed"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:179
+#: src/ui/PixelTransferController.js:199
 msgid "Dotting is bannable now, Please don't dot or you might be banned."
 msgstr ""
 
-#: src/ui/PixelTransferController.js:182
+#: src/ui/PixelTransferController.js:202
 msgid "Weird"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:183
+#: src/ui/PixelTransferController.js:203
 msgid "Couldn't set Pixel"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:188
+#: src/ui/PixelTransferController.js:208
 #, javascript-format
 msgid "Error ${ retCode }"
 msgstr ""
@@ -201,1873 +216,50 @@ msgstr ""
 msgid "Can't render 3D canvas, do you have WebGL2 disabled?"
 msgstr ""
 
-#: src/ui/templateLoader.js:230
-#: src/ui/templateLoader.js:256
+#: src/ui/templateLoader.js:240
+#: src/ui/templateLoader.js:266
 msgid "Error :("
 msgstr ""
 
-#: src/ui/templateLoader.js:231
+#: src/ui/templateLoader.js:241
 msgid "Can not export more than 20 or no template!"
 msgstr ""
 
-#: src/ui/templateLoader.js:257
+#: src/ui/templateLoader.js:267
 msgid "Can not import more than 20 or no template!"
 msgstr ""
 
-#: src/components/BanInfo.jsx:136
 #: src/store/actions/index.js:7
 msgid "OK"
 msgstr ""
 
-#: src/store/actions/fetch.js:55
+#: src/store/actions/fetch.js:56
 msgid "You made too many requests"
 msgstr ""
 
-#: src/store/actions/fetch.js:59
+#: src/store/actions/fetch.js:60
 #, javascript-format
 msgid "try again after ${ ti }min"
 msgstr ""
 
-#: src/store/actions/fetch.js:70
+#: src/store/actions/fetch.js:71
 #, javascript-format
 msgid "Connection error ${ code } :("
 msgstr ""
 
-#: src/store/actions/fetch.js:105
-#: src/store/actions/fetch.js:131
+#: src/store/actions/fetch.js:106
+#: src/store/actions/fetch.js:132
 msgid "Could not connect to server, please try again later :("
 msgstr ""
 
-#: src/store/actions/fetch.js:153
-#: src/store/actions/fetch.js:172
-#: src/store/actions/fetch.js:191
-#: src/store/actions/fetch.js:210
-#: src/store/actions/fetch.js:229
+#: src/store/actions/fetch.js:154
+#: src/store/actions/fetch.js:173
+#: src/store/actions/fetch.js:192
+#: src/store/actions/fetch.js:213
+#: src/store/actions/fetch.js:232
 msgid "Unknown Error"
 msgstr ""
 
-#: src/store/actions/fetch.js:239
+#: src/store/actions/fetch.js:242
 msgid "Server answered with gibberish :("
-msgstr ""
-
-#: src/store/middleware/notifications.js:33
-msgid "Your next pixels are ready"
-msgstr ""
-
-#: src/store/middleware/notifications.js:37
-msgid "You can now place more on pixmap.fun :)"
-msgstr ""
-
-#: src/store/middleware/notifications.js:54
-msgid "mentioned you"
-msgstr ""
-
-#: src/store/middleware/notifications.js:58
-msgid "You have new messages in chat"
-msgstr ""
-
-#: src/components/Converter.jsx:566
-#: src/components/CoordinatesBox.jsx:42
-#: src/components/ModWatchtools.jsx:390
-#: src/components/ModWatchtools.jsx:408
-msgid "Copy to Clipboard"
-msgstr ""
-
-#: src/components/OnlineBox.jsx:35
-msgid "Online Users on Canvas"
-msgstr ""
-
-#: src/components/OnlineBox.jsx:42
-msgid "Total Online Users"
-msgstr ""
-
-#: src/components/OnlineBox.jsx:50
-msgid "Pixels placed"
-msgstr ""
-
-#: src/components/AnnouncementModal.jsx:26
-msgid "Official Announcement"
-msgstr ""
-
-#: src/components/buttons/CanvasSwitchButton.jsx:20
-#: src/components/windows/index.js:20
-msgid "Canvas Selection"
-msgstr ""
-
-#: src/components/buttons/ChatButton.jsx:88
-msgid "Close Chat"
-msgstr ""
-
-#: src/components/buttons/ChatButton.jsx:88
-msgid "Open Chat"
-msgstr ""
-
-#: src/components/buttons/ExpandMenuButton.jsx:22
-msgid "Close Menu"
-msgstr ""
-
-#: src/components/buttons/ExpandMenuButton.jsx:22
-msgid "Open Menu"
-msgstr ""
-
-#: src/components/Admintools.jsx:107
-#: src/components/Factions.jsx:320
-#: src/components/ModCanvastools.jsx:244
-#: src/components/ModWatchtools.jsx:120
-#: src/components/Window.jsx:157
-#: src/components/Window.jsx:260
-#: src/components/contextmenus/ChannelContextMenu.jsx:59
-msgid "Close"
-msgstr ""
-
-#: src/components/Window.jsx:173
-msgid "PopUp"
-msgstr ""
-
-#: src/components/Window.jsx:184
-msgid "Restore"
-msgstr ""
-
-#: src/components/Window.jsx:221
-msgid "Clone"
-msgstr ""
-
-#: src/components/Window.jsx:229
-msgid "Move"
-msgstr ""
-
-#: src/components/Window.jsx:252
-msgid "Maximize"
-msgstr ""
-
-#: src/components/Window.jsx:268
-msgid "Resize"
-msgstr ""
-
-#: src/components/HistorySelect.jsx:146
-msgid "Loading"
-msgstr ""
-
-#: src/components/HistorySelect.jsx:147
-#: src/components/ModCanvastools.jsx:480
-msgid "Select Date above"
-msgstr ""
-
-#: src/components/BanInfo.jsx:75
-#: src/components/buttons/HelpButton.jsx:20
-#: src/components/windows/index.js:14
-msgid "Help"
-msgstr ""
-
-#: src/components/buttons/SettingsButton.jsx:21
-#: src/components/windows/index.js:15
-msgid "Settings"
-msgstr ""
-
-#: src/components/buttons/GlobeButton.jsx:34
-msgid "Globe View"
-msgstr ""
-
-#: src/components/buttons/LogInButton.jsx:20
-#: src/components/windows/index.js:16
-msgid "User Area"
-msgstr ""
-
-#: src/components/buttons/DownloadButton.jsx:36
-msgid "Make Screenshot"
-msgstr ""
-
-#: src/components/buttons/PalselButton.jsx:30
-msgid "Close Palette"
-msgstr ""
-
-#: src/components/buttons/PalselButton.jsx:30
-msgid "Open Palette"
-msgstr ""
-
-#: src/components/buttons/PencilButton.jsx:32
-msgid "History Pencil ON"
-msgstr ""
-
-#: src/components/buttons/PencilButton.jsx:38
-msgid "Overlay Pencil ON"
-msgstr ""
-
-#: src/components/buttons/PencilButton.jsx:65
-msgid "Enable Pencil"
-msgstr ""
-
-#: src/components/buttons/PencilButton.jsx:69
-msgid "Disable Pencil"
-msgstr ""
-
-#: src/components/buttons/PencilButton.jsx:73
-msgid "Disable History Pencil"
-msgstr ""
-
-#: src/components/buttons/PencilButton.jsx:77
-msgid "Disable Overlay Pencil"
-msgstr ""
-
-#: src/components/windows/index.js:17
-msgid "Registration"
-msgstr ""
-
-#: src/components/windows/index.js:18
-msgid "Forgot Password"
-msgstr ""
-
-#: src/components/windows/index.js:19
-msgid "Chat"
-msgstr ""
-
-#: src/components/windows/index.js:21
-msgid "Canvas Archive"
-msgstr ""
-
-#: src/components/windows/index.js:22
-msgid "User Profile"
-msgstr ""
-
-#: src/components/GlobalCaptcha.jsx:47
-msgid "You took too long, try again."
-msgstr ""
-
-#: src/components/GlobalCaptcha.jsx:50
-msgid "You failed your captcha"
-msgstr ""
-
-#: src/components/GlobalCaptcha.jsx:53
-msgid "No or invalid captcha text"
-msgstr ""
-
-#: src/components/GlobalCaptcha.jsx:56
-msgid "No captcha id given"
-msgstr ""
-
-#: src/components/GlobalCaptcha.jsx:59
-msgid "Unknown Captcha Error"
-msgstr ""
-
-#: src/components/BanInfo.jsx:80
-#: src/components/Captcha.jsx:86
-#: src/components/ChangeMail.jsx:72
-#: src/components/ChangeName.jsx:58
-#: src/components/ChangePassword.jsx:79
-#: src/components/DeleteAccount.jsx:55
-#: src/components/GlobalCaptcha.jsx:71
-#: src/components/LogInForm.jsx:70
-#: src/components/windows/ForgotPassword.jsx:73
-#: src/components/windows/Register.jsx:112
-msgid "Error"
-msgstr ""
-
-#: src/components/ChangeMail.jsx:93
-#: src/components/ChangeName.jsx:70
-#: src/components/ChangePassword.jsx:115
-#: src/components/DeleteAccount.jsx:68
-#: src/components/GlobalCaptcha.jsx:80
-#: src/components/TemplateItemEdit.jsx:181
-#: src/components/windows/ForgotPassword.jsx:89
-#: src/components/windows/Register.jsx:159
-msgid "Cancel"
-msgstr ""
-
-#: src/components/GlobalCaptcha.jsx:86
-#: src/components/windows/Chat.jsx:225
-msgid "Send"
-msgstr ""
-
-#: src/components/BanInfo.jsx:66
-msgid "You are banned. You think it is unjustified? Check out the "
-msgstr ""
-
-#: src/components/BanInfo.jsx:76
-msgid " on how to appeal."
-msgstr ""
-
-#: src/components/BanInfo.jsx:85
-#: src/components/ModIIDtools.jsx:73
-msgid "Reason"
-msgstr ""
-
-#: src/components/BanInfo.jsx:91
-msgid "By Mod"
-msgstr ""
-
-#: src/components/BanInfo.jsx:97
-#: src/components/ModIIDtools.jsx:84
-msgid "Duration"
-msgstr ""
-
-#: src/components/BanInfo.jsx:99
-msgid "Your ban expires at "
-msgstr ""
-
-#: src/components/BanInfo.jsx:101
-msgid " which is in "
-msgstr ""
-
-#: src/components/BanInfo.jsx:112
-msgid "Unbanned"
-msgstr ""
-
-#: src/components/BanInfo.jsx:113
-msgid "Now that you have seen this message, you are no longer banned."
-msgstr ""
-
-#: src/components/BanInfo.jsx:127
-msgid "Why?"
-msgstr ""
-
-#: src/components/windows/Settings.jsx:91
-msgid "Show Grid"
-msgstr ""
-
-#: src/components/windows/Settings.jsx:96
-msgid "Turn on grid to highlight pixel borders."
-msgstr ""
-
-#: src/components/windows/Settings.jsx:99
-msgid "Show Pixel Activity"
-msgstr ""
-
-#: src/components/windows/Settings.jsx:104
-msgid "Show circles where pixels are placed."
-msgstr ""
-
-#: src/components/windows/Settings.jsx:107
-msgid "Always show Movement Controls"
-msgstr ""
-
-#: src/components/windows/Settings.jsx:112
-msgid "Always show movement control buttons"
-msgstr ""
-
-#: src/components/windows/Settings.jsx:115
-msgid "Disable Game Sounds"
-msgstr ""
-
-#: src/components/windows/Settings.jsx:121
-msgid "All sound effects will be disabled."
-msgstr ""
-
-#: src/components/windows/Settings.jsx:125
-msgid ""
-"Your Browser doesn't allow us to use AudioContext to play sounds. Do you "
-"have some privacy feature blocking us?"
-msgstr ""
-
-#: src/components/windows/Settings.jsx:131
-msgid "Enable chat notifications"
-msgstr ""
-
-#: src/components/windows/Settings.jsx:135
-msgid "Play a sound when new chat messages arrive"
-msgstr ""
-
-#: src/components/windows/Settings.jsx:138
-msgid "Auto Zoom In"
-msgstr ""
-
-#: src/components/windows/Settings.jsx:143
-msgid ""
-"Zoom in instead of placing a pixel when you tap the canvas and your zoom is "
-"small."
-msgstr ""
-
-#: src/components/windows/Settings.jsx:146
-msgid "Compact Palette"
-msgstr ""
-
-#: src/components/windows/Settings.jsx:151
-msgid "Display Palette in a compact form that takes less screen space."
-msgstr ""
-
-#: src/components/windows/Settings.jsx:154
-msgid "Potato Mode"
-msgstr ""
-
-#: src/components/windows/Settings.jsx:158
-msgid "For when you are playing on a potato."
-msgstr ""
-
-#: src/components/Converter.jsx:381
-#: src/components/windows/Settings.jsx:161
-msgid "Light Grid"
-msgstr ""
-
-#: src/components/windows/Settings.jsx:165
-msgid "Show Grid in white instead of black."
-msgstr ""
-
-#: src/components/windows/Settings.jsx:169
-msgid "Historical View"
-msgstr ""
-
-#: src/components/windows/Settings.jsx:174
-msgid "Check out past versions of the canvas."
-msgstr ""
-
-#: src/components/windows/Settings.jsx:179
-msgid "Themes"
-msgstr ""
-
-#: src/components/windows/Settings.jsx:184
-msgid "How pixelplanet should look like."
-msgstr ""
-
-#: src/components/windows/Settings.jsx:191
-msgid "Select Language"
-msgstr ""
-
-#: src/components/windows/Help.jsx:43
-msgid "Place color pixels on a large canvas with other players online!"
-msgstr ""
-
-#: src/components/windows/Help.jsx:44
-msgid ""
-"Our main canvas is a huge worldmap, you can place wherever you like, but "
-"you will have to wait a specific Cooldown between pixels. You can check out "
-"the cooldown and requirements on the Canvas Selection menu (globe button on "
-"top). Some canvases have a different cooldown for replacing a user-set "
-"pixels than placing on a unset pixel. i.e. 1s/2s means 1s on fresh pixels "
-"and 2s on already set pixels."
-msgstr ""
-
-#: src/components/windows/Help.jsx:48
-msgid ""
-"Higher zoomlevels take some time to update, the 3D globe gets updated at "
-"least once per day."
-msgstr ""
-
-#: src/components/windows/Help.jsx:49
-msgid "Have fun!"
-msgstr ""
-
-#: src/components/windows/Help.jsx:51
-msgid "recommended"
-msgstr ""
-
-#: src/components/windows/Help.jsx:52
-msgid "Original work on "
-msgstr ""
-
-#: src/components/windows/Help.jsx:53
-msgid "Source on "
-msgstr ""
-
-#: src/components/windows/Help.jsx:55
-#, javascript-format
-msgid ""
-"If you got detected as proxy, but you are none, or think that you got "
-"wrongfully banned, please go to our ${ guildedLink } or send us an e-mail "
-"to ${ mailLink } and include the following IID:"
-msgstr ""
-
-#: src/components/windows/Help.jsx:58
-#: src/components/windows/Help.jsx:76
-msgid "Controls"
-msgstr ""
-
-#: src/components/windows/Help.jsx:60
-msgid "Click a color in palette to select it"
-msgstr ""
-
-#: src/components/windows/Help.jsx:61
-#, javascript-format
-msgid "Press ${ bindG } to toggle grid"
-msgstr ""
-
-#: src/components/windows/Help.jsx:62
-#, javascript-format
-msgid "Press ${ bindP } to activate the pencil"
-msgstr ""
-
-#: src/components/windows/Help.jsx:63
-#, javascript-format
-msgid "Press ${ bindX } to toggle showing of pixel activity"
-msgstr ""
-
-#: src/components/windows/Help.jsx:64
-#, javascript-format
-msgid "Press ${ bindH } to toggle historical view"
-msgstr ""
-
-#: src/components/windows/Help.jsx:65
-#, javascript-format
-msgid "Press ${ bindR } to copy coordinates"
-msgstr ""
-
-#: src/components/windows/Help.jsx:66
-#, javascript-format
-msgid "Press ${ bindQ } or ${ bindE } to zoom"
-msgstr ""
-
-#: src/components/windows/Help.jsx:67
-#: src/components/windows/Help.jsx:78
-#, javascript-format
-msgid "Press ${ bindW }, ${ bindA }, ${ bindS }, ${ bindD } to move"
-msgstr ""
-
-#: src/components/windows/Help.jsx:68
-#: src/components/windows/Help.jsx:79
-#, javascript-format
-msgid "Press ${ bindAUp }, ${ bindALeft }, ${ bindADown }, ${ bindARight } to move"
-msgstr ""
-
-#: src/components/windows/Help.jsx:69
-#, javascript-format
-msgid "Drag ${ mouseSymbol } mouse or ${ touchSymbol } pan to move"
-msgstr ""
-
-#: src/components/windows/Help.jsx:70
-#, javascript-format
-msgid "Scroll ${ mouseSymbol } mouse wheel or ${ touchSymbol } pinch to zoom"
-msgstr ""
-
-#: src/components/windows/Help.jsx:71
-#, javascript-format
-msgid "Hold left ${ bindShift } for placing while moving mouse"
-msgstr ""
-
-#: src/components/windows/Help.jsx:72
-#, javascript-format
-msgid ""
-"Hold right ${ bindShift } for placing while moving mouse according to "
-"historical view"
-msgstr ""
-
-#: src/components/windows/Help.jsx:73
-#: src/components/windows/Help.jsx:84
-#, javascript-format
-msgid "${ mouseSymbol } Left click or ${ touchSymbol } tap to place a pixel"
-msgstr ""
-
-#: src/components/windows/Help.jsx:74
-#: src/components/windows/Help.jsx:86
-#, javascript-format
-msgid ""
-"Click ${ mouseSymbol } middle mouse button or ${ touchSymbol } long-tap to "
-"select current hovering color"
-msgstr ""
-
-#: src/components/windows/Help.jsx:80
-#, javascript-format
-msgid "Press ${ bindE } and ${ bindC } to fly up and down"
-msgstr ""
-
-#: src/components/windows/Help.jsx:81
-#, javascript-format
-msgid "${ mouseSymbol } Hold left mouse button and drag mouse to rotate"
-msgstr ""
-
-#: src/components/windows/Help.jsx:82
-#, javascript-format
-msgid ""
-"${ mouseSymbol } Scroll mouse wheel or hold ${ mouseSymbol } middle mouse "
-"button and drag to zoom"
-msgstr ""
-
-#: src/components/windows/Help.jsx:83
-#, javascript-format
-msgid "${ mouseSymbol } Right click and drag mouse to pan"
-msgstr ""
-
-#: src/components/windows/Help.jsx:85
-#, javascript-format
-msgid ""
-"${ mouseSymbol } Right click or ${ touchSymbol } double-tap to remove a "
-"pixel"
-msgstr ""
-
-#: src/components/windows/Help.jsx:90
-msgid ""
-"We thanks those artists very much, they offered their palettes to the "
-"public on"
-msgstr ""
-
-#: src/components/windows/Help.jsx:93
-#, javascript-format
-msgid "Credit for the Palette of the Moon goes to ${ starhouseLink }."
-msgstr ""
-
-#: src/components/windows/Help.jsx:96
-#, javascript-format
-msgid "Credit for the Palette of the Top10 canvas goes to ${ vinikLink }."
-msgstr ""
-
-#: src/components/windows/Register.jsx:110
-msgid "Register new account here"
-msgstr ""
-
-#: src/components/windows/Register.jsx:115
-#: src/components/windows/Register.jsx:121
-msgid "Name"
-msgstr ""
-
-#: src/components/windows/ForgotPassword.jsx:80
-#: src/components/windows/Register.jsx:126
-#: src/components/windows/Register.jsx:132
-msgid "Email"
-msgstr ""
-
-#: src/components/ChangeMail.jsx:80
-#: src/components/DeleteAccount.jsx:62
-#: src/components/LogInForm.jsx:84
-#: src/components/windows/Register.jsx:134
-#: src/components/windows/Register.jsx:140
-msgid "Password"
-msgstr ""
-
-#: src/components/windows/Register.jsx:142
-#: src/components/windows/Register.jsx:148
-msgid "Confirm Password"
-msgstr ""
-
-#: src/components/windows/Register.jsx:150
-msgid "Captcha"
-msgstr ""
-
-#: src/components/Admintools.jsx:158
-#: src/components/Admintools.jsx:242
-#: src/components/ModCanvastools.jsx:330
-#: src/components/ModCanvastools.jsx:421
-#: src/components/ModCanvastools.jsx:547
-#: src/components/ModCanvastools.jsx:648
-#: src/components/ModIIDtools.jsx:135
-#: src/components/windows/ForgotPassword.jsx:84
-#: src/components/windows/Register.jsx:153
-msgid "Submit"
-msgstr ""
-
-#: src/components/windows/UserArea.jsx:29
-#: src/components/windows/UserArea.jsx:46
-msgid "Profile"
-msgstr ""
-
-#: src/components/windows/UserArea.jsx:55
-msgid "Statistics"
-msgstr ""
-
-#: src/components/windows/UserArea.jsx:56
-#: src/components/windows/UserArea.jsx:61
-#: src/components/windows/UserArea.jsx:66
-#: src/components/windows/UserArea.jsx:71
-#: src/components/windows/UserArea.jsx:77
-#: src/components/windows/UserProfile.jsx:36
-msgid "Loading..."
-msgstr ""
-
-#: src/components/windows/UserArea.jsx:60
-msgid "Converter"
-msgstr ""
-
-#: src/components/windows/UserArea.jsx:65
-msgid "Rules"
-msgstr ""
-
-#: src/components/windows/UserArea.jsx:70
-msgid "Factions"
-msgstr ""
-
-#: src/components/windows/UserArea.jsx:76
-msgid "Modtools"
-msgstr ""
-
-#: src/components/windows/UserArea.jsx:84
-msgid "Consider joining us on Guilded:"
-msgstr ""
-
-#: src/components/windows/CanvasSelect.jsx:29
-msgid ""
-"Select the canvas you want to use.\n"
-"Every canvas is unique and has different palettes, cooldown and "
-"requirements.\n"
-"Archived canvases can be accessed here:"
-msgstr ""
-
-#: src/components/windows/CanvasSelect.jsx:37
-msgid "Archive"
-msgstr ""
-
-#: src/components/windows/CanvasSelect.jsx:70
-msgid "Retired Canvases (history only)"
-msgstr ""
-
-#: src/components/windows/Archive.jsx:9
-msgid ""
-"While we tend to not delete canvases, some canvases are started for fun or "
-"as a request by users who like a currently popular meme. Those canvases can "
-"become dull and inactive after a while, at which point there is no reason "
-"to keep them and we may decide to remove them."
-msgstr ""
-
-#: src/components/windows/Archive.jsx:10
-msgid ""
-"Here we collect removed canvases to archive them properly. Which is "
-"currently only one."
-msgstr ""
-
-#: src/components/windows/Archive.jsx:12
-msgid "Political Compass Canvas"
-msgstr ""
-
-#: src/components/windows/Archive.jsx:21
-msgid ""
-"This canvas got requested during a time of political conflicts on the main "
-"Earth canvas. It was a 1024x1024 representation of the political compass "
-"with a 5s cooldown and 60s stacking. It got launched on May 11th and "
-"remained active for months till it got shut down on November 30th."
-msgstr ""
-
-#: src/components/windows/Archive.jsx:22
-msgid ""
-"We decided to archive it as a timelapse with lossless encoded webm. Taking "
-"a screenshot from the timelapse results in a perfect 1:1 representation of "
-"how the canvas was at that time."
-msgstr ""
-
-#: src/components/windows/Chat.jsx:180
-msgid "Start chatting here"
-msgstr ""
-
-#: src/components/windows/Chat.jsx:218
-msgid "Type here..."
-msgstr ""
-
-#: src/components/windows/Chat.jsx:244
-msgid "You must be logged in to chat"
-msgstr ""
-
-#: src/components/windows/Chat.jsx:274
-msgid "Channel settings"
-msgstr ""
-
-#: src/components/windows/ForgotPassword.jsx:58
-msgid "Sent you a mail with instructions to reset your password."
-msgstr ""
-
-#: src/components/windows/ForgotPassword.jsx:69
-msgid "Enter your mail address and we will send you a new password:"
-msgstr ""
-
-#: src/components/Captcha.jsx:39
-#: src/components/Captcha.jsx:113
-msgid "Could not load captcha"
-msgstr ""
-
-#: src/components/Captcha.jsx:78
-msgid "Type the characters from the following image:"
-msgstr ""
-
-#: src/components/Captcha.jsx:81
-msgid "Tip: Not case-sensitive; I and l are the same"
-msgstr ""
-
-#: src/components/Captcha.jsx:122
-msgid "Load Captcha"
-msgstr ""
-
-#: src/components/Captcha.jsx:127
-msgid "Click to Load Captcha"
-msgstr ""
-
-#: src/components/Captcha.jsx:132
-msgid "Can't read? Reload:"
-msgstr ""
-
-#: src/components/Captcha.jsx:136
-msgid "Reload"
-msgstr ""
-
-#: src/components/Captcha.jsx:146
-msgid "Enter Characters"
-msgstr ""
-
-#: src/components/Captcha.jsx:166
-msgid "By solving the captcha, You agree to the "
-msgstr ""
-
-#: src/components/Captcha.jsx:171
-msgid "Terms of Service and Privacy Policy"
-msgstr ""
-
-#: src/components/Captcha.jsx:175
-msgid "Privacy and Information Policy"
-msgstr ""
-
-#: src/components/Captcha.jsx:176
-msgid "**Introduction**"
-msgstr ""
-
-#: src/components/Captcha.jsx:177
-msgid ""
-"This Privacy and Information Policy (\"Policy\") outlines the rules and "
-"guidelines regarding the use of private and identifying information within "
-"pixmap.fun (\"Game\"). By accepting this Policy, all players agree to abide "
-"by its terms to ensure a safe, respectful, and enjoyable gaming environment "
-"for everyone."
-msgstr ""
-
-#: src/components/Captcha.jsx:178
-msgid "1. Prohibited Use of Private and Identifying Information"
-msgstr ""
-
-#: src/components/Captcha.jsx:179
-msgid ""
-"1.1 **Private and Identifying Information Defined**: For the purposes of "
-"this Policy, \"Private and Identifying Information\" includes, but is not "
-"limited to, real names, addresses, phone numbers, email addresses, social "
-"media handles, financial information, and any other personally identifiable "
-"information."
-msgstr ""
-
-#: src/components/Captcha.jsx:180
-msgid ""
-"1.2 **Prohibited Activities**: Players are strictly prohibited from using, "
-"sharing, or disseminating any Private and Identifying Information of other "
-"players within the Game or any other channel/platform. This includes, but "
-"is not limited to:"
-msgstr ""
-
-#: src/components/Captcha.jsx:182
-msgid "Sharing another player's real-world identity without their consent."
-msgstr ""
-
-#: src/components/Captcha.jsx:183
-msgid ""
-"Revealing or discussing another player's private or personal information in "
-"public or private chat within the Game or any other channel/platform."
-msgstr ""
-
-#: src/components/Captcha.jsx:184
-msgid ""
-"Engaging in doxing (publishing private information about another "
-"individual) or any related activity."
-msgstr ""
-
-#: src/components/Captcha.jsx:186
-msgid ""
-"1.3 **Reporting Violations**: Players are encouraged to report any "
-"violations of this Policy to the Game Administrators via Discord."
-msgstr ""
-
-#: src/components/Captcha.jsx:187
-msgid "2. Use of Information by Game Administrators"
-msgstr ""
-
-#: src/components/Captcha.jsx:188
-msgid ""
-"2.1 **Collection and Use of Information**: Game Administrators may collect "
-"and use Private and Identifying Information solely for the purpose of "
-"maintaining the Game, ensuring compliance with the Game's rules, and "
-"protecting the community from abuse."
-msgstr ""
-
-#: src/components/Captcha.jsx:189
-msgid ""
-"2.2 **Purpose of Use**: The use of such information by Administrators "
-"includes, but is not limited to:"
-msgstr ""
-
-#: src/components/Captcha.jsx:191
-msgid ""
-"Investigating reports of rule violations, including the misuse of Private "
-"and Identifying Information."
-msgstr ""
-
-#: src/components/Captcha.jsx:192
-msgid ""
-"Banning or restricting access to the Game for players who violate this "
-"Policy."
-msgstr ""
-
-#: src/components/Captcha.jsx:193
-msgid "Communicating with players regarding their account or behavior in the Game."
-msgstr ""
-
-#: src/components/Captcha.jsx:195
-msgid ""
-"2.3 **Confidentiality**: Administrators are required to handle all Private "
-"and Identifying Information with the highest level of confidentiality and "
-"will not disclose such information to third parties except where required "
-"by law or necessary for the enforcement of Game rules."
-msgstr ""
-
-#: src/components/Captcha.jsx:196
-msgid "3. Player Consent"
-msgstr ""
-
-#: src/components/Captcha.jsx:197
-msgid "By accepting this Policy, players acknowledge and agree to the following:"
-msgstr ""
-
-#: src/components/Captcha.jsx:199
-msgid ""
-"They will not use or share Private and Identifying Information about other "
-"players."
-msgstr ""
-
-#: src/components/Captcha.jsx:200
-msgid ""
-"They understand that Game Administrators may use their Private and "
-"Identifying Information as outlined in this Policy."
-msgstr ""
-
-#: src/components/Captcha.jsx:201
-msgid ""
-"They consent to the collection and use of their information by Game "
-"Administrators for the purposes stated in this Policy."
-msgstr ""
-
-#: src/components/Captcha.jsx:203
-msgid "4. Consequences of Policy Violations"
-msgstr ""
-
-#: src/components/Captcha.jsx:204
-msgid ""
-"4.1 **Disciplinary Actions**: Any player found to be in violation of this "
-"Policy may be subject to disciplinary actions, including but not limited to:"
-msgstr ""
-
-#: src/components/Captcha.jsx:206
-msgid "Temporary suspension from the Game."
-msgstr ""
-
-#: src/components/Captcha.jsx:207
-msgid "Permanent banning from the Game."
-msgstr ""
-
-#: src/components/Captcha.jsx:208
-msgid ""
-"Reporting to relevant authorities if the violation involves illegal "
-"activities."
-msgstr ""
-
-#: src/components/Captcha.jsx:210
-msgid ""
-"4.2 **Appeal Process**: Players who believe they have been unfairly "
-"disciplined may appeal the decision by contacting the Game Administrators "
-"via Discord. Appeals will be reviewed and the decision of the "
-"Administrators will be final."
-msgstr ""
-
-#: src/components/Captcha.jsx:211
-msgid "5. Amendments to the Policy"
-msgstr ""
-
-#: src/components/Captcha.jsx:212
-msgid ""
-"This Policy may be updated or amended at any time by the Game "
-"Administrators to address new issues or changes in the law. Continued "
-"participation in the Game will constitute acceptance of the updated Policy."
-msgstr ""
-
-#: src/components/Captcha.jsx:213
-msgid "6. Contact Information"
-msgstr ""
-
-#: src/components/Captcha.jsx:214
-msgid ""
-"If you have any questions or concerns about this Policy, please contact the "
-"Game Administrators via Discord."
-msgstr ""
-
-#: src/components/Captcha.jsx:215
-msgid "**Acceptance**"
-msgstr ""
-
-#: src/components/Captcha.jsx:216
-msgid ""
-"By continuing to play the Game, you acknowledge that you have read, "
-"understood, and agree to be bound by this Privacy and Information Policy."
-msgstr ""
-
-#: src/utils/validation.js:17
-msgid "Email can't be empty."
-msgstr ""
-
-#: src/utils/validation.js:18
-msgid "Email should be at least 5 characters long."
-msgstr ""
-
-#: src/utils/validation.js:19
-msgid "Email can't be longer than 40 characters."
-msgstr ""
-
-#: src/utils/validation.js:20
-msgid "Email should at least contain a dot"
-msgstr ""
-
-#: src/utils/validation.js:22
-msgid "Email should contain a @"
-msgstr ""
-
-#: src/utils/validation.js:29
-msgid "Name can't be empty."
-msgstr ""
-
-#: src/utils/validation.js:30
-msgid "Name must be at least 2 characters long"
-msgstr ""
-
-#: src/utils/validation.js:31
-msgid "Name must be shorter than 26 characters"
-msgstr ""
-
-#: src/utils/validation.js:35
-msgid "Name can only contain English letters and numbers."
-msgstr ""
-
-#: src/utils/validation.js:44
-msgid "Name contains invalid character like @, /, \\ or #"
-msgstr ""
-
-#: src/utils/validation.js:60
-msgid "No password given."
-msgstr ""
-
-#: src/utils/validation.js:63
-msgid "Password must be at least 6 characters long."
-msgstr ""
-
-#: src/utils/validation.js:66
-msgid "Password must be shorter than 60 characters."
-msgstr ""
-
-#: src/components/TemplateSettings.jsx:57
-msgid "Templates"
-msgstr ""
-
-#: src/components/TemplateSettings.jsx:61
-msgid ""
-"Tired of always spaming one single color? Want to create art instead, but "
-"you have to count pixels from some other image? Templates can help you with "
-"that! Templates can show as overlay and you can draw over them. One pixel "
-"on the template, should be one pixel on the canvas."
-msgstr ""
-
-#: src/components/TemplateSettings.jsx:65
-msgid "Enable Overlay"
-msgstr ""
-
-#: src/components/TemplateSettings.jsx:70
-msgid "Show templates as overlays ingame."
-msgstr ""
-
-#: src/components/TemplateSettings.jsx:73
-msgid "Small Pixels When Zoomed"
-msgstr ""
-
-#: src/components/TemplateSettings.jsx:78
-msgid "Show overlay as small individual pixels on high zoomlevels."
-msgstr ""
-
-#: src/components/TemplateSettings.jsx:85
-msgid "Overlay Opacity"
-msgstr ""
-
-#: src/components/TemplateSettings.jsx:99
-msgid "Opacity of Overlay in percent."
-msgstr ""
-
-#: src/components/TemplateSettings.jsx:105
-msgid "Right-Shift Auto-Color"
-msgstr ""
-
-#: src/components/TemplateSettings.jsx:110
-msgid "Place pixels from overlay on right-shift, instead of history."
-msgstr ""
-
-#: src/components/TemplateSettings.jsx:149
-msgid "Cancel adding Template"
-msgstr ""
-
-#: src/components/TemplateSettings.jsx:156
-msgid "Add Template"
-msgstr ""
-
-#: src/components/TemplateSettings.jsx:173
-msgid "Export enabled templates"
-msgstr ""
-
-#: src/components/TemplateSettings.jsx:182
-msgid "Import templates"
-msgstr ""
-
-#: src/components/ChangeMail.jsx:91
-#: src/components/ChangeName.jsx:68
-#: src/components/ChangePassword.jsx:109
-#: src/components/LanguageSelect.jsx:79
-#: src/components/TemplateItemEdit.jsx:209
-msgid "Save"
-msgstr ""
-
-#: src/components/GetIID.jsx:44
-msgid "Get IID"
-msgstr ""
-
-#: src/components/GetIID.jsx:53
-msgid "Copy"
-msgstr ""
-
-#: src/components/LogInArea.jsx:19
-msgid "Login to access more features and stats."
-msgstr ""
-
-#: src/components/LogInArea.jsx:21
-msgid "Login with Name or Mail:"
-msgstr ""
-
-#: src/components/LogInArea.jsx:28
-msgid "I forgot my Password."
-msgstr ""
-
-#: src/components/LogInArea.jsx:29
-msgid "or login with:"
-msgstr ""
-
-#: src/components/LogInArea.jsx:54
-msgid "or register here:"
-msgstr ""
-
-#: src/components/LogInArea.jsx:59
-msgid "Register"
-msgstr ""
-
-#: src/components/UserAreaContent.jsx:279
-msgid "Today Placed Pixels"
-msgstr ""
-
-#: src/components/UserAreaContent.jsx:283
-msgid "Daily Rank"
-msgstr ""
-
-#: src/components/UserAreaContent.jsx:288
-msgid "Placed Pixels"
-msgstr ""
-
-#: src/components/UserAreaContent.jsx:292
-msgid "Total Rank"
-msgstr ""
-
-#: src/components/UserAreaContent.jsx:297
-#, javascript-format
-msgid "Your name is: ${ name }"
-msgstr ""
-
-#: src/components/UserAreaContent.jsx:303
-msgid "Log out"
-msgstr ""
-
-#: src/components/UserAreaContent.jsx:310
-msgid "Change Username"
-msgstr ""
-
-#: src/components/UserAreaContent.jsx:320
-msgid "Change Mail"
-msgstr ""
-
-#: src/components/UserAreaContent.jsx:329
-msgid "Change Password"
-msgstr ""
-
-#: src/components/UserAreaContent.jsx:336
-msgid "Delete Account"
-msgstr ""
-
-#: src/components/UserAreaContent.jsx:343
-msgid "Social Settings"
-msgstr ""
-
-#: src/components/Factions.jsx:35
-msgid "Failed to fetch factions"
-msgstr ""
-
-#: src/components/Factions.jsx:53
-msgid "Flag image must be less than 1MB"
-msgstr ""
-
-#: src/components/Factions.jsx:57
-msgid "Only JPEG and PNG images are allowed"
-msgstr ""
-
-#: src/components/Factions.jsx:75
-msgid "You need at least 200,000 pixels to create a faction"
-msgstr ""
-
-#: src/components/Factions.jsx:95
-msgid "Failed to create faction"
-msgstr ""
-
-#: src/components/Factions.jsx:105
-msgid "Failed to respond to invite"
-msgstr ""
-
-#: src/components/Factions.jsx:114
-msgid "Failed to send join request"
-msgstr ""
-
-#: src/components/Factions.jsx:124
-msgid "Failed to transfer leadership"
-msgstr ""
-
-#: src/components/Factions.jsx:133
-msgid "Failed to kick member"
-msgstr ""
-
-#: src/components/Factions.jsx:141
-msgid "Loading factions..."
-msgstr ""
-
-#: src/components/Factions.jsx:155
-msgid "Create New Faction"
-msgstr ""
-
-#: src/components/Factions.jsx:160
-msgid "Faction Name (3-20 characters)"
-msgstr ""
-
-#: src/components/Factions.jsx:171
-msgid "Description (optional, max 150 characters)"
-msgstr ""
-
-#: src/components/Factions.jsx:185
-msgid "Choose Flag Image"
-msgstr ""
-
-#: src/components/Factions.jsx:194
-msgid "Create Faction"
-msgstr ""
-
-#: src/components/Factions.jsx:201
-msgid "Pending Invites"
-msgstr ""
-
-#: src/components/Factions.jsx:207
-msgid "Invited by"
-msgstr ""
-
-#: src/components/Factions.jsx:214
-msgid "Accept"
-msgstr ""
-
-#: src/components/Factions.jsx:220
-msgid "Reject"
-msgstr ""
-
-#: src/components/Factions.jsx:230
-msgid "Top Factions"
-msgstr ""
-
-#: src/components/Factions.jsx:247
-msgid "Total Pixels"
-msgstr ""
-
-#: src/components/Factions.jsx:253
-msgid "Daily Pixels"
-msgstr ""
-
-#: src/components/Factions.jsx:259
-#: src/components/Factions.jsx:292
-msgid "Members"
-msgstr ""
-
-#: src/components/Factions.jsx:270
-msgid "Request to Join"
-msgstr ""
-
-#: src/components/Factions.jsx:278
-#: src/components/Factions.jsx:288
-msgid "Manage Faction"
-msgstr ""
-
-#: src/components/Factions.jsx:296
-msgid "pixels"
-msgstr ""
-
-#: src/components/Factions.jsx:303
-msgid "Make Leader"
-msgstr ""
-
-#: src/components/Factions.jsx:309
-msgid "Kick"
-msgstr ""
-
-#: src/components/Rankings.jsx:147
-msgid "Total"
-msgstr ""
-
-#: src/components/Rankings.jsx:156
-msgid "Today"
-msgstr ""
-
-#: src/components/Rankings.jsx:165
-msgid "Yesterday"
-msgstr ""
-
-#: src/components/Rankings.jsx:174
-msgid "Countries Today"
-msgstr ""
-
-#: src/components/Rankings.jsx:183
-msgid "Charts"
-msgstr ""
-
-#: src/components/Rankings.jsx:201
-#: src/components/Rankings.jsx:210
-#: src/components/Rankings.jsx:219
-msgid "User"
-msgstr ""
-
-#: src/components/Rankings.jsx:226
-msgid "Country"
-msgstr ""
-
-#: src/components/Rankings.jsx:286
-msgid "Ranking updates every 5 min. Daily rankings get reset at midnight UTC."
-msgstr ""
-
-#: src/components/CanvasItem.jsx:29
-msgid "Online Users"
-msgstr ""
-
-#: src/components/CanvasItem.jsx:34
-msgid "Cooldown"
-msgstr ""
-
-#: src/components/CanvasItem.jsx:40
-msgid "Stacking till"
-msgstr ""
-
-#: src/components/CanvasItem.jsx:42
-msgid "Ranked"
-msgstr ""
-
-#: src/components/CanvasItem.jsx:44
-msgid "Yes"
-msgstr ""
-
-#: src/components/CanvasItem.jsx:44
-msgid "No"
-msgstr ""
-
-#: src/components/CanvasItem.jsx:50
-msgid "Requirements"
-msgstr ""
-
-#: src/components/CanvasItem.jsx:53
-msgid "User Account"
-msgstr ""
-
-#: src/components/CanvasItem.jsx:55
-#, javascript-format
-msgid "and ${ canvas.req } Pixels set"
-msgstr ""
-
-#: src/components/CanvasItem.jsx:58
-msgid "Top 10 Daily Ranking"
-msgstr ""
-
-#: src/components/CanvasItem.jsx:64
-#: src/components/TemplateItem.jsx:60
-#: src/components/TemplateItemEdit.jsx:160
-msgid "Dimensions"
-msgstr ""
-
-#: src/components/Converter.jsx:191
-#: src/components/ModCanvastools.jsx:248
-msgid "Choose Canvas"
-msgstr ""
-
-#: src/components/Converter.jsx:218
-msgid "Palette Download"
-msgstr ""
-
-#: src/components/Converter.jsx:220
-#, javascript-format
-msgid "Palette for ${ gimpLink }"
-msgstr ""
-
-#: src/components/Converter.jsx:241
-msgid "Image Converter"
-msgstr ""
-
-#: src/components/Converter.jsx:242
-msgid "Convert an image to canvas colors"
-msgstr ""
-
-#: src/components/Converter.jsx:261
-msgid "Choose Strategy"
-msgstr ""
-
-#: src/components/Converter.jsx:299
-msgid "Serpentine"
-msgstr ""
-
-#: src/components/Converter.jsx:301
-msgid "Minimum Color Distance"
-msgstr ""
-
-#: src/components/Converter.jsx:328
-msgid "Calculate like GIMP"
-msgstr ""
-
-#: src/components/Converter.jsx:332
-msgid "Choose Color Mode"
-msgstr ""
-
-#: src/components/Converter.jsx:361
-msgid "Add Grid (uncheck if you need a 1:1 template)"
-msgstr ""
-
-#: src/components/Converter.jsx:383
-#: src/components/Converter.jsx:399
-msgid "Offset"
-msgstr ""
-
-#: src/components/Converter.jsx:428
-msgid "Scale Image"
-msgstr ""
-
-#: src/components/Converter.jsx:439
-msgid "Width"
-msgstr ""
-
-#: src/components/Converter.jsx:470
-msgid "Height"
-msgstr ""
-
-#: src/components/Converter.jsx:509
-msgid "Keep Ratio"
-msgstr ""
-
-#: src/components/Converter.jsx:522
-msgid "Anti Aliasing"
-msgstr ""
-
-#: src/components/Converter.jsx:536
-msgid "Reset"
-msgstr ""
-
-#: src/components/Converter.jsx:554
-msgid "Download Template"
-msgstr ""
-
-#: src/components/ModWatchtools.jsx:125
-#: src/components/TemplateItem.jsx:54
-#: src/components/TemplateItemEdit.jsx:122
-msgid "Canvas"
-msgstr ""
-
-#: src/components/TemplateItem.jsx:57
-#: src/components/TemplateItemEdit.jsx:141
-msgid "Coordinates"
-msgstr ""
-
-#: src/components/TemplateItem.jsx:71
-msgid "Edit"
-msgstr ""
-
-#: src/components/TemplateItem.jsx:81
-msgid "Go to"
-msgstr ""
-
-#: src/components/TemplateItemEdit.jsx:97
-msgid "Select File"
-msgstr ""
-
-#: src/components/TemplateItemEdit.jsx:120
-msgid "Template Name"
-msgstr ""
-
-#: src/components/TemplateItemEdit.jsx:174
-msgid "Delete"
-msgstr ""
-
-#: src/components/LogInForm.jsx:77
-msgid "Name or Email"
-msgstr ""
-
-#: src/components/LogInForm.jsx:88
-msgid "LogIn"
-msgstr ""
-
-#: src/components/ChangePassword.jsx:21
-msgid "Passwords do not match."
-msgstr ""
-
-#: src/components/ChangePassword.jsx:44
-msgid "Password successfully changed."
-msgstr ""
-
-#: src/components/ChangePassword.jsx:88
-msgid "Old Password"
-msgstr ""
-
-#: src/components/ChangePassword.jsx:96
-msgid "New Password"
-msgstr ""
-
-#: src/components/ChangePassword.jsx:103
-msgid "Confirm New Password"
-msgstr ""
-
-#: src/components/UserMessages.jsx:28
-msgid ""
-"Please verify your mail address or your account could get deleted after a "
-"few days."
-msgstr ""
-
-#: src/components/UserMessages.jsx:49
-msgid "A new verification mail is getting sent to you."
-msgstr ""
-
-#: src/components/UserMessages.jsx:53
-msgid "Click here to request a new verification mail."
-msgstr ""
-
-#: src/components/SocialSettings.jsx:35
-msgid "Block DMs"
-msgstr ""
-
-#: src/components/SocialSettings.jsx:42
-msgid "Block all Private Messages"
-msgstr ""
-
-#: src/components/SocialSettings.jsx:44
-msgid "Private"
-msgstr ""
-
-#: src/components/SocialSettings.jsx:51
-msgid "Don't show me in global stats"
-msgstr ""
-
-#: src/components/SocialSettings.jsx:57
-msgid "Unblock Users"
-msgstr ""
-
-#: src/components/SocialSettings.jsx:82
-msgid "You have no users blocked"
-msgstr ""
-
-#: src/components/ChangeMail.jsx:59
-msgid ""
-"Changed Mail successfully. We sent you a verification mail,             "
-"please verify your new mail address."
-msgstr ""
-
-#: src/components/ChangeMail.jsx:87
-msgid "New Mail"
-msgstr ""
-
-#: src/components/ChangeName.jsx:64
-msgid "New Username"
-msgstr ""
-
-#: src/components/DeleteAccount.jsx:66
-msgid "Yes, Delete My Account!"
-msgstr ""
-
-#: src/components/ModWatchtools.jsx:48
-msgid "Interval is invalid"
-msgstr ""
-
-#: src/components/ModWatchtools.jsx:124
-msgid "Check who placed in an area"
-msgstr ""
-
-#: src/components/ModWatchtools.jsx:144
-msgid "Interval"
-msgstr ""
-
-#: src/components/ModWatchtools.jsx:159
-msgid "IID (optional)"
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:359
-#: src/components/ModCanvastools.jsx:484
-#: src/components/ModCanvastools.jsx:578
-#: src/components/ModWatchtools.jsx:176
-msgid "Top-left corner"
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:381
-#: src/components/ModCanvastools.jsx:506
-#: src/components/ModCanvastools.jsx:600
-#: src/components/ModWatchtools.jsx:198
-msgid "Bottom-right corner"
-msgstr ""
-
-#: src/components/ModWatchtools.jsx:249
-msgid "Get Pixels"
-msgstr ""
-
-#: src/components/ModWatchtools.jsx:281
-msgid "Get Users"
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:182
-msgid "Build image on canvas."
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:185
-msgid "Build image and set it to protected."
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:188
-msgid "Build image, but reset cooldown to unset-pixel cd."
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:198
-msgid "Clean spare pixels that are surrounded by unset pixels"
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:202
-msgid ""
-"Clean spare pixels that are surrounded by unset pixels and up to 1 other "
-"set pixels"
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:206
-msgid ""
-"Clean spare pixels that are surrounded by a single other color or unset "
-"pixels (VERY AGGRESSIVE ON CANVASES THAT ALLOW UNSET PIXELS (where there "
-"are two cooldowns)!)"
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:210
-msgid ""
-"Turn every pixel in area to 0 (YOU REALLY SHOULDN'T DO THAT ON ANY AREA "
-"THAT ISN'T ALREADY MOSTLY 0)"
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:214
-msgid "Turn every pixel in area to white"
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:225
-msgid "Status: Not running"
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:267
-msgid "Image Upload"
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:268
-msgid "Upload images to canvas"
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:270
-msgid "File"
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:291
-msgid "Coordinates:"
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:335
-msgid "Pixel Protection"
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:339
-msgid ""
-"Set protection of areas (if you need finer grained control, use protect "
-"with image upload and alpha layers)"
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:427
-msgid "Rollback to Date and Time"
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:429
-msgid "Rollback an area of the canvas to a specific date and time"
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:553
-msgid "Canvas Cleaner"
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:555
-msgid "Apply a filter to clean trash in large canvas areas."
-msgstr ""
-
-#: src/components/ModCanvastools.jsx:666
-msgid "Stop Cleaner"
-msgstr ""
-
-#: src/components/ModIIDtools.jsx:20
-msgid "You must enter a duration"
-msgstr ""
-
-#: src/components/ModIIDtools.jsx:24
-msgid "You must enter an IID"
-msgstr ""
-
-#: src/components/ModIIDtools.jsx:53
-msgid "IID Actions"
-msgstr ""
-
-#: src/components/ModIIDtools.jsx:80
-msgid "Enter Reason"
-msgstr ""
-
-#: src/components/ModIIDtools.jsx:97
-msgid "(0 = infinite)"
-msgstr ""
-
-#: src/components/Admintools.jsx:113
-msgid "IP Actions"
-msgstr ""
-
-#: src/components/Admintools.jsx:115
-msgid "Do stuff with IPs (one IP per line)"
-msgstr ""
-
-#: src/components/Admintools.jsx:162
-msgid "Manage Moderators"
-msgstr ""
-
-#: src/components/Admintools.jsx:164
-msgid "Remove Moderator"
-msgstr ""
-
-#: src/components/Admintools.jsx:197
-msgid "There are no mods"
-msgstr ""
-
-#: src/components/Admintools.jsx:202
-msgid "Assign new Mod"
-msgstr ""
-
-#: src/components/Admintools.jsx:205
-msgid "Enter UserName of new Mod"
-msgstr ""
-
-#: src/components/Admintools.jsx:214
-msgid "User Name"
-msgstr ""
-
-#: src/core/chartSettings.js:30
-msgid "Top 10 Countries [pxls / day]"
-msgstr ""
-
-#: src/core/chartSettings.js:127
-msgid "Players and Pixels per hour"
-msgstr ""
-
-#: src/core/chartSettings.js:221
-msgid "Top 10 Players [pxls / day]"
-msgstr ""
-
-#: src/core/chartSettings.js:294
-msgid "Countries by Pixels Today"
-msgstr ""
-
-#: src/core/chartSettings.js:351
-msgid "Total Pixels placed per day"
-msgstr ""
-
-#: src/components/contextmenus/UserContextMenu.jsx:54
-msgid "View Profile"
-msgstr ""
-
-#: src/components/contextmenus/UserContextMenu.jsx:66
-msgid "Ping"
-msgstr ""
-
-#: src/components/contextmenus/UserContextMenu.jsx:92
-msgid "DM"
-msgstr ""
-
-#: src/components/contextmenus/UserContextMenu.jsx:103
-msgid "Block"
-msgstr ""
-
-#: src/components/contextmenus/ChannelContextMenu.jsx:46
-msgid "Mute"
-msgstr ""
-
-#: src/components/windows/Help.jsx:15
-#: src/components/windows/Settings.jsx:92
-msgctxt "keybinds"
-msgid "G"
-msgstr ""
-
-#: src/components/windows/Help.jsx:16
-#: src/components/windows/Settings.jsx:100
-msgctxt "keybinds"
-msgid "X"
-msgstr ""
-
-#: src/components/windows/Settings.jsx:108
-msgctxt "keybinds"
-msgid "N"
-msgstr ""
-
-#: src/components/windows/Settings.jsx:116
-msgctxt "keybinds"
-msgid "M"
-msgstr ""
-
-#: src/components/windows/Help.jsx:17
-#: src/components/windows/Settings.jsx:171
-msgctxt "keybinds"
-msgid "H"
-msgstr ""
-
-#: src/components/windows/Help.jsx:18
-msgctxt "keybinds"
-msgid "R"
-msgstr ""
-
-#: src/components/windows/Help.jsx:19
-msgctxt "keybinds"
-msgid "Q"
-msgstr ""
-
-#: src/components/windows/Help.jsx:20
-msgctxt "keybinds"
-msgid "E"
-msgstr ""
-
-#: src/components/windows/Help.jsx:21
-msgctxt "keybinds"
-msgid "W"
-msgstr ""
-
-#: src/components/windows/Help.jsx:22
-msgctxt "keybinds"
-msgid "A"
-msgstr ""
-
-#: src/components/windows/Help.jsx:23
-msgctxt "keybinds"
-msgid "S"
-msgstr ""
-
-#: src/components/windows/Help.jsx:24
-msgctxt "keybinds"
-msgid "D"
-msgstr ""
-
-#: src/components/windows/Help.jsx:25
-msgctxt "keybinds"
-msgid "P"
-msgstr ""
-
-#: src/components/windows/Help.jsx:32
-msgctxt "keybinds"
-msgid "Shift"
-msgstr ""
-
-#: src/components/windows/Help.jsx:33
-msgctxt "keybinds"
-msgid "C"
-msgstr ""
-
-#: src/components/TemplateSettings.jsx:66
-msgctxt "keybinds"
-msgid "T"
 msgstr ""

@@ -10,22 +10,14 @@ export default (req, res, next) => {
     return;
   }
   const { origin } = req.headers;
-  logger.info(`CORS check for origin: ${origin}`);
-
   const host = origin.slice(origin.indexOf('//') + 2);
-  logger.info(`Extracted host: ${host}`);
-  logger.info(`CORS_HOSTS: ${JSON.stringify(CORS_HOSTS)}`);
 
   /*
    * form .domain.tld will accept both domain.tld and x.domain.tld
    */
   const isAllowed = CORS_HOSTS.some((c) => {
-    const matches = c === host || (c.startsWith('.') && (host.endsWith(c) || host === c.slice(1)));
-    logger.info(`Checking ${c} against ${host}: ${matches}`);
-    return matches;
+    return c === host || (c.startsWith('.') && (host.endsWith(c) || host === c.slice(1)));
   });
-
-  logger.info(`Is allowed: ${isAllowed}`);
 
   if (!isAllowed) {
     next();

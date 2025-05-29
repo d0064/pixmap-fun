@@ -87,7 +87,11 @@ export class ChatProvider {
     this.partialSubstitutions = {
       'ü': 'u',
       'Ü': 'U',
-      'İ': 'i'
+      'İ': 'i',
+      'ngrok-free.app': '[DOMAIN #1 BLOCKED]',
+      'canvasland': '[DOMAIN #2 BLOCKED]',
+      'pixelday': '[DOMAIN #3 BLOCKED]',
+      'https://pixmap.fun/': ''
     };
     this.partialSubstituteRegex = new RegExp(Object.keys(this.partialSubstitutions).join('|'), 'gi');
 
@@ -115,7 +119,7 @@ export class ChatProvider {
     */
     this.fullSubstitutions = {
       '[n]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[il1!\\|o0])+[g]+[g]*(?:[a\\@]+|[e]+[r]+)[s\\$]*': 'Wolf', // Nigger
-      '[f]+[a\\@]+[g]+(?:(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+|[t]+)*[s\$]*': 'Fox', // Faggot
+      '[f]+[a\\@]+[g]+[g]*(?:(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+|[t]+)*[s\$]*': 'Fox', // Faggot
       '[c]+[u]+[n]+[t]+[s\\$]*': 'Gorilla', // Cunt
       '[r]+[e]+[t]+[a\\@]+[r]+[d]+[s\\$]*': 'Duck', // Retard
       '[b]+[a\\@]+[s\\$]+[t]+[a\\@]+[r]+[d]+[s\\$]*': 'Raccoon', // Bastard
@@ -124,9 +128,11 @@ export class ChatProvider {
       '[m]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[t]+[h]+[e]+[r]+[f]+[u]+[c]+[k]+(?:[a\\@]|[e]+[r]+)*[s\\$]*': 'Chimpanzee', // Motherfucker
       '[p]+[e]+[d]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+(?:[p]+[h]+[il1!\\|]+[e]+)*[s\\$]*': 'Koala', // Pedo(phile)
       '[s\\$]+[il1!\\|]+[u]+[t]+[s\\$]*': 'Hamster', // Slut
-      '[t]+[r]+[a\\@]+[n]+(?:[y]+|[il1!\\|]+[e]+)[s\\$]*': 'Chameleon', // Tranny
+      '[t]+[r]+[a\\@]+[n]+[n]*(?:[y]+|[il1!\\|]+[e]+)[s\\$]*': 'Chameleon', // Tranny
       '[b]+[il1!\\|]+[m]+[b]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[s\\$]*': 'Woodchuck', // Bimbo
-      '[c]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[u]+[g]+[a\\@]+[r]+[s\\$]*': 'Platypus' // Cougar
+      '[c]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[u]+[g]+[a\\@]+[r]+[s\\$]*': 'Platypus', // Cougar
+      '[c]+[a\\@]+[n]+[v]+[a\\@]+[s\\$]+[il1!\\|]+[a\\@]+[n]+[d]+(?:[\\.]*[n]+[e]+[t]+)*': '[DOMAIN #2 BLOCKED]', // canvasland.net
+      '[p]+[il1!\\|]+[x]+[e]+[il1!\\|]+[d]+[a\\@]+[y]+(?:[s\\$]*|[\\.]*[n]+[e]+[t]+)*': '[DOMAIN #3 BLOCKED]' // pixeldays.fun
     }
     this.fillerFullSubstitutions = '[~\`!@#\\$%\\^&\\*\\(\\)_\\+-=\\[\\]\\|\\{};:,\\.\\/<>\\?\"\']*'; // Filler text b.e't-w~e`e|n characters
     this.regExToAddFillerToFullSubstitutions = /([\]\)][\+\*]*)(?=[\[\(])(?!$)/g; // Matches "]" or ")" followed by 0 or more "+" or "*" followed by 1 "[" or "("
@@ -171,7 +177,7 @@ export class ChatProvider {
       '|[\u{10E80}-\u{111DF}]' + // Yezidi "𐺀", Arabic Extended C "𐻂", Old Sogdian "𐼀", Sogdian "𐼰", Old Uyghur "𐽰", Chorasmian "𐾰", Elymaic "𐿠", Brahmi "𑀐", Kaithi "𑂀", Sora Sompeng "𑃐", Chakma "𑄃", Mahajani "𑅐", Sharada "𑆀"
       '|[\u{111E0}-\u{116FF}]' + // Sinhala Archaic Numbers "𑇡", Khojki "𑈀", Multani "𑊀", Khudawadi "𑊰", Grantha "𑌀", Tuli-Tigalari "𑎀", Newa "𑐀", Tirhuta "𑒀", Siddham "𑖀", Modi "𑘀", Mongolian Supplement "𑙠", Takri "𑚀", Myanmar Extended C "𑛐"
       '|[\u{11700}-\u{11B5F}]' + // Ahom "𑜀", Dogra "𑠀", Warang Citi "𑢠", Dives Akuru "𑤀", Nandinagari "𑦠", Zanabazar Square "𑨀", Soyombo "𑩐", Unified Canadian Aboriginal Syllabics Extended A "𑪰", Pau Chin Hau "𑫀", Devanagari Extended A "𑫀"
-      '|[\u{11BC0}-\u{1247F}]' + // Sunuwar "𑯀", Bhaiksuki "𑰀", Marchen "𑱰", Masaram Gondi "𑴀", Gunjala Gondi "𑵠", Makasar "𑻠", Kawi "𑼀", Lisu Supplement "𑾰", Tamil Supplement "𑿀", Cuneiform "�", Cuneiform Numbers and Punctuation "�"
+      '|[\u{11BC0}-\u{1247F}]' + // Sunuwar "𑯀", Bhaiksuki "𑰀", Marchen "𑱰", Masaram Gondi "𑴀", Gunjala Gondi "𑵠", Makasar "𑻠", Kawi "𑼀", Lisu Supplement "𑾰", Tamil Supplement "𑿀", Cuneiform " ", Cuneiform Numbers and Punctuation " "
       '|[\u{12480}-\u{1613F}]' + // Early Dynastic Cuneiform "𒒀", Cypro-Minoan "𒾐", Egyptian Hieroglyphs "𓀀", Egyptian Hieroglyph Format Controls "𓐰", Egyptian Hieroglyph Extended A "𓑠", Anatolian Hieroglyphs "𔐀", Gurung Khema "𖄀"
       '|[\u{16800}-\u{18AFF}]' + // Bamum Supplement "𖠀", Mro "𖩀", Tangsa "𖩰", Bassa Vah "𖫐", Pahawh Hmong "𖬀", Kirat Rai "𖵀", Medefaidrin "𖹀", Miao "𖼀", Ideographic Symbols and Punctuation "𖿠", Tangut "𗀀", Tangut Components "𘠀"
       '|[\u{18B00}-\u{1BCAF}]' + // Khitan Small Script "𘬀", Tangut Supplement "𘴀", Kana Extended B "𚿰", Kana Supplement "𛀀", Kana Extended A "𛄀", Small Kana Extension "𛄲", Nushu "𛅰", Duployan "𛰀", Shorthand Format Controls "𛲠"
@@ -938,7 +944,7 @@ export class ChatProvider {
           
         case 'starting':
         case 'active':
-          return `The void is located at coordinates (${x}, ${y}).`;
+          return `The void is located near coordinates (${x}, ${y}).`;
           
         case 'ended':
           return 'The void has disappeared. Wait for the next event!';
@@ -964,6 +970,7 @@ export class ChatProvider {
     message,
     channelId,
   ) {
+
     const { id } = user;
     const { t } = user.ttag;
     const { name } = user;

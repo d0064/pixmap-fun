@@ -18,9 +18,10 @@ const clientConfig = require('../webpack.config.client.js');
 let langs = 'all';
 let doBuildServer = false;
 let doBuildClient = false;
-let parallel = false;
+let parallel = true;
 let recursion = false;
 let onlyValidate = false;
+let fastLangs = false;
 for (let i = 0; i < process.argv.length; i += 1) {
   switch (process.argv[i]) {
     case '--langs': {
@@ -42,6 +43,9 @@ for (let i = 0; i < process.argv.length; i += 1) {
       break;
     case '--validate':
       onlyValidate = true;
+      break;
+    case '--fastlangs':
+      fastLangs = true;
       break;
     default:
       // nothing
@@ -247,7 +251,8 @@ async function buildClientsSync(avlangs) {
 
 function buildClientsParallel(avlangs) {
   const st = Date.now();
-  const numProc = 3;
+  // Use number of CPU cores - 1 to leave one core free for other tasks
+  const numProc = Math.max(1, require('os').cpus().length - 1);
   let nump = Math.floor(avlangs.length / numProc);
   if (!nump) nump = 1;
 
@@ -260,6 +265,34 @@ function buildClientsParallel(avlangs) {
     promises.push(buildClientsSync(avlangs));
   }
   return Promise.all(promises);
+}
+
+/*
+ * Check if a language file has been modified since last build
+ */
+function hasLanguageChanged(lang) {
+  const langDir = path.resolve(__dirname, '..', 'i18n');
+  const langFile = path.join(langDir, `${lang}.po`);
+  const ssrLangFile = path.join(langDir, `ssr-${lang}.po`);
+  const distDir = path.resolve(__dirname, '..', 'dist', 'public', 'i18n');
+  const distFile = path.join(distDir, `${lang}.json`);
+  const distSsrFile = path.join(distDir, `ssr-${lang}.json`);
+
+  if (!fs.existsSync(langFile) || !fs.existsSync(ssrLangFile)) {
+    return true;
+  }
+
+  const langStats = fs.statSync(langFile);
+  const ssrLangStats = fs.statSync(ssrLangFile);
+
+  if (!fs.existsSync(distFile) || !fs.existsSync(distSsrFile)) {
+    return true;
+  }
+
+  const distStats = fs.statSync(distFile);
+  const distSsrStats = fs.statSync(distSsrFile);
+
+  return langStats.mtime > distStats.mtime || ssrLangStats.mtime > distSsrStats.mtime;
 }
 
 async function build() {
@@ -291,7 +324,25 @@ async function build() {
     process.exit(1);
     return;
   }
-  console.log('Building', avlangs.length, 'locales:', avlangs);
+
+  // If fastlangs is enabled, filter out languages that haven't changed
+  if (fastLangs) {
+    const changedLangs = [];
+    for (const lang of avlangs) {
+      if (hasLanguageChanged(lang)) {
+        changedLangs.push(lang);
+      }
+    }
+    if (changedLangs.length === 0) {
+      console.log('No language files have changed. Skipping build.');
+      process.exit(0);
+      return;
+    }
+    console.log('Building only changed languages:', changedLangs);
+    avlangs = changedLangs;
+  } else {
+    console.log('Building', avlangs.length, 'locales:', avlangs);
+  }
 
   const brokenLangs = validateLangs(avlangs);
   if (brokenLangs.length) {

@@ -23,13 +23,13 @@ import getiid from './getiid';
 import shards from './shards';
 import banme from './banme';
 import getData from './data';
+import factions from './factions';
 
 const router = express.Router();
 
 // CORS handling
 router.use((req, res, next) => {
   const origin = req.headers.origin;
-  logger.info(`API request from origin: ${origin}`);
   
   res.set({
     'Access-Control-Allow-Origin': origin || 'https://pixmap.fun',
@@ -40,7 +40,6 @@ router.use((req, res, next) => {
   });
 
   if (req.method === 'OPTIONS') {
-    logger.info('Handling OPTIONS preflight request');
     res.sendStatus(200);
     return;
   }
@@ -131,6 +130,9 @@ router.use('/auth', auth);
 router.get('/data', getData);
 
 router.get('/idbaninfo', idbaninfo);
+
+// Mount factions routes
+router.use('/factions', factions);
 
 // Add proper error handling middleware
 router.use((err, req, res, next) => {
