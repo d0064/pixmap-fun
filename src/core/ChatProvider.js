@@ -778,13 +778,19 @@ export class ChatProvider {
 
         // Check if the user is banned
         if (userData.banned === 1) {
-          // Fetch ban details
-          const banInfo = await query('SELECT ban_reason, ban_expiration, moderator FROM Users WHERE id = ?', [userData.id]);
+          // Fetch ban details with moderator name
+          const banInfo = await query(`
+            SELECT u.ban_reason, u.ban_expiration, u.moderator, m.name as mod_name 
+            FROM Users u 
+            LEFT JOIN Users m ON u.moderator = m.id 
+            WHERE u.id = ?
+          `, [userData.id]);
 
-        if (banInfo.length > 0) {
-          const banDetails = banInfo[0];
+          if (banInfo.length > 0) {
+            const banDetails = banInfo[0];
             const expiration = banDetails.ban_expiration ? moment(banDetails.ban_expiration).format('YYYY-MM-DD HH:mm:ss') : 'Permanent';
-            return `User "${userData.name}" is banned for: ${banDetails.ban_reason}, expires at: ${expiration}, moderated by: ${banDetails.moderator}`;
+            const modInfo = banDetails.mod_name ? `${banDetails.mod_name} (${banDetails.moderator})` : banDetails.moderator;
+            return `User "${userData.name}" is banned for: ${banDetails.ban_reason}, expires at: ${expiration}, moderated by: ${modInfo}`;
           }
         } else if (userData.banned === 0) {
           return `User "${userData.name}" is not banned.`; 

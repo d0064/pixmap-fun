@@ -33,8 +33,10 @@ async function idbaninfo(req, res, next) {
             return res.status(200).json({ message: 'You are not banned' });
         }
 
+        const modInfo = banDetails.mod_name ? `${banDetails.mod_name} (${banDetails.moderator})` : banDetails.moderator;
+
         return res.status(200).json({
-            moderator: banDetails.mod_name ? `${banDetails.mod_name} (${banDetails.moderator})` : banDetails.moderator,
+            moderator: modInfo,
             duration,
             reason: banDetails.ban_reason,
         });

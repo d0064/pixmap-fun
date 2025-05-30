@@ -491,8 +491,6 @@ function ModWatchtools() {
 // 'coord', 'clr', 'ts', 'user', 'uuid', 'string', 'number', 'flag', 'cid'
 
 
-
-
 function PixelVisualiser({ canvasId, canvases }) {
   const [iid, setIid] = useState('');
   const [tl, setTl] = useState('');
@@ -501,54 +499,37 @@ function PixelVisualiser({ canvasId, canvases }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [frames, setFrames] = useState([]);
+  const [dims, setDims] = useState(null);
   const [params, setParams] = useState(null);
   const [currentFrame, setCurrentFrame] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
 
   const canvasRef = useRef(null);
   const lineToggleRef = useRef(null);
-  const playRef = useRef(null);
 
-  const parseCoord = str => {
+  useEffect(() => {
+    if (dims && frames.length) {
+      const canvas = canvasRef.current;
+      canvas.width = dims.widthPx * dims.scale;
+      canvas.height = dims.heightPx * dims.scale;
+      drawFrame(currentFrame);
+    }
+  }, [dims, frames, currentFrame]);
+
+  const parseCoord = (str) => {
     const nums = str.match(/-?\d+/g);
     if (!nums || nums.length < 2) throw new Error('Invalid coordinate format: ' + str);
-    return [parseInt(nums[0], 10), parseInt(nums[1], 10)];
+    return nums.slice(0, 2).map(n => parseInt(n, 10));
   };
 
-  // draw a single frame index
-  const drawFrame = idx => {
-    if (!canvasRef.current || !params || frames.length === 0) return;
-    try {
-      const ctx = canvasRef.current.getContext('2d');
-      if (!ctx) return;
-      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-      const showLines = lineToggleRef.current?.checked;
-      for (let i = 0; i <= idx && i < frames.length; i++) {
-        const f = frames[i];
-        if (!f?.col || f.x == null || f.y == null || f.scale == null) continue;
-        // draw pixel
-        ctx.fillStyle = `rgb(${f.col[0]},${f.col[1]},${f.col[2]})`;
-        ctx.fillRect(f.x, f.y, f.scale, f.scale);
-        // draw line
-        if (showLines && i > 0) {
-          const p = frames[i - 1];
-          if (!p?.x || !p?.y || p.scale == null) continue;
-          ctx.strokeStyle = 'red'; ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(p.x + p.scale / 2, p.y + p.scale / 2);
-          ctx.lineTo(f.x + f.scale / 2, f.y + f.scale / 2);
-          ctx.stroke();
-        }
-      }
-    } catch (err) {
-      console.error('drawFrame error:', err);
-    }
-  };
-    if (!canvasRef.current || !params || idx < 0 || idx >= frames.length) return;
-    const ctx = canvasRef.current.getContext('2d');
+  const drawFrame = (idx) => {
+    const canvas = canvasRef.current;
+    if (!canvas || !params) return;
+    const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     const showLines = lineToggleRef.current?.checked;
+
     for (let i = 0; i <= idx; i++) {
       const f = frames[i];
       if (!f) continue;
@@ -556,23 +537,19 @@ function PixelVisualiser({ canvasId, canvases }) {
       ctx.fillRect(f.x, f.y, f.scale, f.scale);
       if (showLines && i > 0) {
         const p = frames[i - 1];
-        if (p) {
-          ctx.strokeStyle = 'red'; ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(p.x + p.scale / 2, p.y + p.scale / 2);
-          ctx.lineTo(f.x + f.scale / 2, f.y + f.scale / 2);
-          ctx.stroke();
-        }
+        ctx.beginPath();
+        ctx.moveTo(p.x + p.scale / 2, p.y + p.scale / 2);
+        ctx.lineTo(f.x + f.scale / 2, f.y + f.scale / 2);
+        ctx.strokeStyle = 'red';
+        ctx.lineWidth = 1;
+        ctx.stroke();
       }
     }
   };
 
-  // handle fetch and setup
   const handleVisualise = async () => {
     setSubmitting(true);
     setError('');
-    clearTimeout(playRef.current);
-    setIsPlaying(false);
     try {
       const offset = parseInterval(since);
       if (!offset) throw new Error('Invalid time format');
@@ -581,99 +558,92 @@ function PixelVisualiser({ canvasId, canvases }) {
       const [x2i, y2i] = parseCoord(br);
       const [x1, x2] = x1i < x2i ? [x1i, x2i] : [x2i, x1i];
       const [y1, y2] = y1i < y2i ? [y1i, y2i] : [y2i, y1i];
-      const form = new FormData();
-      form.append('watchaction', 'all');
-      form.append('canvasid', canvasId);
-      form.append('ulcoor', `${x1}_${y1}`);
-      form.append('brcoor', `${x2}_${y2}`);
-      form.append('time', String(Date.now() - offset));
-      form.append('iid', iid);
 
-      const res = await fetch(`${shardOrigin}/api/modtools`, { method: 'POST', credentials: 'include', body: form });
+      const res = await fetch(`${shardOrigin}/api/modtools`, {
+        method: 'POST',
+        credentials: 'include',
+        body: new URLSearchParams({
+          watchaction: 'all',
+          canvasid: canvasId,
+          ulcoor: `${x1}_${y1}`,
+          brcoor: `${x2}_${y2}`,
+          time: String(Date.now() - offset),
+          iid,
+        }),
+      });
+
       const data = await res.json();
       const rows = Array.isArray(data) ? data : data.rows;
       if (!rows?.length) throw new Error('No pixels returned');
-
       rows.sort((a, b) => a[3] - b[3]);
+
       const coords = rows.map(r => r[1].split(',').map(Number));
-      const xs = coords.map(c => c[0]), ys = coords.map(c => c[1]);
-      const minX = Math.min(...xs), minY = Math.min(...ys);
+      const xs = coords.map(c => c[0]);
+      const ys = coords.map(c => c[1]);
+      const minX = Math.min(...xs);
+      const minY = Math.min(...ys);
       const buf = 10;
       const scale = 4;
       const gx1 = minX - buf;
       const gy1 = minY - buf;
-
       const widthPx = Math.max(...xs) - gx1 + buf + 1;
       const heightPx = Math.max(...ys) - gy1 + buf + 1;
-      const canvas = canvasRef.current;
-      canvas.width = widthPx * scale;
-      canvas.height = heightPx * scale;
+      setDims({ widthPx, heightPx, scale });
 
       const startTime = rows[0][3];
       const colors = canvases[canvasId]?.colors || [];
       const newFrames = rows.map(r => {
         const [x, y] = r[1].split(',').map(Number);
-        return { x: (x - gx1) * scale, y: (y - gy1) * scale, col: colors[r[2]] || [0, 0, 0], delay: Math.max(1, Math.floor((r[3] - startTime) / 50)), scale };
+        return {
+          x: (x - gx1) * scale,
+          y: (y - gy1) * scale,
+          col: colors[r[2]] || [0, 0, 0],
+          delay: Math.max(1, Math.floor((r[3] - startTime) / 50)),
+          scale
+        };
       });
 
       setParams({ scale });
       setFrames(newFrames);
-      setCurrentFrame(0);
-      setTimeout(() => setIsPlaying(true), 0);
     } catch (e) {
-      setError(e.message || 'Unknown error');
+      setError(e.message);
     } finally {
       setSubmitting(false);
     }
   };
 
-  // autoplay effect
-  useEffect(() => {
-    if (!isPlaying || !frames.length) return;
-    const animate = idx => {
-      drawFrame(idx);
-      setCurrentFrame(idx);
-      if (idx < frames.length - 1) {
-        playRef.current = setTimeout(() => animate(idx + 1), frames[idx].delay);
-      }
-    };
-    animate(0);
-    return () => clearTimeout(playRef.current);
-  }, [isPlaying, frames]);
-
-  // redraw when currentFrame changes via slider
-  useEffect(() => {
-    if (!isPlaying) drawFrame(currentFrame);
-  }, [currentFrame]);
+  const handleSlider = (e) => {
+    const idx = Number(e.target.value);
+    setCurrentFrame(idx);
+  };
 
   return (
     <div className="content">
       <hr />
-      <p><strong>{t`Visualise pixels in an area + animate`}</strong></p>
+      <p><strong>Visualise pixels in an area</strong></p>
       {error && <p style={{ color: 'red' }}>{error}</p>}
-      <p>{t`IID`}: <input value={iid} onChange={e => setIid(e.target.value)} placeholder="xxxx-xxxxx-xxxx" /></p>
-      <p>{t`Top-left corner`}: <input value={tl} onChange={e => setTl(e.target.value)} placeholder="X_Y or URL" /></p>
-      <p>{t`Bottom-right corner`}: <input value={br} onChange={e => setBr(e.target.value)} placeholder="X_Y or URL" /></p>
-      <p>{t`Since`}: <input value={since} onChange={e => setSince(e.target.value)} placeholder="1d" /></p>
+      <p>IID: <input value={iid} onChange={e => setIid(e.target.value)} placeholder="xxxx-xxxxx-xxxx" /></p>
+      <p>Top-left corner: <input value={tl} onChange={e => setTl(e.target.value)} placeholder="X_Y" /></p>
+      <p>Bottom-right corner: <input value={br} onChange={e => setBr(e.target.value)} placeholder="X_Y" /></p>
+      <p>Since: <input value={since} onChange={e => setSince(e.target.value)} placeholder="1d" /></p>
       <p>
         <label>
-          <input type="checkbox" ref={lineToggleRef} onChange={() => { clearTimeout(playRef.current); setIsPlaying(false); }} />{' '}{t`Show red lines`}
+          <input type="checkbox" ref={lineToggleRef} /> Show red lines
         </label>
       </p>
-      <button onClick={handleVisualise} disabled={submitting}>{submitting ? '...' : t`Visualise & Animate`}</button>
+      <button onClick={handleVisualise} disabled={submitting}>
+        {submitting ? '...' : 'Visualise'}
+      </button>
 
-      {frames.length > 0 && (
-        <div style={{ marginTop: '1em', textAlign: 'center' }}>
+      {frames.length > 0 && dims && (
+        <div style={{ textAlign: 'center', marginTop: '1em' }}>
           <canvas ref={canvasRef} style={{ border: '1px solid #000' }} />
           <input
             type="range"
-            disabled={!frames.length || !params}
             min={0}
             max={frames.length - 1}
             value={currentFrame}
-            onMouseDown={() => { clearTimeout(playRef.current); setIsPlaying(false); }}
-            onChange={e => setCurrentFrame(Number(e.target.value))}
-            onMouseUp={() => setIsPlaying(true)}
+            onChange={handleSlider}
             style={{ width: '100%' }}
           />
         </div>
@@ -681,8 +651,5 @@ function PixelVisualiser({ canvasId, canvases }) {
     </div>
   );
 }
-
-
-
 
 export default React.memo(ModWatchtools);
