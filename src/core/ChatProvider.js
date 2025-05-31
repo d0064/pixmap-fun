@@ -116,23 +116,24 @@ export class ChatProvider {
       i/l -> [il1!\\|]
       s -> [s\\$]
       a -> [a\\@]
+      e -> [e3]
     */
     this.fullSubstitutions = {
-      '[n]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[il1!\\|o0])+[g]+[g]*(?:[a\\@]+|[e]+[r]+)[s\\$]*': 'Wolf', // Nigger
+      '[n]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[il1!\\|o0])+[g]+[g]*(?:[a\\@]+[h]*|[e3]*[r]+|[u]+[r]+)*[s\\$]*': 'Wolf', // Nigger
       '[f]+[a\\@]+[g]+[g]*(?:(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+|[t]+)*[s\$]*': 'Fox', // Faggot
       '[c]+[u]+[n]+[t]+[s\\$]*': 'Gorilla', // Cunt
-      '[r]+[e]+[t]+[a\\@]+[r]+[d]+[s\\$]*': 'Duck', // Retard
+      '[r]+[e3]+[t]+[a\\@]+[r]+[d]+[s\\$]*': 'Duck', // Retard
       '[b]+[a\\@]+[s\\$]+[t]+[a\\@]+[r]+[d]+[s\\$]*': 'Raccoon', // Bastard
-      '[w]+[h]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[r]+[e]+[s\\$]*': 'Goat', // Whore
-      '[b]+[il1!\\|]+[t]+[c]+[h]+[e]*[s\\$]*': 'Hyena', // Bitch
-      '[m]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[t]+[h]+[e]+[r]+[f]+[u]+[c]+[k]+(?:[a\\@]|[e]+[r]+)*[s\\$]*': 'Chimpanzee', // Motherfucker
-      '[p]+[e]+[d]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+(?:[p]+[h]+[il1!\\|]+[e]+)*[s\\$]*': 'Koala', // Pedo(phile)
+      '[w]+[h]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[r]+[e3]+[s\\$]*': 'Goat', // Whore
+      '[b]+[il1!\\|]+[t]+[c]+[h]+[e3]*[s\\$]*': 'Hyena', // Bitch
+      '[m]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[t]+[h]+[e3]+[r]+[f]+[u]+[c]+[k]+(?:[a\\@]|[e3]+[r]+)*[s\\$]*': 'Chimpanzee', // Motherfucker
+      '[p]+[e3]+[d]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+(?:[p]+[h]+[il1!\\|]+[e3]+)*[s\\$]*': 'Koala', // Pedo(phile)
       '[s\\$]+[il1!\\|]+[u]+[t]+[s\\$]*': 'Hamster', // Slut
-      '[t]+[r]+[a\\@]+[n]+[n]*(?:[y]+|[il1!\\|]+[e]+)[s\\$]*': 'Chameleon', // Tranny
+      '[t]+[r]+[a\\@]+[n]+[n]*(?:[y]+|[il1!\\|]+[e3]+)[s\\$]*': 'Chameleon', // Tranny
       '[b]+[il1!\\|]+[m]+[b]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[s\\$]*': 'Woodchuck', // Bimbo
       '[c]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[u]+[g]+[a\\@]+[r]+[s\\$]*': 'Platypus', // Cougar
-      '[c]+[a\\@]+[n]+[v]+[a\\@]+[s\\$]+[il1!\\|]+[a\\@]+[n]+[d]+(?:[\\.]*[n]+[e]+[t]+)*': '[DOMAIN #2 BLOCKED]', // canvasland.net
-      '[p]+[il1!\\|]+[x]+[e]+[il1!\\|]+[d]+[a\\@]+[y]+(?:[s\\$]*|[\\.]*[n]+[e]+[t]+)*': '[DOMAIN #3 BLOCKED]' // pixeldays.fun
+      '[c]+[a\\@]+[n]+[v]+[a\\@]+[s\\$]+[il1!\\|]+[a\\@]+[n]+[d]+(?:[\\.]*[n]+[e3]+[t]+)*': '[DOMAIN #2 BLOCKED]', // canvasland.net
+      '[p]+[il1!\\|]+[x]+[e3]+[il1!\\|]+[d]+[a\\@]+[y]+(?:[s\\$]*|[\\.]*[n]+[e3]+[t]+)*': '[DOMAIN #3 BLOCKED]' // pixeldays.fun
     }
     this.fillerFullSubstitutions = '[~\`!@#\\$%\\^&\\*\\(\\)_\\+-=\\[\\]\\|\\{};:,\\.\\/<>\\?\"\']*'; // Filler text b.e't-w~e`e|n characters
     this.regExToAddFillerToFullSubstitutions = /([\]\)][\+\*]*)(?=[\[\(])(?!$)/g; // Matches "]" or ")" followed by 0 or more "+" or "*" followed by 1 "[" or "("
