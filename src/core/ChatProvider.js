@@ -119,7 +119,7 @@ export class ChatProvider {
       e -> [e3]
     */
     this.fullSubstitutions = {
-      '[n]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[il1!\\|o0])+[g]+[g]*(?:[a\\@]+[h]*|[e3]*[r]+|[u]+[r]+)*[s\\$]*': 'Wolf', // Nigger
+      '[n]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[il1!\\|o0])+[g]+[g]*(?:[a\\@]+.*|[e3]*[r]+.*|[u]+[r]+.*)*[s\\$]*': 'Wolf', // Nigger
       '[f]+[a\\@]+[g]+[g]*(?:(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+|[t]+)*[s\$]*': 'Fox', // Faggot
       '[c]+[u]+[n]+[t]+[s\\$]*': 'Gorilla', // Cunt
       '[r]+[e3]+[t]+[a\\@]+[r]+[d]+[s\\$]*': 'Duck', // Retard
@@ -1104,6 +1104,8 @@ export class ChatProvider {
       displayCountry = 'to';
     } else if (user.id === 1384) {
       displayCountry = 'fa';
+    } else if (user.id === 237286) {
+      displayCountry = 'lv';
     }
 
     // If the user is not email verified
