@@ -99,21 +99,6 @@ const RegUser = sequelize.define('User', {
     type: DataTypes.DATE,
     allowNull: true,
   },
-
-  // Add faction-related fields
-  totalFactionPixels: {
-    type: DataTypes.BIGINT.UNSIGNED,
-    defaultValue: 0
-  },
-  dailyFactionPixels: {
-    type: DataTypes.BIGINT.UNSIGNED,
-    defaultValue: 0,
-    allowNull: false
-  },
-  lastFactionPixelReset: {
-    type: DataTypes.DATE,
-    defaultValue: DataTypes.NOW
-  }
 }, {
   timestamps: true,
   updatedAt: false,

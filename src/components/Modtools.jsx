@@ -13,6 +13,7 @@ import Watchtools from './ModWatchtools';
 import IIDTools from './ModIIDtools';
 import ModIntelTools from './ModIntelTools';
 import ModAnnounceTools from './ModAnnounceTools';
+import ModConnectionTools from './ModConnectionTools';
 
 const CONTENT = {
   Canvas: Canvastools,
@@ -21,6 +22,7 @@ const CONTENT = {
   IID: IIDTools,
   Intel: ModIntelTools,
   Announce: ModAnnounceTools,
+  Connections: ModConnectionTools,
 };
 
 function Modtools() {

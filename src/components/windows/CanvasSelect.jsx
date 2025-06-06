@@ -27,14 +27,7 @@ const CanvasSelect = () => {
     <div className="content">
       <p>
         {t`Select the canvas you want to use.
-Every canvas is unique and has different palettes, cooldown and requirements.
-Archived canvases can be accessed here:`}&nbsp;
-        <span
-          role="button"
-          tabIndex={0}
-          className="modallink"
-          onClick={() => link('ARCHIVE')}
-        >{t`Archive`}</span>
+Every canvas is unique and has different palettes, cooldown and requirements.`}&nbsp;
       </p>
       {
         Object.keys(canvases)

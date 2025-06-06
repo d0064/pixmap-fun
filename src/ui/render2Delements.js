@@ -17,30 +17,55 @@ export function renderPlaceholder(
   scale,
 ) {
   const viewportCtx = $viewport.getContext('2d');
-
   const { hover, palette, selectedColor } = state.canvas;
+  const brushSize = state.gui?.brushSize || 1;
+  const showGrid = state.gui?.showGrid;
+  if (!hover) return;
 
-  const [sx, sy] = worldToScreen(view, scale, $viewport, hover);
+  // Center brush on hover cell
+  const half = Math.floor(brushSize / 2);
+  const [centerX, centerY] = hover;
 
+  for (let dx = -half; dx <= half; dx++) {
+    for (let dy = -half; dy <= half; dy++) {
+      const px = centerX + dx;
+      const py = centerY + dy;
+      // Get screen coordinates for this cell
+      const [sx, sy] = worldToScreen(view, scale, $viewport, [px, py]);
+      // Determine color: template overlay or selected
+      let color = palette.colors[selectedColor];
+      if (state.templates?.ovEnabled && templateLoader.ready) {
+        const templateColor = templateLoader.getColorOfPixel(state.canvas.canvasId, px, py);
+        if (templateColor) {
+          color = `rgba(${templateColor[0]},${templateColor[1]},${templateColor[2]},0.7)`;
+        }
+      }
+      // Draw border (grid) if enabled
+      if (showGrid) {
   viewportCtx.save();
-  viewportCtx.translate(sx + (scale / 2), sy + (scale / 2));
-  const angle = Math.sin(Date.now() / 250) / 4;
-  viewportCtx.rotate(angle);
-  viewportCtx.fillStyle = '#000';
+        viewportCtx.strokeStyle = '#000';
+        viewportCtx.lineWidth = Math.max(1, scale * 0.08);
+        viewportCtx.strokeRect(
+          Math.round(sx),
+          Math.round(sy),
+          Math.ceil(scale),
+          Math.ceil(scale),
+        );
+        viewportCtx.restore();
+      }
+      // Draw the cell (slightly transparent)
+      viewportCtx.save();
+      viewportCtx.globalAlpha = 0.5;
+      viewportCtx.fillStyle = color;
   viewportCtx.fillRect(
-    -(scale * (PLACEHOLDER_SIZE / 2)) - PLACEHOLDER_BORDER,
-    -(scale * (PLACEHOLDER_SIZE / 2)) - PLACEHOLDER_BORDER,
-    (scale * PLACEHOLDER_SIZE) + (2 * PLACEHOLDER_BORDER),
-    (scale * PLACEHOLDER_SIZE) + (2 * PLACEHOLDER_BORDER),
-  );
-  viewportCtx.fillStyle = palette.colors[selectedColor];
-  viewportCtx.fillRect(
-    -scale * (PLACEHOLDER_SIZE / 2),
-    -scale * (PLACEHOLDER_SIZE / 2),
-    scale * PLACEHOLDER_SIZE,
-    scale * PLACEHOLDER_SIZE,
+        Math.round(sx),
+        Math.round(sy),
+        Math.ceil(scale),
+        Math.ceil(scale),
   );
   viewportCtx.restore();
+    }
+  }
 }
 
 
@@ -51,23 +76,35 @@ export function renderPotatoPlaceholder(
   scale,
 ) {
   const viewportCtx = $viewport.getContext('2d');
-
   const { palette, selectedColor, hover } = state.canvas;
+  const brushSize = state.gui?.brushSize || 1;
+  if (!hover) return;
 
-  const [sx, sy] = worldToScreen(view, scale, $viewport, hover);
+  // Center brush on hover cell
+  const half = Math.floor(brushSize / 2);
+  const [centerX, centerY] = hover;
 
-  viewportCtx.save();
-  viewportCtx.fillStyle = '#000';
-  viewportCtx.fillRect(sx - 1, sy - 1, 4, scale + 2);
-  viewportCtx.fillRect(sx - 1, sy - 1, scale + 2, 4);
-  viewportCtx.fillRect(sx + scale - 2, sy - 1, 4, scale + 2);
-  viewportCtx.fillRect(sx - 1, sy + scale - 2, scale + 1, 4);
-  viewportCtx.fillStyle = palette.colors[selectedColor];
-  viewportCtx.fillRect(sx, sy, 2, scale);
-  viewportCtx.fillRect(sx, sy, scale, 2);
-  viewportCtx.fillRect(sx + scale - 1, sy, 2, scale);
-  viewportCtx.fillRect(sx, sy + scale - 1, scale, 2);
-  viewportCtx.restore();
+  for (let dx = -half; dx <= half; dx++) {
+    for (let dy = -half; dy <= half; dy++) {
+      const px = centerX + dx;
+      const py = centerY + dy;
+      // Get screen coordinates for this cell
+      const [sx, sy] = worldToScreen(view, scale, $viewport, [px, py]);
+      // Draw potato cross for this cell
+      viewportCtx.save();
+      viewportCtx.fillStyle = '#000';
+      viewportCtx.fillRect(sx - 1, sy - 1, 4, scale + 2);
+      viewportCtx.fillRect(sx - 1, sy - 1, scale + 2, 4);
+      viewportCtx.fillRect(sx + scale - 2, sy - 1, 4, scale + 2);
+      viewportCtx.fillRect(sx - 1, sy + scale - 2, scale + 1, 4);
+      viewportCtx.fillStyle = palette.colors[selectedColor];
+      viewportCtx.fillRect(sx, sy, 2, scale);
+      viewportCtx.fillRect(sx, sy, scale, 2);
+      viewportCtx.fillRect(sx + scale - 1, sy, 2, scale);
+      viewportCtx.fillRect(sx, sy + scale - 1, scale, 2);
+      viewportCtx.restore();
+    }
+  }
 }
 
 

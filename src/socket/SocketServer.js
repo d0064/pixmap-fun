@@ -48,8 +48,16 @@ class SocketServer {
   // Map<number, Array>
   CHUNK_CLIENTS;
   KNOWN_BOT_SIGNATURES;
+  BOT_PATTERNS;
   blacklistedUsers;
   blacklistedIPs;
+  // New connection tracking maps
+  connectionsByIP;
+  connectionsByID;
+  connectionsByIID;
+  connectionAttempts;
+  // Add new property for bot behavior tracking
+  BOT_BEHAVIOR;
 
   constructor() {
     this.CHUNK_CLIENTS = new Map();
@@ -72,8 +80,52 @@ class SocketServer {
       'near'
     ];
 
+    // Add patterns for detecting obfuscated bot code
+    this.BOT_PATTERNS = [
+      /function\(\w+,\w+\)\{const\s+\w+=a0_\w+,/i,  // Specific obfuscation pattern with a0_ prefix
+      /while\(!!\[\]\)\{try\{const\s+\w+=-parseInt/i,  // Specific while loop with parseInt pattern
+      /catch\(\w+\)\{\w+\[\'push\'\]\(\w+\[\'shift\'\]\(\)\)\}/i,  // Specific catch pattern
+      /_0x[a-f0-9]{4,}/i,  // Obfuscated variable pattern
+      /kappa\.lol/i,  // Domain pattern
+      /GM_xmlhttpRequest/i,  // Tampermonkey specific
+      /unsafeWindow/i,  // Tampermonkey specific
+      /@require/i,  // Tampermonkey specific
+      /@grant/i,  // Tampermonkey specific
+      /@match/i,  // Tampermonkey specific
+      /@namespace/i,  // Tampermonkey specific
+      /@version/i,  // Tampermonkey specific
+      /@description/i,  // Tampermonkey specific
+      /@author/i,  // Tampermonkey specific
+      /@icon/i,  // Tampermonkey specific
+      /@exclude/i,  // Tampermonkey specific
+      /id="[A-F]{10,}"/i,  // Random ID pattern
+      /class="[A-F]{10,}"/i,  // Random class pattern
+      /bis_skin_checked="1"/i,  // Bot UI element marker
+      /TemplateCoords/i,  // Bot UI element
+      /strategy/i,  // Bot UI element
+      /optimizer/i,  // Bot UI element
+      /reverse/i,  // Bot UI element
+      /shufflePixels/i,  // Bot UI element
+      /nonIdealEdges/i,  // Bot UI element
+      /zeroCd/i,  // Bot UI element
+      /Pick image/i,  // Bot UI element
+      /on\/off/i,  // Bot UI element
+      /online:/i,  // Bot UI element
+      /canvas:/i,  // Bot UI element
+      /info:/i,  // Bot UI element
+      /cd:/i,  // Bot UI element
+      /alr:/i,  // Bot UI element
+      /end:/i,  // Bot UI element
+      /last:/i,  // Bot UI element
+      /teleport/i  // Bot UI element
+    ];
+
     this.blacklistedUsers = new Set();
     this.blacklistedIPs = new Set();
+    this.connectionsByIP = new Map();
+    this.connectionsByID = new Map();
+    this.connectionsByIID = new Map();
+    this.connectionAttempts = new Map();
 
     this.broadcastPixelBuffer = this.broadcastPixelBuffer.bind(this);
     this.reloadUser = this.reloadUser.bind(this);
@@ -99,6 +151,8 @@ class SocketServer {
     });
 
     wss.on('connection', (ws, req) => {
+      const ip = req.headers['x-real-ip'] || req.socket.remoteAddress;
+      
       ws.timeLastMsg = Date.now();
       ws.connectedTs = ws.timeLastMsg;
       ws.canvasId = null;
@@ -106,25 +160,23 @@ class SocketServer {
       ws.user = user;
       ws.chunkCnt = 0;
 
-      const ip = req.headers['x-real-ip'] || req.socket.remoteAddress;
-
       // Check if user or IP is blacklisted using blacklistManager
       blacklistManager.isBlacklisted(user.id, ip).then(isBlacklisted => {
         if (isBlacklisted) {
-          logger.warn(`Blocked blacklisted user ${user.id} (${ip}) attempting to connect`);
+          logger.warn(`Blocked blacklisted user ${user.id} (${ip})`);
           ws.close(1008, 'You have been detected for using Litedonkey, You wont be able to appeal');
           return;
         }
 
         // Check for known bot signatures using blacklistManager
-        if (blacklistManager.isBot(req.headers, ip)) {
+        if (this.isBot(req.headers, ip)) {
           // Add user and IP to blacklist and ban them
           blacklistManager.addToBlacklist(user.id, ip, user.name, user.iid);
-          logger.warn(`Permanently blacklisted and banned user ${user.id} (${ip}) for using LiteDonkey`);
+          logger.warn(`Banned bot user ${user.id} (${ip})`);
           
           // Kill all connections from this IP
           const killedConnections = this.killAllWsByUerIp(ip);
-          logger.warn(`Killed ${killedConnections} existing connections for banned bot user ${user.id} (${ip})`);
+          logger.warn(`Killed ${killedConnections} connections for banned bot`);
           
           // Close this connection
           ws.close(1008, 'You have been detected for using Litedonkey, You wont be able to appeal');
@@ -134,12 +186,13 @@ class SocketServer {
         ws.send(dehydrateOnlineCounter(socketEvents.onlineCounter));
 
         ws.on('error', (e) => {
-          logger.error(`WebSocket Client Error for ${ws.user.name}: ${e.message}`);
+          logger.error(`WebSocket error for ${ws.user.name}: ${e.message}`);
         });
 
         ws.on('close', () => {
           ipCounter.delete(ip);
           this.deleteAllChunks(ws);
+          this.untrackConnection(ws);
         });
 
         ws.on('message', (data, isBinary) => {
@@ -257,6 +310,15 @@ class SocketServer {
   async handleUpgrade(request, socket, head) {
     const { headers } = request;
     const ip = getIPFromRequest(request);
+    
+    // Check for bot patterns
+    if (this.isBot(headers, ip)) {
+      logger.warn(`Blocked bot connection from ${ip}`);
+      socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+
     // trigger proxycheck
     isIPAllowed(ip);
     /*
@@ -482,8 +544,8 @@ class SocketServer {
   onlineCounterBroadcast() {
     try {
       const online = {};
-      online.total = ipCounter.amount() || 0;
       const ipsPerCanvas = {};
+      const uniqueIPs = new Set(); // Track unique IPs across all canvases
       const it = this.wss.clients.keys();
       let client = it.next();
       while (!client.done) {
@@ -493,23 +555,27 @@ class SocketServer {
         ) {
           const { canvasId } = ws;
           const { ip } = ws.user;
-          // only count unique IPs per canvas
+          
+          // Track unique IPs across all canvases
+          uniqueIPs.add(ip);
+          
+          // Track per canvas
           if (!ipsPerCanvas[canvasId]) {
-            ipsPerCanvas[canvasId] = [ip];
-          } else if (ipsPerCanvas[canvasId].includes(ip)) {
-            client = it.next();
-            continue;
-          } else {
-            ipsPerCanvas[canvasId].push(ip);
+            ipsPerCanvas[canvasId] = new Set();
           }
-          //--
-          if (!online[canvasId]) {
-            online[canvasId] = 0;
-          }
-          online[canvasId] += 1;
+          ipsPerCanvas[canvasId].add(ip);
         }
         client = it.next();
       }
+
+      // Set total to actual unique IPs
+      online.total = uniqueIPs.size;
+
+      // Set per canvas counts
+      Object.keys(ipsPerCanvas).forEach((canvasId) => {
+        online[canvasId] = ipsPerCanvas[canvasId].size;
+      });
+
       socketEvents.broadcastOnlineCounter(online);
     } catch (err) {
       logger.error(`WebSocket online broadcast error: ${err.message}`);
@@ -593,6 +659,81 @@ class SocketServer {
     }
   }
 
+  // Add method to check for bot patterns
+  isBot(headers, ip) {
+    const userAgent = headers['user-agent'] || '';
+    const referer = headers.referer || '';
+    const origin = headers.origin || '';
+    
+    // Check for known bot signatures
+    if (this.KNOWN_BOT_SIGNATURES.some(sig => 
+      userAgent.includes(sig) || 
+      referer.includes(sig) || 
+      origin.includes(sig)
+    )) {
+      return true;
+    }
+
+    // Check for obfuscated code patterns
+    const allHeaders = `${userAgent} ${referer} ${origin}`;
+    if (this.BOT_PATTERNS.some(pattern => pattern.test(allHeaders))) {
+      return true;
+    }
+
+    // Check for bot UI elements in page content
+    try {
+      // Get the page content from the request
+      const pageContent = headers['sec-websocket-protocol'] || '';
+      
+      // Check for bot UI elements
+      if (this.BOT_PATTERNS.some(pattern => pattern.test(pageContent))) {
+        logger.warn(`Detected bot UI elements from ${ip}`);
+        return true;
+      }
+
+      // Check for random ID/class patterns
+      const randomIdPattern = /id="[A-F]{10,}"/i;
+      const randomClassPattern = /class="[A-F]{10,}"/i;
+      if (randomIdPattern.test(pageContent) && randomClassPattern.test(pageContent)) {
+        logger.warn(`Detected bot UI with random IDs from ${ip}`);
+        return true;
+      }
+
+      // Check for bot UI markers
+      const botMarkers = [
+        'bis_skin_checked="1"',
+        'TemplateCoords',
+        'strategy',
+        'optimizer',
+        'reverse',
+        'shufflePixels',
+        'nonIdealEdges',
+        'zeroCd',
+        'Pick image',
+        'on/off',
+        'online:',
+        'canvas:',
+        'info:',
+        'cd:',
+        'alr:',
+        'end:',
+        'last:',
+        'teleport'
+      ];
+
+      // If we find multiple bot UI markers, it's likely a bot
+      const foundMarkers = botMarkers.filter(marker => pageContent.includes(marker));
+      if (foundMarkers.length >= 3) {
+        logger.warn(`Detected multiple bot UI elements from ${ip}: ${foundMarkers.join(', ')}`);
+        return true;
+      }
+    } catch (err) {
+      logger.error(`Error checking page content for bot: ${err.message}`);
+    }
+
+    return false;
+  }
+
   async onBinaryMessage(buffer, ws) {
     try {
       const { ip } = ws.user;
@@ -608,16 +749,6 @@ class SocketServer {
         limiterDeltaTime = 10;
         reason = 'deregister chunk spam';
       }
- //     const isLimited = rateLimiter.tick(
- //       ip,
- //       limiterDeltaTime,
- //       reason,
- //       SocketServer.onRateLimitTrigger,
- //     );
- //     if (isLimited) {
- //       return;
- //     }
-      // ----
 
       switch (opcode) {
         case PIXEL_UPDATE_OP: {
@@ -741,6 +872,73 @@ class SocketServer {
         if (!ws.chunkCnt) return;
       }
     }
+  }
+
+  // Add new methods for connection tracking
+  trackConnection(ws) {
+    const { ip } = ws.user;
+    const { id, iid } = ws.user;
+
+    if (!this.connectionsByIP.has(ip)) {
+      this.connectionsByIP.set(ip, new Set());
+    }
+    this.connectionsByIP.get(ip).add(ws);
+
+    if (id) {
+      if (!this.connectionsByID.has(id)) {
+        this.connectionsByID.set(id, new Set());
+      }
+      this.connectionsByID.get(id).add(ws);
+    }
+
+    if (iid) {
+      if (!this.connectionsByIID.has(iid)) {
+        this.connectionsByIID.set(iid, new Set());
+      }
+      this.connectionsByIID.get(iid).add(ws);
+    }
+  }
+
+  untrackConnection(ws) {
+    const { ip } = ws.user;
+    const { id, iid } = ws.user;
+
+    if (this.connectionsByIP.has(ip)) {
+      this.connectionsByIP.get(ip).delete(ws);
+      if (this.connectionsByIP.get(ip).size === 0) {
+        this.connectionsByIP.delete(ip);
+      }
+    }
+
+    if (id && this.connectionsByID.has(id)) {
+      this.connectionsByID.get(id).delete(ws);
+      if (this.connectionsByID.get(id).size === 0) {
+        this.connectionsByID.delete(id);
+      }
+    }
+
+    if (iid && this.connectionsByIID.has(iid)) {
+      this.connectionsByIID.get(iid).delete(ws);
+      if (this.connectionsByIID.get(iid).size === 0) {
+        this.connectionsByIID.delete(iid);
+      }
+    }
+  }
+
+  getConnectionsByIP(ip) {
+    return this.connectionsByIP.get(ip)?.size || 0;
+  }
+
+  getConnectionsByID(id) {
+    return this.connectionsByID.get(id)?.size || 0;
+  }
+
+  getConnectionsByIID(iid) {
+    return this.connectionsByIID.get(iid)?.size || 0;
+  }
+
+  cleanupOldConnections(ip) {
+    // Implementation of cleanupOldConnections method
   }
 }
 

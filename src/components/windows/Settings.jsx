@@ -23,6 +23,7 @@ import {
   selectStyle,
   setChatHistoryLength,
   toggleHeatmap,
+  setBrushSize,
 } from '../../store/actions';
 
 const SettingsItemSelect = ({
@@ -72,6 +73,7 @@ const Settings = () => {
     templatesAvailable,
     chatHistoryLength,
     showHeatmap,
+    brushSize,
   ] = useSelector((state) => [
     state.gui.showGrid,
     state.gui.showPixelNotify,
@@ -87,6 +89,7 @@ const Settings = () => {
     state.templates.available,
     state.gui.chatHistoryLength,
     state.gui.showHeatmap,
+    state.gui.brushSize,
   ], shallowEqual);
 
   const { windows, args } = useSelector((state) => ({
@@ -191,6 +194,14 @@ const Settings = () => {
       >
         {t`Show heatmap of pixel changes (resets daily at 00:00 UTC).`}
       </SettingsItem>
+      <SettingsItemSelect
+        title={t`Brush Size`}
+        values={['1', '2', '3', '4', '5']}
+        selected={String(brushSize)}
+        onSelect={(value) => dispatch(setBrushSize(parseInt(value, 10)))}
+      >
+        {t`Set the brush size for pixel placement (1x1 to 5x5). Each brush action respects cooldown.`}
+      </SettingsItemSelect>
       <SettingsItemSelect
         title={t`Chat History Length`}
         values={['10', '25', '50', '100', '150', '200']}

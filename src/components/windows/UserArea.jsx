@@ -17,8 +17,6 @@ const Converter = React.lazy(() => import(/* webpackChunkName: "user-area-conver
 const Modtools = React.lazy(() => import(/* webpackChunkName: "user-area-modtools" */ '../Modtools'));
 // eslint-disable-next-line max-len
 const Rules = React.lazy(() => import(/* webpackChunkName: "user-area-factions" */ '../Rules'));
-// eslint-disable-next-line max-len
-const Factions = React.lazy(() => import(/* webpackChunkName: "user-area-factions" */ '../Factions'));
 
 const UserArea = () => {
   const name = useSelector((state) => state.user.name);
@@ -65,11 +63,6 @@ const UserArea = () => {
         <div label={t`Rules`}>
           <Suspense fallback={<div>{t`Loading...`}</div>}>
             <Rules />
-          </Suspense>
-        </div>
-        <div label={t`Factions`}>
-          <Suspense fallback={<div>{t`Loading...`}</div>}>
-            <Factions />
           </Suspense>
         </div>
         {userlvl && (

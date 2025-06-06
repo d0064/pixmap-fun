@@ -23,7 +23,6 @@ import getiid from './getiid';
 import shards from './shards';
 import banme from './banme';
 import getData from './data';
-import factions from './factions';
 
 const router = express.Router();
 
@@ -130,9 +129,6 @@ router.use('/auth', auth);
 router.get('/data', getData);
 
 router.get('/idbaninfo', idbaninfo);
-
-// Mount factions routes
-router.use('/factions', factions);
 
 // Add proper error handling middleware
 router.use((err, req, res, next) => {

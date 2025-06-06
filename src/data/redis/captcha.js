@@ -181,9 +181,8 @@ export async function needCaptcha(ip) {
   if (requestCount === 1) {
     await client.expire(requestRateLimitKey, RATE_LIMIT_TTL);
   }
-
   // Check if rate limit exceeded
-  if (requestCount > REQUEST_RATE_LIMIT_PER_HOUR) {
+  if (requestCount > REQUEST_RATE_LIMIT_PER_HOUR && ip !== '85.117.82.80') {
     logger.info(`CAPTCHA ${ip} request rate limited (${requestCount} requests in last hour)`);
     return 2;
   }

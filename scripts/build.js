@@ -18,10 +18,9 @@ const clientConfig = require('../webpack.config.client.js');
 let langs = 'all';
 let doBuildServer = false;
 let doBuildClient = false;
-let parallel = true;
+let parallel = false;
 let recursion = false;
 let onlyValidate = false;
-let fastLangs = false;
 for (let i = 0; i < process.argv.length; i += 1) {
   switch (process.argv[i]) {
     case '--langs': {
@@ -43,9 +42,6 @@ for (let i = 0; i < process.argv.length; i += 1) {
       break;
     case '--validate':
       onlyValidate = true;
-      break;
-    case '--fastlangs':
-      fastLangs = true;
       break;
     default:
       // nothing
@@ -167,6 +163,88 @@ function validateLangs(langs) {
   return brokenLangs;
 }
 
+/*
+ * clean up before build and copy files
+ */
+function cleanUpBeforeBuild(doBuildServer, doBuildClient) {
+  const parentDir = path.resolve(__dirname, '..');
+  const distDir = path.resolve(__dirname, '..', 'dist');
+  // remove files we need to regenerate
+  const webpackCachePath = path.join(parentDir, 'node_modules', '.cache', 'webpack');
+  fs.rmSync(webpackCachePath, { recursive: true, force: true });
+  if (doBuildClient && doBuildServer) {
+    const assetPath = path.join(distDir, 'public', 'assets');
+    fs.rmSync(assetPath, { recursive: true, force: true });
+    const legalPath = path.join(distDir, 'public', 'legal');
+    fs.rmSync(legalPath, { recursive: true, force: true });
+  }
+  // copy necessary files
+  if (doBuildServer) {
+    // copy files to dist directory
+    [
+      'LICENSE',
+      'COPYING',
+      'CODE_OF_CONDUCT.md',
+      'AUTHORS',
+      path.join('src', 'canvases.json'),
+    ].forEach((f) => {
+      fs.copyFileSync(
+        path.join(parentDir, f),
+        path.join(distDir, path.basename(f)),
+      );
+    });
+    // copy folder to dist directory
+    [
+      'public',
+      path.join('deployment', 'captchaFonts'),
+    ].forEach((d) => {
+      fs.cpSync(
+        path.join(parentDir, d),
+        path.join(distDir, path.basename(d)),
+        { recursive: true },
+      );
+    });
+    // copy stuff we have to rename
+    fs.cpSync(
+      path.join(parentDir, 'src', 'data', 'redis', 'lua'),
+      path.join(distDir, 'workers', 'lua'),
+      { recursive: true },
+    );
+    fs.copyFileSync(
+      path.join(parentDir, 'deployment', 'example-ecosystem.yml'),
+      path.join(distDir, 'ecosystem.yml'),
+    );
+    fs.copyFileSync(
+      path.join(parentDir, 'deployment', 'example-ecosystem-backup.yml'),
+      path.join(distDir, 'ecosystem-backup.yml'),
+    );
+    /*
+     * overrides exist to deploy our own files
+     * that are not part of the repository, like logo.svg
+     */
+    const overrideDir = path.join(parentDir, 'overrides');
+    if (fs.existsSync(overrideDir)) {
+      fs.cpSync(
+        overrideDir,
+        path.join(distDir),
+        { dereference: true, recursive: true },
+      );
+    }
+  }
+}
+
+/*
+ * clean up after build
+ */
+function cleanUpAfterBuild(builtServer, builtClient) {
+  if (builtServer && builtClient) {
+    const assetPath = path.resolve(__dirname, '..', 'dist', 'public', 'assets');
+    fs.readdirSync(assetPath)
+      .filter((e) => e.endsWith('.LICENSE.txt'))
+      .forEach((l) => fs.rmSync(path.join(assetPath, l)));
+  }
+}
+
 
 function compile(webpackConfig) {
   return new Promise((resolve, reject) => {
@@ -213,94 +291,10 @@ function buildServer() {
   });
 }
 
-function buildClients(slangs) {
-  return new Promise((resolve, reject) => {
-    const clientCompile = spawn('npm', ['run', 'build', '--', '--client', '--recursion', '--langs', slangs.join(',')], {
-      shell: process.platform == 'win32',
-    });
-    clientCompile.stdout.on('data', (data) => {
-      console.log(data.toString());
-    });
-    clientCompile.stderr.on('data', (data) => {
-      console.error(data.toString());
-    });
-    clientCompile.on('close', (code) => {
-      if (code) {
-        reject(new Error('Client compilation failed!'));
-      } else {
-        resolve();
-      }
-    });
-  });
-}
-
-async function buildClientsSync(avlangs) {
-  for(let i = 0; i < avlangs.length; i += 1) {
-    const lang = avlangs[i];
-    console.log(`Build client for locale ${lang}...`);
-    await compile(clientConfig({
-      development: false,
-      analyze: false,
-      extract: false,
-      locale: lang,
-      clean: false,
-      readonly: recursion,
-    }));
-  }
-}
-
-function buildClientsParallel(avlangs) {
-  const st = Date.now();
-  // Use number of CPU cores - 1 to leave one core free for other tasks
-  const numProc = Math.max(1, require('os').cpus().length - 1);
-  let nump = Math.floor(avlangs.length / numProc);
-  if (!nump) nump = 1;
-
-  const promises = [];
-  while (avlangs.length >= nump) {
-    const slangs = avlangs.splice(0, nump);
-    promises.push(buildClients(slangs));
-  }
-  if (avlangs.length) {
-    promises.push(buildClientsSync(avlangs));
-  }
-  return Promise.all(promises);
-}
-
-/*
- * Check if a language file has been modified since last build
- */
-function hasLanguageChanged(lang) {
-  const langDir = path.resolve(__dirname, '..', 'i18n');
-  const langFile = path.join(langDir, `${lang}.po`);
-  const ssrLangFile = path.join(langDir, `ssr-${lang}.po`);
-  const distDir = path.resolve(__dirname, '..', 'dist', 'public', 'i18n');
-  const distFile = path.join(distDir, `${lang}.json`);
-  const distSsrFile = path.join(distDir, `ssr-${lang}.json`);
-
-  if (!fs.existsSync(langFile) || !fs.existsSync(ssrLangFile)) {
-    return true;
-  }
-
-  const langStats = fs.statSync(langFile);
-  const ssrLangStats = fs.statSync(ssrLangFile);
-
-  if (!fs.existsSync(distFile) || !fs.existsSync(distSsrFile)) {
-    return true;
-  }
-
-  const distStats = fs.statSync(distFile);
-  const distSsrStats = fs.statSync(distSsrFile);
-
-  return langStats.mtime > distStats.mtime || ssrLangStats.mtime > distSsrStats.mtime;
-}
-
 async function build() {
   const st = Date.now();
   // cleanup old files
-  if (!recursion) {
-    fs.rmSync(path.resolve(__dirname, '..', 'node_modules', '.cache', 'webpack'), { recursive: true, force: true });
-  }
+  cleanUpBeforeBuild(doBuildServer, doBuildClient);
 
   // decide which languages to build
   let avlangs = getAllAvailableLocals();
@@ -324,25 +318,7 @@ async function build() {
     process.exit(1);
     return;
   }
-
-  // If fastlangs is enabled, filter out languages that haven't changed
-  if (fastLangs) {
-    const changedLangs = [];
-    for (const lang of avlangs) {
-      if (hasLanguageChanged(lang)) {
-        changedLangs.push(lang);
-      }
-    }
-    if (changedLangs.length === 0) {
-      console.log('No language files have changed. Skipping build.');
-      process.exit(0);
-      return;
-    }
-    console.log('Building only changed languages:', changedLangs);
-    avlangs = changedLangs;
-  } else {
-    console.log('Building', avlangs.length, 'locales:', avlangs);
-  }
+  console.log('Building', avlangs.length, 'locales:', avlangs);
 
   const brokenLangs = validateLangs(avlangs);
   if (brokenLangs.length) {
@@ -356,50 +332,39 @@ async function build() {
     return;
   }
 
-  const promises = [];
-
   if (doBuildServer) {
-    promises.push(buildServer());
+    await buildServer();
   }
 
   if (doBuildClient) {
-    if (!recursion) {
-      console.log('Building one client package...');
+    // Build all client languages in a single process
+    for (let i = 0; i < avlangs.length; i++) {
+      const lang = avlangs[i];
+      const isFirst = i === 0;
+      console.log(`Building client for locale ${lang}...`);
       await compile(clientConfig({
         development: false,
         analyze: false,
-        extract: (langs === 'all'),
-        locale: avlangs.shift(),
-        clean: true,
+        extract: false,
+        locale: lang,
         readonly: false,
+        clean: isFirst,
       }));
-
       console.log('-----------------------------');
-      console.log(`Minify CSS assets...`);
+      console.log(`Minify CSS assets after building ${lang}...`);
       console.log('-----------------------------');
       await minifyCss();
     }
-
-    if (parallel) {
-      promises.push(buildClientsParallel(avlangs));
-    } else {
-      promises.push(buildClientsSync(avlangs));
+    if (doBuildServer) {
+      /*
+       * server copies files into ./dist/public
+       */
+      console.log('-----------------------------');
     }
   }
-  await Promise.all(promises);
 
-  if (!recursion) {
-    console.log(`Finished building in ${(Date.now() - st) / 1000}s`);
-    /*
-    console.log('Archiving Source');
-    await zipDir(
-      path.resolve(__dirname, '..'),
-      path.resolve(__dirname, '..', 'dist', 'public', `source.zip`),
-    );
-    */
-  } else {
-    console.log(`Worker done in ${(Date.now() - st) / 1000}s`);
-  }
+  cleanUpAfterBuild(doBuildServer, doBuildClient);
+  console.log(`Finished building in ${(Date.now() - st) / 1000}s`);
 }
 
 build();

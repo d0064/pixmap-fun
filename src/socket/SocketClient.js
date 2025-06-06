@@ -73,21 +73,24 @@ class SocketClient {
   connect() {
     this.readyState = WebSocket.CONNECTING;
     if (this.ws) {
-      console.log('WebSocket already open, not starting');
+      return;
     }
     this.timeLastConnecting = Date.now();
+
+    // Modified to always connect without fetching a key
     const url = `${
       window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     }//${
       shardHost || window.location.host
     }/ws`;
+
     this.ws = new WebSocket(url);
     this.ws.binaryType = 'arraybuffer';
     this.ws.onopen = this.onOpen.bind(this);
     this.ws.onmessage = this.onMessage.bind(this);
     this.ws.onclose = this.onClose.bind(this);
     this.ws.onerror = (err) => {
-      console.error('Socket encountered error, closing socket', err);
+      console.error('Socket error:', err);
     };
   }
 
@@ -118,7 +121,6 @@ class SocketClient {
     if (this.readyState === WebSocket.OPEN) {
       this.ws.send(msg);
     } else {
-      console.log('Tried sending message when websocket was closed!');
       this.msgQueue.push(msg);
     }
   }

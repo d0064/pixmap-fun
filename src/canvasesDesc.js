@@ -30,7 +30,8 @@ function getCanvases(t) {
     19: t`Art Canvas`,
     20: t`Christmas Canvas`,
     21: t`Grind Canvas`,
-    22: t`Real Earth`
+    22: t`Real Earth`,
+    23: t`Refugee Minimap`
   };
   const canvasDesc = {
     0: t`Our main canvas, a huge map of the world. Place everywhere you like`,
@@ -45,7 +46,8 @@ function getCanvases(t) {
     19: t`Art Canvas to draw arts, No more than 1000x1000 arts allowed or any griefing`,
     20: t`Christmas Canvas! No Griefing allowed`,
     21: t`Grinding Canvas for Grinding only`,
-    22: t`Real Earth Canvas`
+    22: t`Real Earth Canvas`,
+    23: t`Minimap for PixUniverse Players`
   };
   /*
    * no edit below here needed when adding/removing canvas

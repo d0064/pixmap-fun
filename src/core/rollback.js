@@ -31,15 +31,20 @@ export default async function rollbackToDate(
     return 0;
   }
   const dir = path.resolve(__dirname, BACKUP_DIR);
-  // First try to load the incremental tiles for the specific time if provided
-  const incrementalBackupDir = time ? 
-    `${dir}/${date.slice(0, 4)}/${date.slice(4, 6)}/${date.slice(6)}/${canvasId}/${time}` : null;
   const fullBackupDir = `${dir}/${date.slice(0, 4)}/${date.slice(4, 6)}/${date.slice(6)}/${canvasId}/tiles`;
-  
-  // If time is provided and incremental backup exists, use it, otherwise use full backup
-  const backupDir = (time && incrementalBackupDir && fs.existsSync(incrementalBackupDir)) ? 
-    incrementalBackupDir : fullBackupDir;
-  if (!fs.existsSync(backupDir)) {
+  let incrementalBackupDirs = [];
+  if (time) {
+    // Find all incremental backup folders up to and including the requested time
+    const canvasDir = `${dir}/${date.slice(0, 4)}/${date.slice(4, 6)}/${date.slice(6)}/${canvasId}`;
+    if (fs.existsSync(canvasDir)) {
+      const allTimes = fs.readdirSync(canvasDir)
+        .filter(f => f.match(/^\d{4}$/))
+        .sort();
+      incrementalBackupDirs = allTimes.filter(t => t <= time).map(t => `${canvasDir}/${t}`);
+    }
+  }
+  // If no incrementals, fallback to just full backup
+  if (!fs.existsSync(fullBackupDir) && incrementalBackupDirs.length === 0) {
     return 0;
   }
 
@@ -56,12 +61,49 @@ export default async function rollbackToDate(
 
   let totalPxlCnt = 0;
   logger.info(`Loading to chunks from ${ucx} / ${ucy} to ${lcx} / ${lcy} ...`);
-  let empty = false;
-  let emptyBackup = false;
-  let backupChunk;
   for (let cx = ucx; cx <= lcx; cx += 1) {
     for (let cy = ucy; cy <= lcy; cy += 1) {
       let chunk = null;
+      // 1. Load from full backup first
+      let backupChunk = null;
+      let emptyBackup = false;
+      try {
+        backupChunk = await sharp(`${fullBackupDir}/${cx}/${cy}.png`)
+          .ensureAlpha()
+          .raw()
+          .toBuffer();
+        backupChunk = new Uint32Array(backupChunk.buffer);
+        emptyBackup = false;
+        logger.info(`Loaded full backup chunk ${fullBackupDir}/${cx}/${cy}.png`);
+      } catch {
+        logger.info(`Full backup chunk ${fullBackupDir}/${cx}/${cy}.png could not be loaded, assuming empty.`);
+        backupChunk = new Uint32Array(TILE_SIZE * TILE_SIZE);
+        emptyBackup = true;
+      }
+      // 2. Apply incrementals in order
+      for (const incDir of incrementalBackupDirs) {
+        try {
+          const incPath = `${incDir}/${cx}/${cy}.png`;
+          if (fs.existsSync(incPath)) {
+            let incChunk = await sharp(incPath)
+              .ensureAlpha()
+              .raw()
+              .toBuffer();
+            incChunk = new Uint32Array(incChunk.buffer);
+            // Only overwrite non-zero pixels (changed pixels)
+            for (let i = 0; i < incChunk.length; i++) {
+              if (incChunk[i] !== 0) {
+                backupChunk[i] = incChunk[i];
+              }
+            }
+            logger.info(`Applied incremental backup chunk ${incPath}`);
+          }
+        } catch (e) {
+          logger.info(`Could not apply incremental backup chunk for ${incDir}/${cx}/${cy}.png: ${e.message}`);
+        }
+      }
+      // 3. Now backupChunk is the correct state for this chunk at the requested time
+      // Load current chunk from Redis
       try {
         chunk = await RedisCanvas.getChunk(canvasId, cx, cy, TILE_SIZE ** 2);
       } catch (error) {
@@ -71,44 +113,26 @@ export default async function rollbackToDate(
       }
       if (!chunk || !chunk.length) {
         chunk = new Uint8Array(TILE_SIZE * TILE_SIZE);
-        empty = true;
       } else {
         chunk = new Uint8Array(chunk);
-        empty = false;
       }
-      try {
-        emptyBackup = false;
-        backupChunk = await sharp(`${backupDir}/${cx}/${cy}.png`)
-          .ensureAlpha()
-          .raw()
-          .toBuffer();
-        backupChunk = new Uint32Array(backupChunk.buffer);
-      } catch {
-        logger.info(
-          `Backup chunk ${backupDir}/${cx}/${cy}.png could not be loaded, assuming empty.`,
-        );
-        emptyBackup = true;
-      }
+      // Write pixels from backupChunk to chunk
       let pxlCnt = 0;
-      if (!empty || !emptyBackup) {
-        // offset of chunk in image
-        const cOffX = cx * TILE_SIZE + canvasMinXY - x;
-        const cOffY = cy * TILE_SIZE + canvasMinXY - y;
-        let cOff = 0;
-        for (let py = 0; py < TILE_SIZE; py += 1) {
-          for (let px = 0; px < TILE_SIZE; px += 1) {
-            const clrX = cOffX + px;
-            const clrY = cOffY + py;
-            if (clrX >= 0 && clrY >= 0 && clrX < width && clrY < height) {
-              const pixel = (emptyBackup)
-                ? 0 : palette.abgr.indexOf(backupChunk[cOff]);
-              if (pixel !== -1) {
-                chunk[cOff] = pixel;
-                pxlCnt += 1;
-              }
+      const cOffX = cx * TILE_SIZE + canvasMinXY - x;
+      const cOffY = cy * TILE_SIZE + canvasMinXY - y;
+      let cOff = 0;
+      for (let py = 0; py < TILE_SIZE; py += 1) {
+        for (let px = 0; px < TILE_SIZE; px += 1) {
+          const clrX = cOffX + px;
+          const clrY = cOffY + py;
+          if (clrX >= 0 && clrY >= 0 && clrX < width && clrY < height) {
+            const pixel = palette.abgr.indexOf(backupChunk[cOff]);
+            if (pixel !== -1) {
+              chunk[cOff] = pixel;
+              pxlCnt += 1;
             }
-            cOff += 1;
           }
+          cOff += 1;
         }
       }
       if (pxlCnt) {

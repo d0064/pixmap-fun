@@ -45,6 +45,9 @@ const server = http.createServer(app);
 // -----------------------------------------------------------------------------
 const usersocket = new SocketServer();
 const apisocket = new APISocketServer();
+
+export { usersocket };
+
 async function wsupgrade(request, socket, head) {
   const { pathname } = url.parse(request.url);
   try {
@@ -79,8 +82,6 @@ app.use(compression({
     return compression.filter(req, res);
   },
 }));
-
-app.use('/public/factions', express.static(path.join(__dirname, '../public/factions')));
 
 app.use(routes);
 app.use('/api/user', userRoutes);

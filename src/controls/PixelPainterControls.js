@@ -154,29 +154,48 @@ class PixelPainterControls {
     if (state.canvas.isHistoricalView) {
       return;
     }
+    const brushSize = state.gui.brushSize || 1;
+    // Only allow one brush action per cooldown (handled by cooldown logic)
+    // Center the brush on the clicked cell
+    const half = Math.floor(brushSize / 2);
+    // If brushSize is 1, this is the same as before
+    if (brushSize === 1) {
+      PixelPainterControls._placeSinglePixel(store, renderer, cell, colorIndex);
+      return;
+    }
+    // For brush sizes > 1, place a square of pixels
+    const [cx, cy] = cell;
+    const placed = [];
+    for (let dx = -half; dx <= half; dx++) {
+      for (let dy = -half; dy <= half; dy++) {
+        const px = cx + dx;
+        const py = cy + dy;
+        // Use the same color logic as before
+        PixelPainterControls._placeSinglePixel(store, renderer, [px, py], colorIndex, placed);
+      }
+    }
+  }
+
+  // Helper for placing a single pixel, with all the checks from the original logic
+  static _placeSinglePixel(store, renderer, cell, colorIndex = null, placed = undefined) {
+    const state = store.getState();
     const selectedColor = colorIndex
       ?? PixelPainterControls.getWantedColor(state, renderer, cell);
     if (selectedColor === null) {
       return;
     }
     const { viewscale: scale } = renderer;
-
     if (state.gui.autoZoomIn && scale < 8) {
       renderer.updateView([cell[0], cell[1], 12]);
       return;
     }
-
-    // allow placing of pixel just on low zoomlevels
     if (scale < 3) {
       return;
     }
-
     const curColor = renderer.getColorIndexOfPixel(...cell);
     if (selectedColor === curColor) {
       return;
     }
-
-    // placing unset pixel
     if (selectedColor < state.canvas.clrIgnore) {
       const { palette } = state.canvas;
       const { rgb } = palette;
@@ -188,7 +207,6 @@ class PixelPainterControls {
         return;
       }
     }
-
     const { canvasSize } = state.canvas;
     const [x, y] = cell;
     const maxCoords = canvasSize / 2;
@@ -198,10 +216,9 @@ class PixelPainterControls {
     const [i, j] = getChunkOfPixel(canvasSize, x, y);
     const offset = getOffsetOfPixel(canvasSize, x, y);
     pixelTransferController.tryPlacePixel(
-      i, j, offset,
-      selectedColor,
-      curColor,
+      i, j, offset, selectedColor, curColor,
     );
+    if (placed) placed.push([i, j, offset, selectedColor, curColor]);
   }
 
   static getMultiTouchDistance(event) {

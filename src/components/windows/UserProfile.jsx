@@ -54,7 +54,6 @@ const UserProfile = () => {
         <tbody>
           <tr><th>ID</th><td>{profileData.id}</td></tr>
           <tr><th>Name</th><td>{profileData.name}</td></tr>
-          <tr><th>Faction</th><td>{profileData.faction ? profileData.faction.name : 'Not in Faction'}</td></tr>
           <tr><th>Last Login</th><td>{new Date(profileData.lastLogIn).toLocaleString()}</td></tr>
           <tr>
             <th>Bio</th>

@@ -2,7 +2,7 @@
  * Tracks pixel changes for heatmap visualization
  */
 
-const TILE_SIZE = 32; // Standard chunk size
+const TILE_SIZE = 256; // Standard chunk size
 
 class PixelHeatmap {
     constructor() {

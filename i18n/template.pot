@@ -40,6 +40,7 @@ msgstr ""
 msgid "Heatmap OFF"
 msgstr ""
 
+#: src/components/CoordinatesBox.jsx:39
 #: src/controls/keypress.js:223
 msgid "Copied"
 msgstr ""
@@ -60,7 +61,7 @@ msgstr ""
 msgid "Easter Egg OFF"
 msgstr ""
 
-#: src/ui/PixelTransferController.js:73
+#: src/ui/PixelTransferController.js:74
 #: src/ui/PixelTransferController.js:168
 msgid "Timeout"
 msgstr ""
@@ -262,4 +263,46 @@ msgstr ""
 
 #: src/store/actions/fetch.js:242
 msgid "Server answered with gibberish :("
+msgstr ""
+
+#: src/store/middleware/notifications.js:33
+msgid "Your next pixels are ready"
+msgstr ""
+
+#: src/store/middleware/notifications.js:37
+msgid "You can now place more on pixmap.fun :)"
+msgstr ""
+
+#: src/store/middleware/notifications.js:54
+msgid "mentioned you"
+msgstr ""
+
+#: src/store/middleware/notifications.js:58
+msgid "You have new messages in chat"
+msgstr ""
+
+#: src/components/CoordinatesBox.jsx:42
+msgid "Copy to Clipboard"
+msgstr ""
+
+#: src/components/OnlineBox.jsx:35
+msgid "Online Users on Canvas"
+msgstr ""
+
+#: src/components/OnlineBox.jsx:42
+msgid "Total Online Users"
+msgstr ""
+
+#: src/components/OnlineBox.jsx:50
+msgid "Pixels placed"
+msgstr ""
+
+#: src/components/AnnouncementModal.jsx:24
+#, javascript-format
+msgid "Announcement from ${ jsonData.username }"
+msgstr ""
+
+#: src/components/AnnouncementModal.jsx:38
+#, javascript-format
+msgid "Announcement from ${ username }"
 msgstr ""

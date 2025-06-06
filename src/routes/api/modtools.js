@@ -27,6 +27,8 @@ import {
 } from '../../core/adminfunctions';
 import ipIntelligence from '../../core/IPIntelligence';
 import userCorrelation from '../../core/UserCorrelation';
+import { getIIDofIP, getIPofIID } from '../../data/sql/IPInfo';
+import { usersocket as socketServer } from '../../server';
 
 const router = express.Router();
 
@@ -95,6 +97,64 @@ router.post('/', upload.single('image'), async (req, res, next) => {
   };
 
   try {
+    // Connection tracking endpoint
+    if (req.body.connectionaction) {
+      const { connectionaction: type, value } = req.body;
+      if (!value) {
+        res.status(400).send('No value provided');
+        return;
+      }
+
+      let count;
+      switch (type) {
+        case 'ip':
+          count = socketServer.getConnectionsByIP(value);
+          res.status(200).send(`IP ${value} has ${count} active connections`);
+          break;
+        
+        case 'id':
+          // First get the IID for this user ID
+          const userId = parseInt(value, 10);
+          if (Number.isNaN(userId)) {
+            res.status(400).send('Invalid user ID');
+            return;
+          }
+          // Get the IP for this user ID from the socket server
+          const userIPs = Array.from(socketServer.connectionsByID.get(userId) || [])
+            .map(ws => ws.user.ip);
+          if (userIPs.length === 0) {
+            res.status(404).send('No active connections found for this user ID');
+            return;
+          }
+          // Get IIDs for all IPs
+          const iids = await Promise.all(userIPs.map(ip => getIIDofIP(ip)));
+          const validIids = iids.filter(iid => iid);
+          if (validIids.length === 0) {
+            res.status(404).send('No IIDs found for this user ID');
+            return;
+          }
+          // Get total connections across all IIDs
+          count = validIids.reduce((total, iid) => total + socketServer.getConnectionsByIID(iid), 0);
+          res.status(200).send(`User ID ${value} has ${count} active connections across ${validIids.length} IIDs`);
+          break;
+        
+        case 'iid':
+          // First get the IP for this IID
+          const ip = await getIPofIID(value);
+          if (!ip) {
+            res.status(404).send('No IP found for this IID');
+            return;
+          }
+          count = socketServer.getConnectionsByIP(ip);
+          res.status(200).send(`IID ${value} (IP: ${ip}) has ${count} active connections`);
+          break;
+        
+        default:
+          res.status(400).send('Invalid type. Use ip, id, or iid');
+      }
+      return;
+    }
+
     // New enhanced IP intelligence endpoint
     if (req.body.ipintel) {
       const ip = req.body.ip;

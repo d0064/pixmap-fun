@@ -51,6 +51,7 @@ class PixelTransferController {
    */
   async requestFromQueue() {
     const { store } = this;
+    const userId = store.getState().user?.id;
     if (!this.pixelQueue.length) {
       store.dispatch(setPixelsFetching(false));
       return;
@@ -71,7 +72,6 @@ class PixelTransferController {
       };
       store.dispatch(pAlert(
         t`Timeout`,
-        // eslint-disable-next-line max-len
         t`Didn't get an answer from pixelplanet. Try to refresh if this problem persists.`,
         'error',
       ));
