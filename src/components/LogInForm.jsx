@@ -6,20 +6,33 @@ import { useDispatch } from 'react-redux';
 import { t } from 'ttag';
 
 import {
-  validateEMail, validateName, validatePassword,
+  validateEMail,
+  validateName,
+  validatePassword,
 } from '../utils/validation';
 import { requestLogin } from '../store/actions/fetch';
 import { loginUser } from '../store/actions';
 
-
+/**
+ * Perform client‐side validation on the “nameOrEmail” and “password” fields.
+ * Returns an array of error strings, or an empty array if there are no validation issues.
+ */
 function validate(nameoremail, password) {
   const errors = [];
-  const mailerror = (nameoremail.indexOf('@') !== -1)
+
+  // If the input contains an “@”, treat it as email; otherwise as username.
+  const mailError = nameoremail.includes('@')
     ? validateEMail(nameoremail)
     : validateName(nameoremail);
-  if (mailerror) errors.push(mailerror);
-  const passworderror = validatePassword(password);
-  if (passworderror) errors.push(passworderror);
+
+  if (mailError) {
+    errors.push(mailError);
+  }
+
+  const passwordError = validatePassword(password);
+  if (passwordError) {
+    errors.push(passwordError);
+  }
 
   return errors;
 }
@@ -41,51 +54,77 @@ const LogInForm = () => {
   const handleSubmit = async (evt) => {
     evt.preventDefault();
 
-    if (submitting) {
-      return;
-    }
+    // Prevent double‐submitting
+    if (submitting) return;
 
+    // Run client‐side validation first
     const valErrors = validate(nameoremail, password);
     if (valErrors.length > 0) {
       setErrors(valErrors);
       return;
     }
 
+    // If validation passed, send the login request
     setSubmitting(true);
-    const { errors: respErrors, me } = await requestLogin(
-      nameoremail,
-      password,
-    );
-    setSubmitting(false);
-    if (respErrors) {
-      setErrors(respErrors);
-      return;
+    setErrors([]);
+
+    try {
+      // requestLogin should return an object like { errors: [...], me: {...} }
+      const { errors: respErrors, me } = await requestLogin(
+        nameoremail,
+        password
+      );
+
+      // After the request, always clear the submitting flag
+      setSubmitting(false);
+
+      // If the server returned any errors, display them
+      if (respErrors && respErrors.length > 0) {
+        setErrors(respErrors);
+        return;
+      }
+
+      // No errors => dispatch loginUser to store user data in Redux,
+      // and let your app handle the post‐login redirect or state change
+      dispatch(loginUser(me));
+    } catch (err) {
+      // If requestLogin itself threw (network issue, unexpected server error, etc.),
+      // show a generic “server error” message.
+      setSubmitting(false);
+      setErrors([t`Server error, please try again.`]);
     }
-    dispatch(loginUser(me));
   };
 
   return (
     <form onSubmit={handleSubmit}>
-      {errors.map((error) => (
-        <p key={error}><span>{t`Error`}</span>:&nbsp;{error}</p>
+      {/* Render any errors returned from validation or the login request */}
+      {errors.map((error, idx) => (
+        <p key={idx} style={{ color: 'red', margin: '0.5em 0' }}>
+          <strong>{t`Error`}:</strong> {error}
+        </p>
       ))}
+
       <input
         value={nameoremail}
         style={inputStyles}
         onChange={(evt) => setNameOrEmail(evt.target.value)}
         type="text"
         placeholder={t`Name or Email`}
-      /><br />
+        required
+      />
+      <br />
+
       <input
         value={password}
         style={inputStyles}
         onChange={(evt) => setPassword(evt.target.value)}
         type="password"
         placeholder={t`Password`}
+        required
       />
       <p>
-        <button type="submit">
-          {(submitting) ? '...' : t`LogIn`}
+        <button type="submit" disabled={submitting}>
+          {submitting ? '...' : t`LogIn`}
         </button>
       </p>
     </form>

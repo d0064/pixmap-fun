@@ -254,55 +254,67 @@ msgstr ""
 msgid "Minimap for PixUniverse Players"
 msgstr ""
 
-#: src/utils/validation.js:17
+#: src/utils/validation.js:21
 msgid "Email can't be empty."
 msgstr ""
 
-#: src/utils/validation.js:18
+#: src/utils/validation.js:22
 msgid "Email should be at least 5 characters long."
 msgstr ""
 
-#: src/utils/validation.js:19
+#: src/utils/validation.js:23
 msgid "Email can't be longer than 40 characters."
 msgstr ""
 
-#: src/utils/validation.js:20
-msgid "Email should at least contain a dot"
+#: src/utils/validation.js:24
+msgid "Email should at least contain a dot."
 msgstr ""
 
-#: src/utils/validation.js:22
-msgid "Email should contain a @"
-msgstr ""
-
-#: src/utils/validation.js:29
-msgid "Name can't be empty."
-msgstr ""
-
-#: src/utils/validation.js:30
-msgid "Name must be at least 2 characters long"
+#: src/utils/validation.js:27
+msgid "Email should contain a @."
 msgstr ""
 
 #: src/utils/validation.js:31
-msgid "Name must be shorter than 26 characters"
+msgid "Invalid email format."
 msgstr ""
 
-#: src/utils/validation.js:35
-msgid "Name can only contain English letters and numbers."
+#: src/utils/validation.js:34
+msgid "Your email looks shady."
+msgstr ""
+
+#: src/utils/validation.js:37
+msgid "Your Email looks shady."
+msgstr ""
+
+#: src/utils/validation.js:43
+msgid "Name can't be empty."
 msgstr ""
 
 #: src/utils/validation.js:44
+msgid "Name must be at least 2 characters long"
+msgstr ""
+
+#: src/utils/validation.js:45
+msgid "Name must be shorter than 26 characters"
+msgstr ""
+
+#: src/utils/validation.js:49
+msgid "Name can only contain English letters and numbers."
+msgstr ""
+
+#: src/utils/validation.js:58
 msgid "Name contains invalid character like @, /, \\ or #"
 msgstr ""
 
-#: src/utils/validation.js:60
+#: src/utils/validation.js:74
 msgid "No password given."
 msgstr ""
 
-#: src/utils/validation.js:63
+#: src/utils/validation.js:77
 msgid "Password must be at least 6 characters long."
 msgstr ""
 
-#: src/utils/validation.js:66
+#: src/utils/validation.js:80
 msgid "Password must be shorter than 60 characters."
 msgstr ""
 
@@ -351,6 +363,10 @@ msgstr ""
 msgid "Submit"
 msgstr ""
 
+#: src/routes/api/baninfo.js:32
+msgid "You are not banned"
+msgstr ""
+
 #: src/routes/api/modtools.js:57
 msgid "You are not logged in"
 msgstr ""
@@ -363,42 +379,9 @@ msgstr ""
 msgid "Just admins can do that"
 msgstr ""
 
-#: src/routes/api/baninfo.js:32
-msgid "You are not banned"
-msgstr ""
-
-#: src/routes/api/auth/logout.js:11
-msgid "You are not even logged in."
-msgstr ""
-
-#: src/routes/api/auth/delete_account.js:65
-#: src/routes/api/auth/logout.js:20
-msgid "Server error when logging out."
-msgstr ""
-
-#: src/routes/api/auth/change_mail.js:44
-#: src/routes/api/auth/change_passwd.js:34
-#: src/routes/api/auth/delete_account.js:36
-msgid "You are not authenticated."
-msgstr ""
-
-#: src/routes/api/auth/delete_account.js:46
-msgid "Muted Users can not delete their account."
-msgstr ""
-
-#: src/routes/api/auth/change_mail.js:53
-#: src/routes/api/auth/change_passwd.js:43
-#: src/routes/api/auth/delete_account.js:55
-msgid "Incorrect password!"
-msgstr ""
-
 #: src/routes/api/auth/change_mail.js:22
 #: src/routes/api/auth/register.js:24
 msgid "This email provider is not allowed"
-msgstr ""
-
-#: src/routes/api/auth/change_mail.js:62
-msgid "Muted Users can not do this."
 msgstr ""
 
 #: src/routes/api/auth/register.js:31
@@ -450,6 +433,35 @@ msgstr ""
 msgid ""
 "Your mail verification code is invalid or already expired :(, please "
 "request a new one."
+msgstr ""
+
+#: src/routes/api/auth/change_mail.js:44
+#: src/routes/api/auth/change_passwd.js:34
+#: src/routes/api/auth/delete_account.js:36
+msgid "You are not authenticated."
+msgstr ""
+
+#: src/routes/api/auth/change_mail.js:53
+#: src/routes/api/auth/change_passwd.js:43
+#: src/routes/api/auth/delete_account.js:55
+msgid "Incorrect password!"
+msgstr ""
+
+#: src/routes/api/auth/delete_account.js:46
+msgid "Muted Users can not delete their account."
+msgstr ""
+
+#: src/routes/api/auth/delete_account.js:65
+#: src/routes/api/auth/logout.js:20
+msgid "Server error when logging out."
+msgstr ""
+
+#: src/routes/api/auth/change_mail.js:62
+msgid "Muted Users can not do this."
+msgstr ""
+
+#: src/routes/api/auth/logout.js:11
+msgid "You are not even logged in."
 msgstr ""
 
 #: src/ssr/RedirectionPage.jsx:19

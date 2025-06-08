@@ -93,14 +93,48 @@ router.post('/restore_password', restore_password);
 
 router.post('/register', register);
 
-router.post('/local', passport.authenticate('json'), async (req, res) => {
-  const { user } = req;
-  const me = await getMe(user, req.lang);
-  logger.info(`User ${user.id} logged in with mail/password.`);
-  res.json({
-    success: true,
-    me,
-  });
+router.post('/local', (req, res, next) => {
+  passport.authenticate('json', { session: false }, (err, user, info) => {
+    if (err) {
+      console.error('Passport encountered an error:', err);
+      return res.status(500).json({
+        success: false,
+        message: 'Internal authentication error',
+      });
+    }
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: info?.message || 'Authentication failed',
+      });
+    }
+
+    req.logIn(user, { session: true }, async (loginErr) => {
+      if (loginErr) {
+        console.error('req.logIn error:', loginErr);
+        return res.status(500).json({
+          success: false,
+          message: 'Failed to establish session',
+        });
+      }
+
+      try {
+        const me = await getMe(user, req.lang || 'en');
+        logger.info(`User ${user.id} logged in with email/password and session initialized.`);
+        return res.json({
+          success: true,
+          me,
+        });
+      } catch (profileErr) {
+        console.error('Error fetching user profile:', profileErr);
+        return res.status(500).json({
+          success: false,
+          message: 'Failed to fetch user data after login',
+        });
+      }
+    });
+  })(req, res, next);
 });
 
 export default router;

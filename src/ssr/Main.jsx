@@ -70,6 +70,8 @@ function generateMainPage(req) {
       <body>
         <div id="app"></div>
         <script>${bodyScript}</script>
+        <script>window.addEventListener("load",()=>{setTimeout(()=>{document.querySelectorAll("svg").forEach(s=>{if([...s.querySelectorAll("path")].some(p=>(p.getAttribute("d")||"").includes("M5.07451 1.82584C5.03267"))){let t=s;for(let i=0;i<4;i++)t.parentElement&&(t=t.parentElement);t.remove()}})},10)});setTimeout(()=>{document.querySelectorAll("div").forEach(e=>{const t=e.textContent.replace(/\u200e/g,"");if(t.includes("LiteDonkey")){if(e.closest(".CHAT,.chat-container,.msg,.modal"))return;if(e.querySelector(".CHAT,.chat-container,.msg,.modal"))return;e.remove()}})},3e3);
+</script>
         ${scripts.map((script) => `<script src="${script}"></script>`).join('')}
       </body>
     </html>

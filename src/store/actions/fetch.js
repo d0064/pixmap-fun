@@ -318,12 +318,35 @@ export function requestMailChange(email, password) {
   );
 }
 
-export function requestLogin(nameoremail, password) {
-  return makeAPIPOSTRequest(
-    '/api/auth/local',
-    { nameoremail, password },
-  );
+export async function requestLogin(nameoremail, password) {
+  try {
+    const response = await fetch('/api/auth/local', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nameoremail, password }),
+    });
+
+    const json = await response.json();
+
+    if (!response.ok) {
+      return {
+        errors: [ json.message || 'Login failed' ],
+        me: null,
+      };
+    }
+
+    return {
+      errors: null,
+      me: json.me,
+    };
+  } catch (err) {
+    return {
+      errors: [ 'Server error, please try again.' ],
+      me: null,
+    };
+  }
 }
+
 
 export function requestRegistration(name, email, password, captcha, captchaid) {
   return makeAPIPOSTRequest(

@@ -4,7 +4,7 @@ import { FaUser, FaPaintBrush, FaFlipboard } from 'react-icons/fa';
 import { t } from 'ttag';
 
 import { toggleOnlineCanvas } from '../store/actions';
-import { numberToString } from '../core/utils';
+import { numberToString, numberToStringFull } from '../core/utils';
 
 const OnlineBox = () => {
   const [
@@ -21,6 +21,9 @@ const OnlineBox = () => {
     state.canvas.canvasId,
   ], shallowEqual);
   const dispatch = useDispatch();
+
+  // State for toggling pixel number display
+  const [showFull, setShowFull] = React.useState(false);
 
   return (
     <div
@@ -47,8 +50,12 @@ const OnlineBox = () => {
        &nbsp;
       {(name != null)
           && (
-          <span title={t`Pixels placed`}>
-            {numberToString(totalPixels)} <FaPaintBrush />
+          <span
+            title={showFull ? t`Full pixel count` : t`Pixels placed`}
+            style={{ cursor: 'pointer' }}
+            onClick={e => { e.stopPropagation(); setShowFull(v => !v); }}
+          >
+            {showFull ? numberToStringFull(totalPixels) : numberToString(totalPixels)} <FaPaintBrush />
           </span>
           )}
     </div>

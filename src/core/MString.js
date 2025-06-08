@@ -192,37 +192,35 @@ export default class MString {
    */
   checkIfCoords() {
     // First check if it's a full URL to pixmap.fun
-    if (this.txt.slice(this.iter).match(/^https?:\/\/pixmap\.fun\/#[a-z],[-\d,]+/i)) {
-      const match = this.txt.slice(this.iter).match(/^(https?:\/\/pixmap\.fun\/#[a-z],[-\d,]+)/i)[0];
+    if (this.txt.slice(this.iter).match(/^https?:\/\/pixmap\.fun\/#([a-z]+),[-\d,]+/i)) {
+      const match = this.txt.slice(this.iter).match(/^(https?:\/\/pixmap\.fun\/#([a-z]+),[-\d,]+)/i)[0];
       this.iter += match.length;
       return match.substring(match.indexOf('#') + 1);
     }
 
     // Then check for direct coordinate format
     let cIter = this.iter;
-    
     // Skip the # if present
     if (this.txt[cIter] === '#') {
       cIter++;
     }
-
-    // Check for canvas identifier
-    if (!this.txt[cIter]?.match(/[a-z]/i)) {
+    // Check for multi-letter canvas identifier
+    let idStart = cIter;
+    while (cIter < this.txt.length && /[a-z]/i.test(this.txt[cIter])) {
+      cIter++;
+    }
+    if (cIter === idStart) {
       return null;
     }
-    cIter++;
-
     // Must have comma after identifier
     if (this.txt[cIter] !== ',') {
       return null;
     }
     cIter++;
-
     // Parse the numbers
     let commaCount = 0;
     let hasDigit = false;
     const start = this.iter;
-    
     while (cIter < this.txt.length && !MString.isWhiteSpace(this.txt[cIter])) {
       const chr = this.txt[cIter];
       if (chr === ',') {
@@ -238,13 +236,10 @@ export default class MString {
       }
       cIter++;
     }
-
     // Must have final number after last comma
     if (!hasDigit) return null;
-
     // Must have 2 or 3 commas (3 or 4 numbers total)
     if (commaCount < 2 || commaCount > 3) return null;
-
     const coords = this.txt.slice(start, cIter);
     this.iter = cIter;
     return coords;

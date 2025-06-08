@@ -13,6 +13,8 @@ import { getIPv6Subnet } from '../utils/ip';
 // Number of days to read logs for
 const LOG_DAYS = 14;
 
+const SECONDS_PER_DAY = 60 * 60 * 24;
+
 /**
  * Constructs an array of log file paths for the last `days` days (including today).
  * @param {number} days — number of days to include (defaults to LOG_DAYS).
@@ -33,6 +35,17 @@ function findLogFiles(days = LOG_DAYS) {
     files.push(`${PIXELLOGGER_PREFIX}${yy}-${mm}-${dd}.log`);
   }
   return files;
+}
+
+/**
+ * Calculates how many days have passed since `time`, with a minimum of 1.
+ * @param {number} time — UNIX timestamp (seconds).
+ * @returns {number} — days since `time`, rounded up.
+ */
+function daysSince(time) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const diff = nowSec - time;
+  return diff > 0 ? Math.ceil(diff / SECONDS_PER_DAY) : 1;
 }
 
 /**
@@ -68,7 +81,7 @@ export async function getIIDSummary(iid, time) {
   const cids = {};
 
   try {
-    const files = findLogFiles(); // uses LOG_DAYS
+    const files = findLogFiles(daysSince(time)); // uses LOG_DAYS
     await parseFiles(files, parts => {
       const [tsStr, ipFull,, cid, x, y,, clrStr] = parts;
       const ts = parseInt(tsStr, 10);
@@ -117,7 +130,7 @@ export async function getIIDPixels(iid, time, maxRows = 1200) {
   const pixels = [];
 
   try {
-    const files = findLogFiles();
+    const files = findLogFiles(daysSince(time));
     await parseFiles(files, parts => {
       const [tsStr, ipFull,, cid, x, y,, clrStr] = parts;
       const ts = parseInt(tsStr, 10);
@@ -168,7 +181,7 @@ export async function getSummaryFromArea(
   }
 
   try {
-    const files = findLogFiles();
+    const files = findLogFiles(daysSince(time));
     await parseFiles(files, parts => {
       const [tsStr, ipFull, uidStr, cid, x, y,, clrStr] = parts;
       const ts = parseInt(tsStr, 10);
@@ -272,7 +285,7 @@ export async function getPixelsFromArea(
   }
 
   try {
-    const files = findLogFiles();
+    const files = findLogFiles(daysSince(time));
     await parseFiles(files, parts => {
       const [tsStr, ipFull, uidStr, cid, x, y,, clrStr] = parts;
       const ts = parseInt(tsStr, 10);

@@ -27,7 +27,7 @@ import canvases from './canvases';
 const USER_THRESHOLD = 2000;
 // steps in minutes for event stages
 // STEPS[5] is event duration, adjusted from 10 to 8 on 2022.04.26
-const STEPS = [30, 10, 2, 1, 0, -8, -15, -40, -60];
+const STEPS = [30, 10, 2, 1, 0, -8, -30, -32, -68];
 // const STEPS = [4, 3, 2, 1, 0, -1, -2, -3, -4];
 // gap between events in min, starting 1h after last event
 // so 60 is a 2h gap, has to be higher than first and highest STEP numbers
@@ -96,7 +96,7 @@ class RpgEvent {
         fac /= 2;
         break;
       case 2:
-        fac *= 1;
+        fac *= 2;
         break;
       default:
         // nothing
@@ -265,7 +265,7 @@ class RpgEvent {
         this.eventState = 7;
         const [x, y] = this.eventArea;
         const [xNear, yNear] = [x, y].map((z) => {
-          const rand = Math.random() * 3000 - 500;
+          const rand = Math.random() * 2000 - 400;
           return Math.floor(z + TILE_SIZE * 1.5 + rand);
         });
         RpgEvent.broadcastChatMessage(

@@ -9,19 +9,33 @@
  */
 
 import { t } from 'ttag';
+import forbiddenDomainsRaw from './forbidden-domains.json';
 
 // eslint-disable-next-line no-useless-escape, max-len
-const mailTester = /^[-!#$%&'*+\/0-9=?A-Z^_a-z{|}~](\.?[-!#$%&'*+\/0-9=?A-Z^_a-z`{|}~])*@[a-zA-Z0-9](-*\.?[a-zA-Z0-9])*\.[a-zA-Z](-?[a-zA-Z0-9])+$/;
+const mailTester =
+  /^[-!#$%&'*+\/0-9=?A-Z^_a-z{|}~](\.?[-!#$%&'*+\/0-9=?A-Z^_a-z`{|}~])*@[a-zA-Z0-9](-*\.?[a-zA-Z0-9])*\.[a-zA-Z](-?[a-zA-Z0-9])+$/;
+
+const forbiddenDomains = forbiddenDomainsRaw.map(d => d.toLowerCase().trim());
 
 export function validateEMail(email) {
   if (!email) return t`Email can't be empty.`;
   if (email.length < 5) return t`Email should be at least 5 characters long.`;
   if (email.length > 40) return t`Email can't be longer than 40 characters.`;
-  if (email.indexOf('.') === -1) return t`Email should at least contain a dot`;
-  if (email.split('').filter((x) => x === '@').length !== 1) {
-    return t`Email should contain a @`;
+  if (!email.includes('.')) return t`Email should at least contain a dot.`;
+
+  const atMatches = email.match(/@/g) || [];
+  if (atMatches.length !== 1) return t`Email should contain a @.`;
+
+  const [ , domain = '' ] = email.split('@');
+  const d = domain.toLowerCase().trim();
+  if (!d) return t`Invalid email format.`;
+
+  if (forbiddenDomains.includes(d)) {
+    return t`Your email looks shady.`;
   }
-  if (!mailTester.test(email)) return 'Your Email looks shady';
+
+  if (!mailTester.test(email)) return t`Your Email looks shady.`;
+
   return false;
 }
 

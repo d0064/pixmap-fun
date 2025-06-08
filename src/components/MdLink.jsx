@@ -27,13 +27,27 @@ const MdLink = ({ href, title, refEmbed }) => {
 
   // handle pixelplanet and pixmap links differently
   if ((desc === window.location.hostname || desc === 'pixmap.fun') && href.includes('/#')) {
+    // If href is already a full URL, use it as-is
+    if (href.startsWith('http://') || href.startsWith('https://')) {
+      return (
+        <a 
+          href={href}
+          style={{ color: '#007bff', textDecoration: 'underline', cursor: 'pointer' }}
+          onClick={(e) => {
+            e.preventDefault();
+            window.location.href = href;
+          }}
+        >
+          {title || href}
+        </a>
+      );
+    }
     // grab everything after the # since we need the full path
     const path = href.substring(href.indexOf('#'));
     // if it's a pixmap link, use our current domain instead
     const linkPath = desc === 'pixmap.fun' 
       ? `${window.location.origin}${path}`
       : path;
-      
     return (
       <a 
         href={linkPath}

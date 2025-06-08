@@ -41,7 +41,7 @@ function parseMParagraph(text, opts, breakChar) {
       text.moveForward();
     } else if (chr === '#') {
       /*
-       * ppfun coords #d,34,23,-10
+       * ppfun coords #d,34,23,-10 or #d,4786,-9056 or #d,4786,-9056,17
        */
       const oldPos = text.iter;
       const coords = text.checkIfCoords();
@@ -49,7 +49,17 @@ function parseMParagraph(text, opts, breakChar) {
         if (pStart !== oldPos) {
           pArray.push(text.slice(pStart, oldPos));
         }
-        pArray.push(['l', null, `${window.location.origin}/${coords}`]);
+        let coordParts = coords.replace(/^#/, '').split(',');
+        if (coordParts.length === 3) {
+          coordParts.push('0');
+        }
+        if (coordParts.length === 4) {
+          const normCoords = `#${coordParts.join(',')}`;
+          const href = `https://pixmap.fun/${normCoords}`;
+          pArray.push(['l', normCoords, href]);
+        } else {
+          pArray.push(`#${coordParts.join(',')}`);
+        }
         pStart = text.iter;
       }
     } else if (paraElems.includes(chr)) {
@@ -91,7 +101,15 @@ function parseMParagraph(text, opts, breakChar) {
         if (pStart < startLink) {
           pArray.push(text.slice(pStart, startLink));
         }
-        pArray.push(['l', null, link]);
+        // If link is pixmap.fun with a hash, always show only the hash as clickable text
+        let linkTitle = null;
+        let href = link;
+        const pixmapMatch = link.match(/^https?:\/\/pixmap\.fun\/(#.+)$/i);
+        if (pixmapMatch) {
+          linkTitle = pixmapMatch[1];
+          href = `https://pixmap.fun/${linkTitle}`;
+        }
+        pArray.push(['l', linkTitle, href]);
         pStart = text.iter;
         continue;
       }
