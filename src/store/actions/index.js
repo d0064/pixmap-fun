@@ -518,3 +518,10 @@ export function setBrushSize(size, userId) {
     userId,
   };
 }
+
+export function setBrushUnlocked(value) {
+  return {
+    type: 's/SET_BRUSH_UNLOCKED',
+    value,
+  };
+}

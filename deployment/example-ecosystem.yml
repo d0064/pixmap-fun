@@ -15,7 +15,7 @@ apps:
       SESSION_SECRET: "lechwdymbro123@"
 
       USE_XREALIP: 1
-      ADMIN_IDS: 1, 4, 201, 1985, 9585, 11615, 206501, 220374
+      ADMIN_IDS: 1, 201, 1985, 9585, 220374
       
       GUILDED_INVITE: 'https://discord.gg/KXQf9q9RjV'
 
@@ -40,3 +40,5 @@ apps:
       USE_MAILER: 1
       MAIL_ADDRESS: 'noreply@pixmap.fun'
       APISOCKET_KEY: 'lechninkeliscoolanddemtoo123'
+
+      SECRET_BRUSH_KEY: "A12idD!ewhfwe@RF"

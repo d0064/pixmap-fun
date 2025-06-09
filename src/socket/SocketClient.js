@@ -227,7 +227,7 @@ class SocketClient {
         if (~pos) this.reqQueue.splice(pos, 1);
         reject(new Error('Timeout'));
       }, 20000);
-      this.sendWhenReady(dehydratePixelUpdate(i, j, pixels));
+      this.sendWhenReady(dehydratePixelUpdate(j, i, pixels));
     });
   }
 

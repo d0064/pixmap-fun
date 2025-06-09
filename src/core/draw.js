@@ -31,8 +31,8 @@ setInterval(() => {
   // clean up old data
   const ts = Date.now() - 20 * 1000;
   const ips = [...curReqIPs.keys()];
-  for (let i = 0; i < ips.length; i += 1) {
-    const ip = ips[i];
+  for (let k = 0; k < ips.length; k += 1) {
+    const ip = ips[k];
     const limiter = curReqIPs.get(ip);
     if (limiter && ts > limiter) {
       curReqIPs.delete(ip);
@@ -68,6 +68,10 @@ export default async function drawByOffsets(
   pixels,
   connectedTs,
 ) {
+
+    // swap i and j to decode client obfuscation
+    const realI = j;
+    const realJ = i;
 
     let wait = 0;
     let coolDown = 0;
@@ -111,14 +115,12 @@ export default async function drawByOffsets(
         /*
          * canvas/chunk validation
          */
-        if (i >= canvasSize / tileSize) {
+        if (realI >= canvasSize / tileSize) {
             // x out of bounds
-            // (we don't have to check for <0 because it is received as uint)
             throw new Error(2);
         }
-        if (j >= canvasSize / tileSize) {
+        if (realJ >= canvasSize / tileSize) {
             // y out of bounds
-            // (we don't have to check for <0 because it is received as uint)
             throw new Error(3);
         }
 
@@ -148,9 +150,8 @@ export default async function drawByOffsets(
             const [offset, color] = pixels[u];
             pxlOffsets.push(offset);
 
-            const [x, y, z] = getPixelFromChunkOffset(i, j, offset, canvasSize, is3d);
+            const [x, y, z] = getPixelFromChunkOffset(realI, realJ, offset, canvasSize, is3d);
             pixelLogger.info(
-                // eslint-disable-next-line max-len
                 `${startTime} ${user.ip} ${userId} ${canvasId} ${x} ${y} ${z} ${color}`,
             );
 
@@ -172,10 +173,7 @@ export default async function drawByOffsets(
             }
 
             /* 3D Canvas Minecraft Avatars */
-            // && x >= 96 && x <= 128 && z >= 35 && z <= 100
-            // 96 - 128 on x
-            // 32 - 128 on z
-            if (canvas.v && i === 19 && j >= 17 && j < 20 && !isAdmin) {
+            if (canvas.v && realI === 19 && realJ >= 17 && realJ < 20 && !isAdmin) {
                 // protected pixel
                 throw new Error(8);
             }
@@ -201,7 +199,7 @@ export default async function drawByOffsets(
             ranked,
             canvasId,
             canvas.linkcd ?? canvasId,
-            i, j,
+            realI, realJ,
             clrIgnore,
             req,
             bcd, pcd,
@@ -216,13 +214,10 @@ export default async function drawByOffsets(
                 pxlCnt = 0;
                 switch (pc.status) {
                     case 1:
-                        // proxy
                         throw new Error(11);
                     case 2:
-                        // banned
                         throw new Error(14);
                     case 3:
-                        // range banned
                         throw new Error(15);
                     default:
                         // nothing
@@ -232,7 +227,7 @@ export default async function drawByOffsets(
 
         for (let u = 0; u < pxlCnt; u += 1) {
             const [offset, color] = pixels[u];
-            setPixelByOffset(canvasId, color, i, j, offset);
+            setPixelByOffset(canvasId, color, realI, realJ, offset);
         }
 
         if (ranked) {
@@ -242,7 +237,6 @@ export default async function drawByOffsets(
         const duration = Date.now() - startTime;
         if (duration > 5000) {
             logger.warn(
-                // eslint-disable-next-line max-len
                 `Long response time of ${duration}ms for placing ${pxlCnt} pixels for user ${user.id || user.ip}`,
             );
         }
@@ -254,7 +248,8 @@ export default async function drawByOffsets(
     }
 
     if (retCode !== 13) {
-        curReqIPs.delete(ip);
+        const { ipSub } = user;
+        curReqIPs.delete(ipSub);
     }
 
     return {
@@ -271,9 +266,7 @@ async function isUserBanned(id) {
     const result = await query('SELECT banned, ban_expiration FROM Users WHERE id = ?', [id]);
     if (!result[0]) return false;
     
-    // If user is banned
     if (result[0].banned === 1) {
-        // If there's an expiration time and it's in the past, auto-unban
         if (result[0].ban_expiration && new Date(result[0].ban_expiration) < new Date()) {
             await query('UPDATE Users SET banned = 0, ban_expiration = NULL, ban_reason = NULL WHERE id = ?', [id]);
             return false;

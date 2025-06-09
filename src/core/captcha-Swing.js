@@ -163,7 +163,8 @@ export default async function generateCaptcha({
     //console.log(textFont);
 
     // Generate random captcha text
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz123456789';
+    //const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz123456789';
+    const chars = 'QMTARZELVH';
     const captchaBlacklist = ['nigg', 'ass', 'bitch', 'fuck', 'damn', '2g1c', 'anal', 'anus', 'boob', 'clit', 'cock', 'cum', 'dick', 'fag', 'jizz', 'rape', 'shit', 'tit', 'pedo', 'n1gg', 'b1tch', 'cl1t', 'c0ck', 'ana1', 'c1it', 'd1ck', 'j1zz', 'sh1t', 't1t'];
     let captchaText = '';
 

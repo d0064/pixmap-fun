@@ -466,7 +466,16 @@ function ModWatchtools() {
                           }
                           return (
                             <td key={type}>
-                              <span>
+                              <span
+                                role="button"
+                                tabIndex={-1}
+                                style={{
+                                  cursor: 'pointer',
+                                  whiteSpace: 'initial',
+                                }}
+                                title={t`Copy to Clipboard`}
+                                onClick={() => copyTextToClipboard(val)}
+                              >
                                 {val.slice(0, seperator)} ({val.slice(seperator + 1)})
                               </span>
                             </td>

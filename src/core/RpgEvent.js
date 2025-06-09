@@ -265,7 +265,7 @@ class RpgEvent {
         this.eventState = 7;
         const [x, y] = this.eventArea;
         const [xNear, yNear] = [x, y].map((z) => {
-          const rand = Math.random() * 2000 - 400;
+          const rand = Math.random() * 1000 - 200;
           return Math.floor(z + TILE_SIZE * 1.5 + rand);
         });
         RpgEvent.broadcastChatMessage(

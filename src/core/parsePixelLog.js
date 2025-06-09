@@ -39,14 +39,24 @@ function findLogFiles(days = LOG_DAYS) {
 
 /**
  * Calculates how many days have passed since `time`, with a minimum of 1.
- * @param {number} time — UNIX timestamp (seconds).
+ * Adds optional logging of inputs and results.
+ * @param {number} time — UNIX timestamp in milliseconds.
+ * @param {function} logger — optional logging function.
  * @returns {number} — days since `time`, rounded up.
  */
-function daysSince(time) {
-  const nowSec = Math.floor(Date.now() / 1000);
-  const diff = nowSec - time;
-  return diff > 0 ? Math.ceil(diff / SECONDS_PER_DAY) : 1;
+function daysSince(time, logger = null) {
+  logger && logger(`daysSince called with time=${time}`);
+  const nowMs = Date.now();
+  logger && logger(`Current timestamp: ${nowMs}`);
+
+  const diff = nowMs - time;
+  const MS_PER_DAY = 1000 * 60 * 60 * 24;
+  const days = diff > 0 ? Math.ceil(diff / MS_PER_DAY) : 1;
+
+  logger && logger(`Computed diff=${diff}ms, days=${days}`);
+  return days;
 }
+
 
 /**
  * Reads each file in `files` line by line and invokes `cb(parts)` for each line.

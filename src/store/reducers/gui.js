@@ -27,6 +27,7 @@ const initialState = {
   // heatmap toggle
   showHeatmap: false,
   brushSize: 1, // Default brush size is 1x1
+  brushUnlocked: false, // Track if large brush is unlocked in this tab
 };
 
 
@@ -216,15 +217,18 @@ export default function gui(
       };
     }
 
+    case 's/SET_BRUSH_UNLOCKED': {
+      return {
+        ...state,
+        brushUnlocked: action.value,
+      };
+    }
+
     case 's/SET_BRUSH_SIZE': {
-      const { size, userId } = action;
-      // Try to get userId from action, fallback to window.reduxStore if available
+      const { size } = action;
       let maxBrush = 5;
-      if (userId === 1) {
-        maxBrush = 30;
-      } else if (typeof window !== 'undefined' && window.reduxStore) {
-        const state = window.reduxStore.getState();
-        if (state.user?.id === 1) maxBrush = 30;
+      if (state.user?.userlvl === 1 && state.brushUnlocked) {
+        maxBrush = 31;
       }
       return {
         ...state,

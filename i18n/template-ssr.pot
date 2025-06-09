@@ -119,20 +119,20 @@ msgstr ""
 msgid "Loading..."
 msgstr ""
 
-#: src/ssr/Main.jsx:58
-msgid "PixMap.Fun"
-msgstr ""
-
-#: src/ssr/Main.jsx:59
-msgid "Place color pixels on an map styled canvas with other players online"
-msgstr ""
-
 #: src/ssr/PopUp.jsx:47
 msgid "pm"
 msgstr ""
 
 #: src/ssr/PopUp.jsx:48
 msgid "PixelPlanet.Fun PopUp"
+msgstr ""
+
+#: src/ssr/Main.jsx:58
+msgid "PixMap.Fun"
+msgstr ""
+
+#: src/ssr/Main.jsx:59
+msgid "Place color pixels on an map styled canvas with other players online"
 msgstr ""
 
 #: src/canvasesDesc.js:21
@@ -447,8 +447,8 @@ msgstr ""
 msgid "Incorrect password!"
 msgstr ""
 
-#: src/routes/api/auth/delete_account.js:46
-msgid "Muted Users can not delete their account."
+#: src/routes/api/auth/logout.js:11
+msgid "You are not even logged in."
 msgstr ""
 
 #: src/routes/api/auth/delete_account.js:65
@@ -456,12 +456,12 @@ msgstr ""
 msgid "Server error when logging out."
 msgstr ""
 
-#: src/routes/api/auth/change_mail.js:62
-msgid "Muted Users can not do this."
+#: src/routes/api/auth/delete_account.js:46
+msgid "Muted Users can not delete their account."
 msgstr ""
 
-#: src/routes/api/auth/logout.js:11
-msgid "You are not even logged in."
+#: src/routes/api/auth/change_mail.js:62
+msgid "Muted Users can not do this."
 msgstr ""
 
 #: src/ssr/RedirectionPage.jsx:19

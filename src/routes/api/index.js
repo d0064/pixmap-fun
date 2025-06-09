@@ -130,6 +130,16 @@ router.get('/data', getData);
 
 router.get('/idbaninfo', idbaninfo);
 
+// Brush key validation endpoint
+router.post('/validate-brush-key', (req, res) => {
+  const { key } = req.body;
+  if (typeof key === 'string' && key === process.env.SECRET_BRUSH_KEY) {
+    res.json({ success: true });
+  } else {
+    res.json({ success: false });
+  }
+});
+
 // Add proper error handling middleware
 router.use((err, req, res, next) => {
   logger.error(`API Error: ${err.message}`);

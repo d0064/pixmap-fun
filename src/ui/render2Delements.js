@@ -91,18 +91,18 @@ export function renderPotatoPlaceholder(
       // Get screen coordinates for this cell
       const [sx, sy] = worldToScreen(view, scale, $viewport, [px, py]);
       // Draw potato cross for this cell
-      viewportCtx.save();
-      viewportCtx.fillStyle = '#000';
-      viewportCtx.fillRect(sx - 1, sy - 1, 4, scale + 2);
-      viewportCtx.fillRect(sx - 1, sy - 1, scale + 2, 4);
-      viewportCtx.fillRect(sx + scale - 2, sy - 1, 4, scale + 2);
-      viewportCtx.fillRect(sx - 1, sy + scale - 2, scale + 1, 4);
-      viewportCtx.fillStyle = palette.colors[selectedColor];
-      viewportCtx.fillRect(sx, sy, 2, scale);
-      viewportCtx.fillRect(sx, sy, scale, 2);
-      viewportCtx.fillRect(sx + scale - 1, sy, 2, scale);
-      viewportCtx.fillRect(sx, sy + scale - 1, scale, 2);
-      viewportCtx.restore();
+  viewportCtx.save();
+  viewportCtx.fillStyle = '#000';
+  viewportCtx.fillRect(sx - 1, sy - 1, 4, scale + 2);
+  viewportCtx.fillRect(sx - 1, sy - 1, scale + 2, 4);
+  viewportCtx.fillRect(sx + scale - 2, sy - 1, 4, scale + 2);
+  viewportCtx.fillRect(sx - 1, sy + scale - 2, scale + 1, 4);
+  viewportCtx.fillStyle = palette.colors[selectedColor];
+  viewportCtx.fillRect(sx, sy, 2, scale);
+  viewportCtx.fillRect(sx, sy, scale, 2);
+  viewportCtx.fillRect(sx + scale - 1, sy, 2, scale);
+  viewportCtx.fillRect(sx, sy + scale - 1, scale, 2);
+  viewportCtx.restore();
     }
   }
 }

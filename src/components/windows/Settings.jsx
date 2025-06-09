@@ -2,7 +2,7 @@
  *
  */
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSelector, useDispatch, shallowEqual } from 'react-redux';
 import { c, t } from 'ttag';
 
@@ -100,6 +100,10 @@ const Settings = () => {
   const dispatch = useDispatch();
   const audioAvailable = window.AudioContext || window.webkitAudioContext;
   const templateSettingsRef = useRef(null);
+  const brushUnlocked = useSelector((state) => state.gui.brushUnlocked);
+  const [secretKey, setSecretKey] = useState('');
+  const [keyStatus, setKeyStatus] = useState(null);
+  const userlvl = useSelector((state) => state.user?.userlvl);
 
   useEffect(() => {
     const currentWindow = windows[0];
@@ -107,6 +111,38 @@ const Settings = () => {
       templateSettingsRef.current.scrollIntoView({ behavior: 'smooth' });
     }
   }, [windows, args]);
+
+  // On mount, check sessionStorage for unlock state
+  useEffect(() => {
+    if (userlvl === 1 && sessionStorage.getItem('brushUnlocked') === 'true') {
+      dispatch({ type: 's/SET_BRUSH_UNLOCKED', value: true });
+    }
+  }, [userlvl]);
+
+  // Function to validate the key with the server
+  async function validateBrushKey(key) {
+    try {
+      const res = await fetch('/api/validate-brush-key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setKeyStatus('success');
+        sessionStorage.setItem('brushUnlocked', 'true');
+        dispatch({ type: 's/SET_BRUSH_UNLOCKED', value: true });
+      } else {
+        setKeyStatus('fail');
+        sessionStorage.removeItem('brushUnlocked');
+        dispatch({ type: 's/SET_BRUSH_UNLOCKED', value: false });
+      }
+    } catch {
+      setKeyStatus('fail');
+      sessionStorage.removeItem('brushUnlocked');
+      dispatch({ type: 's/SET_BRUSH_UNLOCKED', value: false });
+    }
+  }
 
   return (
     <div className="content">
@@ -196,11 +232,40 @@ const Settings = () => {
       </SettingsItem>
       <SettingsItemSelect
         title={t`Brush Size`}
-        values={['1', '2', '3', '4', '5']}
+        values={
+          (userlvl === 1 && brushUnlocked)
+            ? Array.from({ length: 16 }, (_, i) => String(1 + i * 2))
+            : ['1', '3', '5']
+        }
         selected={String(brushSize)}
         onSelect={(value) => dispatch(setBrushSize(parseInt(value, 10)))}
       >
-        {t`Set the brush size for pixel placement (1x1 to 5x5). Each brush action respects cooldown.`}
+        {t`Set the brush size for pixel placement (odd sizes only). Each brush action respects cooldown.`}
+        {(userlvl === 1) && (
+          <div style={{ marginTop: 8 }}>
+            <input
+              type="password"
+              placeholder="Enter secret key to unlock large brush"
+              value={secretKey}
+              onChange={e => { setSecretKey(e.target.value); setKeyStatus(null); }}
+              style={{ marginRight: 8 }}
+            />
+            <button
+              type="button"
+              onClick={() => validateBrushKey(secretKey)}
+              disabled={!secretKey}
+            >
+              Unlock
+            </button>
+            {brushUnlocked && <span style={{ color: 'green', marginLeft: 8 }}>Unlocked!</span>}
+            {keyStatus === 'success' && (
+              <div style={{ color: 'green', marginTop: 4 }}>Correct key! Large brush unlocked.</div>
+            )}
+            {keyStatus === 'fail' && (
+              <div style={{ color: 'red', marginTop: 4 }}>Incorrect key.</div>
+            )}
+          </div>
+        )}
       </SettingsItemSelect>
       <SettingsItemSelect
         title={t`Chat History Length`}
