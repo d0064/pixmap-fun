@@ -1,5 +1,0 @@
-apps:
-  - script   : ./backup.js
-    name     : 'ppfun-backups'
-    args     : ['redis://127.0.0.1:6379', 'redis://127.0.0.1:6380', '/var/www/ppbc/history', 15]
-    node_args: --nouse-idle-notification --expose-gc
