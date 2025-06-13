@@ -360,7 +360,9 @@ const Factions = () => {
                   </div>
                 )}
               </div>
-              <p className="faction-description">{faction.description}</p>
+              <p className="faction-description">
+                {faction.description}
+              </p>
               <div className="faction-info">
                 <span>
                   <FaUsers /> {faction.memberCount} {t`members`}
@@ -379,12 +381,14 @@ const Factions = () => {
                       <FaUserMinus /> {t`Leave`}
                     </button>
                   ) : (
-                    <button
-                      className="join-btn"
-                      onClick={() => handleJoinFaction(faction.id)}
-                    >
-                      <FaUserPlus /> {t`Join`}
-                    </button>
+                    !isInFaction && (
+                      <button
+                        className="join-btn"
+                        onClick={() => handleJoinFaction(faction.id)}
+                      >
+                        <FaUserPlus /> {t`Join`}
+                      </button>
+                    )
                   )}
                 </div>
               )}
