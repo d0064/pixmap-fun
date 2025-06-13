@@ -483,6 +483,24 @@ async function kickMember(req, res) {
 
 async function getFactions(req, res) {
   try {
+    const { sortBy = 'createdAt', sortDirection = 'DESC' } = req.query;
+    
+    // Validate sort parameters
+    const validSortFields = ['name', 'memberCount', 'totalPixels', 'dailyPixels', 'createdAt'];
+    const validDirections = ['ASC', 'DESC'];
+    
+    if (!validSortFields.includes(sortBy)) {
+      res.status(400).json({ 
+        error: t`Invalid sort field. Valid fields are: name, memberCount, totalPixels, dailyPixels, createdAt` 
+      });
+      return;
+    }
+    
+    if (!validDirections.includes(sortDirection.toUpperCase())) {
+      res.status(400).json({ error: t`Invalid sort direction. Use ASC or DESC` });
+      return;
+    }
+
     // Get all factions with their owners and members
     const factions = await Faction.findAll({
       include: [
@@ -500,7 +518,7 @@ async function getFactions(req, res) {
           },
         },
       ],
-      order: [['createdAt', 'DESC']],
+      order: [[sortBy, sortDirection.toUpperCase()]],
     });
 
     // Format the response
@@ -545,7 +563,12 @@ async function getFactions(req, res) {
       };
     }));
 
-    res.json({ success: true, factions: formattedFactions });
+    res.json({ 
+      success: true, 
+      factions: formattedFactions,
+      sortBy,
+      sortDirection: sortDirection.toUpperCase()
+    });
   } catch (error) {
     logger.error(`Error getting factions: ${error.message}`);
     res.status(500).json({ error: t`Failed to get factions: ${error.message}` });

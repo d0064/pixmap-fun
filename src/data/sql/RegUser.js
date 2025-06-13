@@ -34,6 +34,12 @@ const RegUser = sequelize.define('User', {
     allowNull: true,
   },
 
+  // Add avatar field
+  avatar: {
+    type: DataTypes.STRING(255),
+    allowNull: true,
+  },
+
   /*
    * if account is private,
    * exclude it from statistics etc.

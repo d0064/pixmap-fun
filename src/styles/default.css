@@ -1420,10 +1420,9 @@ table td span {
   padding: 2rem;
   max-width: 1200px;
   margin: 0 auto;
-  background: rgba(30, 30, 40, 0.7);
+  background: transparent;
   min-height: 100vh;
   color: #f0f0f0;
-  backdrop-filter: blur(10px);
 }
 
 .factions-header {
@@ -1432,7 +1431,7 @@ table td span {
   align-items: center;
   margin-bottom: 2rem;
   padding: 1.5rem;
-  background: rgba(40, 40, 50, 0.8);
+  background: transparent;
   border-radius: 16px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -1479,7 +1478,7 @@ table td span {
 }
 
 .faction-card {
-  background: rgba(40, 40, 50, 0.8);
+  background: transparent;
   border-radius: 16px;
   padding: 1.5rem;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
@@ -1707,7 +1706,7 @@ table td span {
 .no-factions {
   text-align: center;
   padding: 4rem 2rem;
-  background: rgba(40, 40, 50, 0.8);
+  background: transparent;
   border-radius: 16px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -1913,4 +1912,29 @@ table td span {
 
 .daily-pixels {
   color: #2196F3;
+}
+
+.factions-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.faction-sort-select {
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+.faction-sort-select:hover {
+  border-color: var(--accent-color);
+}
+
+.faction-sort-select:focus {
+  outline: none;
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px rgba(var(--accent-color-rgb), 0.2);
 }

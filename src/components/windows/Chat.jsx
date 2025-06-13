@@ -222,6 +222,7 @@ const Chat = () => {
         {(ownName) ? (
           <React.Fragment key="chtipt">
             <input
+              key="chat-input"
               style={{
                 flexGrow: 1,
                 minWidth: 40,
@@ -233,6 +234,7 @@ const Chat = () => {
               placeholder={t`Type here...`}
             />
             <button
+              key="send-button"
               id="sendbtn"
               style={{ flexGrow: 0 }}
               type="submit"

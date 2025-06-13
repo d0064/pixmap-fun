@@ -19,6 +19,7 @@ const Factions = () => {
     flag: null
   });
   const [flagPreview, setFlagPreview] = useState(null);
+  const [sortBy, setSortBy] = useState('pixels');
 
   const auth = useSelector((state) => state?.auth || {});
   const ranks = useSelector((state) => state?.ranks || {});
@@ -244,6 +245,19 @@ const Factions = () => {
     return members.reduce((total, member) => total + (member.dailyTotalPixels || 0), 0);
   };
 
+  const sortFactions = (factions) => {
+    switch (sortBy) {
+      case 'pixels':
+        return factions.sort((a, b) => calculateFactionPixels(b.members) - calculateFactionPixels(a.members));
+      case 'dailyPixels':
+        return factions.sort((a, b) => calculateFactionDailyPixels(b.members) - calculateFactionDailyPixels(a.members));
+      case 'members':
+        return factions.sort((a, b) => b.memberCount - a.memberCount);
+      default:
+        return factions;
+    }
+  };
+
   if (loading) {
     return (
       <div className="factions-container">
@@ -264,14 +278,25 @@ const Factions = () => {
     <div className="factions-container">
       <div className="factions-header">
         <h2>{t`Factions`}</h2>
-        {canCreateFaction && (
-          <button
-            className="create-faction-btn"
-            onClick={() => setShowCreateModal(true)}
+        <div className="factions-controls">
+          <select 
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            className="faction-sort-select"
           >
-            <FaPlus /> {t`Create Faction`}
-          </button>
-        )}
+            <option value="pixels">{t`Sort by Total Pixels`}</option>
+            <option value="dailyPixels">{t`Sort by Daily Pixels`}</option>
+            <option value="members">{t`Sort by Member Count`}</option>
+          </select>
+          {canCreateFaction && (
+            <button
+              className="create-faction-btn"
+              onClick={() => setShowCreateModal(true)}
+            >
+              <FaPlus /> {t`Create Faction`}
+            </button>
+          )}
+        </div>
       </div>
 
       {factions.length === 0 ? (
@@ -282,7 +307,7 @@ const Factions = () => {
         </div>
       ) : (
         <div className="factions-list">
-          {factions.map((faction) => (
+          {sortFactions(factions).map((faction) => (
             <div key={faction.id} className="faction-card">
               <div className="faction-header">
                 {faction.flag && (

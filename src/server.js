@@ -94,6 +94,9 @@ app.use('/api/idbaninfo', idbaninfo);
 // connect to redis
 connectRedis()
   .then(async () => {
+    // Sync all database models - only create missing tables, never modify existing ones
+    await sequelize.sync({ alter: false });
+    
     chatProvider.initialize();
     startAllCanvasLoops();
     usersocket.initialize();
