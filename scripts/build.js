@@ -18,7 +18,7 @@ const clientConfig = require('../webpack.config.client.js');
 let langs = 'all';
 let doBuildServer = false;
 let doBuildClient = false;
-let parallel = false;
+let parallel = true;
 let recursion = false;
 let onlyValidate = false;
 for (let i = 0; i < process.argv.length; i += 1) {

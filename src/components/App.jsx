@@ -16,7 +16,6 @@ import Menu from './Menu';
 import UI from './UI';
 import ExpandMenuButton from './buttons/ExpandMenuButton';
 import WindowManager from './WindowManager';
-import AnnouncementModal from './AnnouncementModal';
 
 const iconContextValue = { style: { verticalAlign: 'middle' } };
 
@@ -33,7 +32,6 @@ const App = () => {
         <ExpandMenuButton />
         <UI />
         <WindowManager />
-        <AnnouncementModal />
       </IconContext.Provider>
     </>
   );

@@ -12,7 +12,6 @@ import Admintools from './Admintools';
 import Watchtools from './ModWatchtools';
 import IIDTools from './ModIIDtools';
 import ModIntelTools from './ModIntelTools';
-import ModAnnounceTools from './ModAnnounceTools';
 import ModConnectionTools from './ModConnectionTools';
 
 const CONTENT = {
@@ -21,7 +20,6 @@ const CONTENT = {
   Watch: Watchtools,
   IID: IIDTools,
   Intel: ModIntelTools,
-  Announce: ModAnnounceTools,
   Connections: ModConnectionTools,
 };
 

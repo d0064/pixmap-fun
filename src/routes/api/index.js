@@ -33,6 +33,7 @@ import {
   getFactions,
   transferOwnership,
 } from './faction';
+import announcement from './announcement';
 
 const router = express.Router();
 
@@ -168,5 +169,7 @@ router.use((err, req, res, next) => {
     error: 'Internal server error'
   });
 });
+
+router.use('/announcement', announcement);
 
 export default router;

@@ -538,13 +538,6 @@ router.post('/', upload.single('image'), async (req, res, next) => {
       return;
     }
 
-    if (req.body.message) {
-      // Handle announcement
-      const announcement = req.body.message;
-      announcementManager.sendAnnouncement(announcement, req.user.regUser.name);
-      res.status(200).send('Announcement sent');
-      return;
-    }
     if (req.body.cleanerstat) {
       const ret = CanvasCleaner.reportStatus();
       res.status(200);

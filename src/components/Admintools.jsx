@@ -84,6 +84,8 @@ function Admintools() {
   const [resp, setResp] = useState(null);
   const [modlist, setModList] = useState([]);
   const [submitting, setSubmitting] = useState(false);
+  const [announceType, setAnnounceType] = useState('popup');
+  const [announceMsg, setAnnounceMsg] = useState('');
 
   useEffect(() => {
     getModList((mods) => setModList(mods));
@@ -156,6 +158,54 @@ function Admintools() {
           }}
         >
           {(submitting) ? '...' : t`Submit`}
+        </button>
+        <br />
+        <div className="modaldivider" />
+        <h3>{t`Announcement`}</h3>
+        <p>{t`Send an announcement to all connected users.`}</p>
+        <select
+          value={announceType}
+          onChange={e => setAnnounceType(e.target.value)}
+        >
+          <option value="popup">{t`Popup`}</option>
+          <option value="banner">{t`Banner`}</option>
+        </select>
+        <br />
+        <textarea
+          rows="4"
+          cols="40"
+          value={announceMsg}
+          onChange={e => setAnnounceMsg(e.target.value)}
+          placeholder={t`Announcement message`}
+        />
+        <br />
+        <button
+          type="button"
+          onClick={async () => {
+            if (submitting) return;
+            setSubmitting(true);
+            try {
+              const resp = await fetch('/api/announcement', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ message: announceMsg, type: announceType })
+              });
+              const data = await resp.json();
+              if (resp.ok) {
+                setResp('Announcement sent!');
+                setAnnounceMsg('');
+              } else {
+                setResp(data.error || 'Failed to send announcement');
+              }
+            } catch (e) {
+              setResp(e.message);
+            } finally {
+              setSubmitting(false);
+            }
+          }}
+        >
+          {(submitting) ? '...' : t`Send Announcement`}
         </button>
         <br />
         <div className="modaldivider" />

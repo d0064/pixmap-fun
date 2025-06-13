@@ -6,6 +6,7 @@ import Message from './Message';
 import UserBlock from './UserBlock';
 import IPInfo from './IPInfo';
 import ScheduledAction from './models/ScheduledAction';
+import Announcement from './Announcement';
 
 /*
  * User Channel access
@@ -44,5 +45,6 @@ export {
   Message,
   UserBlock,
   IPInfo,
-  ScheduledAction
+  ScheduledAction,
+  Announcement
 };

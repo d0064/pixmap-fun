@@ -254,7 +254,26 @@ class SocketClient {
         return;
       }
 
-      // Handle text messages
+      // Handle announcement JSON
+      if (message.startsWith('{')) {
+        const json = JSON.parse(message);
+        if (json.type === 'announcement') {
+          // Only show for connected users, only on event
+          const { message: msg, username, announceType, createdAt } = json;
+          let title = 'Announcement';
+          if (username) title += ` from ${username}`;
+          let btn = 'Close';
+          this.store.dispatch(require('../store/actions').pAlert(
+            title,
+            msg,
+            announceType === 'popup' ? 'info' : 'info',
+            btn
+          ));
+          return;
+        }
+      }
+
+      // Handle text messages with comma
       const comma = message.indexOf(',');
       if (comma === -1) {
         throw new Error('No comma');
@@ -270,13 +289,13 @@ class SocketClient {
           break;
         }
         case 'cm':
-          this.store.dispatch(receiveChatMessage(...val));
+          this.store.dispatch(require('../store/actions/socket').receiveChatMessage(...val));
           break;
         case 'ac':
-          this.store.dispatch(addChatChannel(val));
+          this.store.dispatch(require('../store/actions/socket').addChatChannel(val));
           break;
         case 'rc':
-          this.store.dispatch(removeChatChannel(val));
+          this.store.dispatch(require('../store/actions/socket').removeChatChannel(val));
           break;
         default:
           // nothing

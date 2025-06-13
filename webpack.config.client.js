@@ -187,7 +187,20 @@ module.exports = ({
     cache: {
       type: 'filesystem',
       readonly,
+      buildDependencies: {
+        config: [__filename]
+      },
+      compression: 'gzip',
+      maxAge: 172800000 // 2 days
     },
+    performance: {
+      hints: false // Disable performance hints for faster builds
+    },
+    watchOptions: {
+      aggregateTimeout: 300,
+      poll: false,
+      ignored: /node_modules/
+    }
   };
 }
 

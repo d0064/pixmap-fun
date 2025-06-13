@@ -30,6 +30,7 @@ import {
 import { SECOND } from './core/constants';
 
 import startAllCanvasLoops from './core/tileserver';
+import { Announcement } from './data/sql';
 
 const app = express();
 app.disable('x-powered-by');
@@ -131,4 +132,7 @@ connectRedis()
     if (HOURLY_EVENT) {
       rpgEvent.initialize();
     }
+  })
+  .then(async () => {
+    await Announcement.sync();
   });

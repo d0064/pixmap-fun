@@ -267,9 +267,9 @@ class SocketServer {
       });
     });
 
-    socketEvents.on('announcement', ({ message, username }) => {
+    socketEvents.on('announcement', ({ message, username, type, createdAt }) => {
       // Broadcast announcement to all connected clients
-      const data = JSON.stringify({ type: 'announcement', message, username });
+      const data = JSON.stringify({ type: 'announcement', message, username, announceType: type, createdAt });
       this.wss.clients.forEach((client) => {
         if (client.readyState === WebSocket.OPEN) {
           client.send(data);
