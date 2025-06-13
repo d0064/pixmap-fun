@@ -23,6 +23,16 @@ import getiid from './getiid';
 import shards from './shards';
 import banme from './banme';
 import getData from './data';
+import {
+  createFaction,
+  joinFaction,
+  leaveFaction,
+  updateFaction,
+  deleteFaction,
+  kickMember,
+  getFactions,
+  transferOwnership,
+} from './faction';
 
 const router = express.Router();
 
@@ -129,6 +139,16 @@ router.use('/auth', auth);
 router.get('/data', getData);
 
 router.get('/idbaninfo', idbaninfo);
+
+// Faction routes
+router.post('/faction/create', createFaction);
+router.post('/faction/join', joinFaction);
+router.post('/faction/leave', leaveFaction);
+router.post('/faction/update', updateFaction);
+router.post('/faction/delete', deleteFaction);
+router.post('/faction/kick', kickMember);
+router.post('/faction/transfer', transferOwnership);
+router.get('/faction/list', getFactions);
 
 // Brush key validation endpoint
 router.post('/validate-brush-key', (req, res) => {

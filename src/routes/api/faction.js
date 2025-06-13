@@ -1,0 +1,593 @@
+import { Faction, FactionMember } from '../../data/sql/Faction';
+import RegUser from '../../data/sql/RegUser';
+import { getUserRanks } from '../../data/redis/ranks';
+import redis from '../../data/redis/client';
+import logger from '../../core/logger';
+import { t } from 'ttag';
+import fs from 'fs';
+import path from 'path';
+import { setCoolDown, getCoolDown } from '../../data/redis/cooldown';
+
+const MIN_PIXELS_FOR_CREATION = 200000;
+const FLAGS_DIR = path.join(process.cwd(), 'public', 'factions', 'flags');
+const MAX_FLAG_SIZE = 3 * 1024 * 1024; // 3MB in bytes
+const FACTION_ACTION_COOLDOWN = 5; // 5 seconds cooldown
+const RATE_LIMIT_WINDOW = 60; // 1 minute window
+const MAX_REQUESTS_PER_WINDOW = 10; // Maximum requests per minute
+
+// Ensure flags directory exists
+if (!fs.existsSync(FLAGS_DIR)) {
+  fs.mkdirSync(FLAGS_DIR, { recursive: true });
+}
+
+// Helper function to save flag
+async function saveFlag(base64Data, factionId) {
+  try {
+    const matches = base64Data.match(/^data:image\/([A-Za-z-+\/]+);base64,(.+)$/);
+    if (!matches || matches.length !== 3) {
+      throw new Error('Invalid image data');
+    }
+
+    const imageType = matches[1];
+    if (imageType !== 'png') {
+      throw new Error('Only PNG images are allowed');
+    }
+
+    const imageData = matches[2];
+    const buffer = Buffer.from(imageData, 'base64');
+
+    // Check file size
+    if (buffer.length > MAX_FLAG_SIZE) {
+      throw new Error('Flag image must be less than 3MB');
+    }
+
+    const filename = `${factionId}.${imageType}`;
+    const filepath = path.join(FLAGS_DIR, filename);
+
+    // Ensure the directory exists
+    if (!fs.existsSync(FLAGS_DIR)) {
+      fs.mkdirSync(FLAGS_DIR, { recursive: true });
+    }
+
+    await fs.promises.writeFile(filepath, buffer);
+    return filename;
+  } catch (error) {
+    logger.error(`Error saving flag: ${error.message}`);
+    throw error;
+  }
+}
+
+// Helper function to check rate limit
+async function checkRateLimit(userId, action) {
+  if (!userId) {
+    throw new Error(t`Invalid user ID`);
+  }
+  
+  const cooldownKey = `faction_${action}_${userId}`;
+  const rateLimitKey = `faction_rate_${userId}`;
+  
+  // Check cooldown
+  const cooldown = await getCoolDown(cooldownKey);
+  if (cooldown) {
+    throw new Error(t`Please wait ${cooldown} seconds before ${action} again`);
+  }
+  
+  // Check rate limit window
+  const requests = await redis.incr(rateLimitKey);
+  if (requests === 1) {
+    await redis.expire(rateLimitKey, RATE_LIMIT_WINDOW);
+  }
+  
+  if (requests > MAX_REQUESTS_PER_WINDOW) {
+    throw new Error(t`Too many requests. Please try again later.`);
+  }
+  
+  // Set cooldown
+  await setCoolDown(cooldownKey, FACTION_ACTION_COOLDOWN);
+}
+
+// Helper function to handle rate limit errors
+function handleRateLimitError(error, res) {
+  if (error.message.includes('Please wait') || error.message.includes('Too many requests')) {
+    res.status(429).json({ error: error.message });
+    return true;
+  }
+  return false;
+}
+
+async function createFaction(req, res) {
+  const { name, description } = req.body;
+  const { user } = req;
+
+  if (!user || !user.regUser) {
+    res.status(401).json({ error: t`You must be logged in` });
+    return;
+  }
+
+  try {
+    // Check rate limit first
+    try {
+      await checkRateLimit(user.regUser.id, 'create');
+    } catch (error) {
+      if (handleRateLimitError(error, res)) return;
+      throw error;
+    }
+
+    // Check if user is already in a faction
+    const existingMembership = await FactionMember.findOne({
+      where: {
+        RegUserId: user.regUser.id,
+      },
+    });
+
+    if (existingMembership) {
+      res.status(400).json({ error: t`You are already a member of a faction` });
+      return;
+    }
+
+    // Check if user has enough pixels using Redis
+    const [totalPixels] = await getUserRanks(user.regUser.id);
+
+    if (totalPixels < MIN_PIXELS_FOR_CREATION) {
+      res.status(403).json({
+        error: t`You need at least ${MIN_PIXELS_FOR_CREATION} pixels to create a faction`,
+      });
+      return;
+    }
+
+    const faction = await Faction.create({
+      name,
+      description,
+      ownerId: user.regUser.id,
+    });
+
+    // Add owner as first member
+    await FactionMember.create({
+      FactionId: faction.id,
+      RegUserId: user.regUser.id,
+      role: 'owner',
+    });
+
+    res.json({ success: true, faction });
+  } catch (error) {
+    logger.error(`Error creating faction: ${error.message}`);
+    res.status(400).json({ error: error.message });
+  }
+}
+
+async function joinFaction(req, res) {
+  const { factionId } = req.body;
+  const { user } = req;
+
+  if (!user || !user.regUser) {
+    res.status(401).json({ error: t`You must be logged in` });
+    return;
+  }
+
+  try {
+    // Check rate limit first
+    try {
+      await checkRateLimit(user.regUser.id, 'join');
+    } catch (error) {
+      if (handleRateLimitError(error, res)) return;
+      throw error;
+    }
+
+    const faction = await Faction.findByPk(factionId);
+    if (!faction) {
+      res.status(404).json({ error: t`Faction not found` });
+      return;
+    }
+
+    // Check if already a member
+    const existingMember = await FactionMember.findOne({
+      where: {
+        FactionId: factionId,
+        RegUserId: user.regUser.id,
+      },
+    });
+
+    if (existingMember) {
+      res.status(400).json({ error: t`You are already a member of this faction` });
+      return;
+    }
+
+    await FactionMember.create({
+      FactionId: factionId,
+      RegUserId: user.regUser.id,
+      role: 'member',
+    });
+
+    await faction.increment('memberCount');
+
+    res.json({ success: true });
+  } catch (error) {
+    logger.error(`Error joining faction: ${error.message}`);
+    res.status(400).json({ error: error.message });
+  }
+}
+
+async function leaveFaction(req, res) {
+  const { factionId } = req.body;
+  const { user } = req;
+
+  if (!user || !user.regUser) {
+    res.status(401).json({ error: t`You must be logged in` });
+    return;
+  }
+
+  try {
+    // Check rate limit first
+    try {
+      await checkRateLimit(user.regUser.id, 'leave');
+    } catch (error) {
+      if (handleRateLimitError(error, res)) return;
+      throw error;
+    }
+
+    const faction = await Faction.findByPk(factionId);
+    if (!faction) {
+      res.status(404).json({ error: t`Faction not found` });
+      return;
+    }
+
+    // Check if owner
+    if (faction.ownerId === user.regUser.id) {
+      res.status(400).json({ error: t`Faction owner cannot leave. Transfer ownership or delete the faction first.` });
+      return;
+    }
+
+    const member = await FactionMember.findOne({
+      where: {
+        FactionId: factionId,
+        RegUserId: user.regUser.id,
+      },
+    });
+
+    if (!member) {
+      res.status(400).json({ error: t`You are not a member of this faction` });
+      return;
+    }
+
+    // Delete member record
+    await member.destroy();
+    
+    // Update member count
+    await faction.decrement('memberCount');
+
+    res.json({ success: true });
+  } catch (error) {
+    logger.error(`Error leaving faction: ${error.message}`);
+    res.status(400).json({ error: error.message });
+  }
+}
+
+async function updateFaction(req, res) {
+  const { factionId, name, description, flag } = req.body;
+  const { user } = req;
+
+  if (!user || !user.regUser) {
+    res.status(401).json({ error: t`You must be logged in` });
+    return;
+  }
+
+  try {
+    const faction = await Faction.findByPk(factionId);
+    if (!faction) {
+      res.status(404).json({ error: t`Faction not found` });
+      return;
+    }
+
+    // Check if user is owner or admin
+    const member = await FactionMember.findOne({
+      where: {
+        FactionId: factionId,
+        RegUserId: user.regUser.id,
+      },
+    });
+
+    if (!member || !['owner', 'admin'].includes(member.role)) {
+      res.status(403).json({ error: t`You don't have permission to update this faction` });
+      return;
+    }
+
+    const updates = {};
+    if (name) {
+      // Sanitize name
+      const sanitizedName = name.trim().slice(0, 32);
+      if (sanitizedName.length < 3) {
+        res.status(400).json({ error: t`Faction name must be at least 3 characters long` });
+        return;
+      }
+      updates.name = sanitizedName;
+    }
+    if (description) {
+      // Sanitize description
+      updates.description = description.trim().slice(0, 1000);
+    }
+    if (flag) {
+      try {
+        updates.flag = await saveFlag(flag, factionId);
+      } catch (error) {
+        res.status(400).json({ error: error.message });
+        return;
+      }
+    }
+
+    await faction.update(updates);
+    res.json({ success: true, faction });
+  } catch (error) {
+    logger.error(`Error updating faction: ${error.message}`);
+    res.status(400).json({ error: t`Failed to update faction` });
+  }
+}
+
+async function deleteFaction(req, res) {
+  const { factionId } = req.body;
+  const { user } = req;
+
+  if (!user || !user.regUser) {
+    res.status(401).json({ error: t`You must be logged in` });
+    return;
+  }
+
+  try {
+    // Check rate limit first
+    try {
+      await checkRateLimit(user.regUser.id, 'delete');
+    } catch (error) {
+      if (handleRateLimitError(error, res)) return;
+      throw error;
+    }
+
+    const faction = await Faction.findByPk(factionId);
+    if (!faction) {
+      res.status(404).json({ error: t`Faction not found` });
+      return;
+    }
+
+    if (faction.ownerId !== user.regUser.id) {
+      res.status(403).json({ error: t`Only the faction owner can delete the faction` });
+      return;
+    }
+
+    // Delete the flag file if it exists
+    if (faction.flag) {
+      const flagPath = path.join(FLAGS_DIR, faction.flag);
+      try {
+        await fs.promises.unlink(flagPath);
+      } catch (error) {
+        logger.error(`Error deleting flag file: ${error.message}`);
+        // Continue with faction deletion even if flag deletion fails
+      }
+    }
+
+    // Delete all member records
+    await FactionMember.destroy({
+      where: {
+        FactionId: factionId
+      }
+    });
+
+    // Delete the faction
+    await faction.destroy();
+
+    res.json({ success: true });
+  } catch (error) {
+    logger.error(`Error deleting faction: ${error.message}`);
+    res.status(400).json({ error: error.message });
+  }
+}
+
+async function kickMember(req, res) {
+  const { factionId, userId } = req.body;
+  const { user } = req;
+
+  if (!user || !user.regUser) {
+    res.status(401).json({ error: t`You must be logged in` });
+    return;
+  }
+
+  try {
+    // Check rate limit first
+    try {
+      await checkRateLimit(user.regUser.id, 'kick');
+    } catch (error) {
+      if (handleRateLimitError(error, res)) return;
+      throw error;
+    }
+
+    const faction = await Faction.findByPk(factionId);
+    if (!faction) {
+      res.status(404).json({ error: t`Faction not found` });
+      return;
+    }
+
+    // Check if user is owner or admin
+    const member = await FactionMember.findOne({
+      where: {
+        FactionId: factionId,
+        RegUserId: user.regUser.id,
+      },
+    });
+
+    if (!member || !['owner', 'admin'].includes(member.role)) {
+      res.status(403).json({ error: t`You don't have permission to kick members` });
+      return;
+    }
+
+    // Can't kick the owner
+    if (faction.ownerId === userId) {
+      res.status(400).json({ error: t`Cannot kick the faction owner` });
+      return;
+    }
+
+    const targetMember = await FactionMember.findOne({
+      where: {
+        FactionId: factionId,
+        RegUserId: userId,
+      },
+    });
+
+    if (!targetMember) {
+      res.status(404).json({ error: t`Member not found` });
+      return;
+    }
+
+    await targetMember.destroy();
+    await faction.decrement('memberCount');
+
+    res.json({ success: true });
+  } catch (error) {
+    logger.error(`Error kicking member: ${error.message}`);
+    res.status(400).json({ error: error.message });
+  }
+}
+
+async function getFactions(req, res) {
+  try {
+    // Get all factions with their owners and members
+    const factions = await Faction.findAll({
+      include: [
+        {
+          model: RegUser,
+          as: 'owner',
+          attributes: ['id', 'name'],
+        },
+        {
+          model: RegUser,
+          as: 'members',
+          attributes: ['id', 'name'],
+          through: {
+            attributes: ['role'],
+          },
+        },
+      ],
+      order: [['createdAt', 'DESC']],
+    });
+
+    // Format the response
+    const formattedFactions = await Promise.all(factions.map(async faction => {
+      const plainFaction = faction.get({ plain: true });
+      
+      // Get pixel counts for all members
+      const memberPromises = plainFaction.members.map(async member => {
+        // Get fresh data from Redis
+        const [totalPixels, dailyPixels] = await getUserRanks(member.id);
+
+        return {
+          id: member.id,
+          name: member.name,
+          role: member.FactionMember.role,
+          totalPixels: parseInt(totalPixels) || 0,
+          dailyPixels: parseInt(dailyPixels) || 0,
+        };
+      });
+
+      const members = await Promise.all(memberPromises);
+      
+      // Calculate faction totals
+      const totalPixels = members.reduce((sum, member) => sum + member.totalPixels, 0);
+      const dailyPixels = members.reduce((sum, member) => sum + member.dailyPixels, 0);
+
+      // Construct flag URL if it exists
+      const flagUrl = plainFaction.flag ? `/factions/flags/${plainFaction.flag}` : null;
+
+      return {
+        id: plainFaction.id,
+        name: plainFaction.name,
+        description: plainFaction.description,
+        flag: flagUrl,
+        createdAt: plainFaction.createdAt,
+        updatedAt: plainFaction.updatedAt,
+        owner: plainFaction.owner,
+        members,
+        memberCount: plainFaction.memberCount,
+        totalPixels,
+        dailyPixels,
+      };
+    }));
+
+    res.json({ success: true, factions: formattedFactions });
+  } catch (error) {
+    logger.error(`Error getting factions: ${error.message}`);
+    res.status(500).json({ error: t`Failed to get factions: ${error.message}` });
+  }
+}
+
+async function transferOwnership(req, res) {
+  const { factionId, newOwnerId } = req.body;
+  const { user } = req;
+
+  if (!user || !user.regUser) {
+    res.status(401).json({ error: t`You must be logged in` });
+    return;
+  }
+
+  try {
+    // Check rate limit first
+    try {
+      await checkRateLimit(user.regUser.id, 'transfer');
+    } catch (error) {
+      if (handleRateLimitError(error, res)) return;
+      throw error;
+    }
+
+    const faction = await Faction.findByPk(factionId);
+    if (!faction) {
+      res.status(404).json({ error: t`Faction not found` });
+      return;
+    }
+
+    if (faction.ownerId !== user.regUser.id) {
+      res.status(403).json({ error: t`Only the faction owner can transfer ownership` });
+      return;
+    }
+
+    const newOwner = await FactionMember.findOne({
+      where: {
+        FactionId: factionId,
+        RegUserId: newOwnerId,
+      },
+    });
+
+    if (!newOwner) {
+      res.status(404).json({ error: t`New owner is not a member of this faction` });
+      return;
+    }
+
+    // Get current owner's member record
+    const currentOwner = await FactionMember.findOne({
+      where: {
+        FactionId: factionId,
+        RegUserId: user.regUser.id,
+      },
+    });
+
+    if (!currentOwner) {
+      res.status(404).json({ error: t`Current owner record not found` });
+      return;
+    }
+
+    // Update ownership
+    await faction.update({ ownerId: newOwnerId });
+    await newOwner.update({ role: 'owner' });
+    await currentOwner.update({ role: 'member' });
+
+    res.json({ success: true });
+  } catch (error) {
+    logger.error(`Error transferring ownership: ${error.message}`);
+    res.status(400).json({ error: error.message });
+  }
+}
+
+export {
+  createFaction,
+  joinFaction,
+  leaveFaction,
+  updateFaction,
+  deleteFaction,
+  kickMember,
+  getFactions,
+  transferOwnership,
+}; 

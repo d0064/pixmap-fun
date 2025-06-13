@@ -1,0 +1,84 @@
+import { DataTypes } from 'sequelize';
+import sequelize from './sequelize';
+import RegUser from './RegUser';
+
+const Faction = sequelize.define('Faction', {
+  id: {
+    type: DataTypes.INTEGER.UNSIGNED,
+    autoIncrement: true,
+    primaryKey: true,
+  },
+  name: {
+    type: DataTypes.STRING(32),
+    allowNull: false,
+    unique: true,
+  },
+  description: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+  },
+  flag: {
+    type: DataTypes.STRING(255),
+    allowNull: true,
+  },
+  createdAt: {
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW,
+  },
+  updatedAt: {
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW,
+  },
+  ownerId: {
+    type: DataTypes.INTEGER.UNSIGNED,
+    allowNull: false,
+    references: {
+      model: RegUser,
+      key: 'id',
+    },
+  },
+  totalPixels: {
+    type: DataTypes.INTEGER.UNSIGNED,
+    defaultValue: 0,
+  },
+  memberCount: {
+    type: DataTypes.INTEGER.UNSIGNED,
+    defaultValue: 1,
+  },
+}, {
+  tableName: 'Factions',
+  timestamps: true,
+});
+
+// Create junction table for faction members
+const FactionMember = sequelize.define('FactionMember', {
+  role: {
+    type: DataTypes.ENUM('owner', 'admin', 'member'),
+    defaultValue: 'member',
+  },
+  joinedAt: {
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW,
+  },
+}, {
+  tableName: 'FactionMembers',
+  timestamps: false,
+});
+
+// Set up associations
+Faction.belongsTo(RegUser, { as: 'owner', foreignKey: 'ownerId' });
+Faction.belongsToMany(RegUser, { 
+  through: FactionMember,
+  as: 'members',
+  foreignKey: 'FactionId',
+  otherKey: 'RegUserId'
+});
+RegUser.belongsToMany(Faction, { 
+  through: FactionMember,
+  as: 'factions',
+  foreignKey: 'RegUserId',
+  otherKey: 'FactionId'
+});
+
+export { Faction, FactionMember };
+export default Faction; 

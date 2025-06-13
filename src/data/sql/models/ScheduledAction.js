@@ -3,57 +3,34 @@ import sequelize from '../sequelize';
 
 const ScheduledAction = sequelize.define('ScheduledAction', {
   id: {
-    type: DataTypes.INTEGER,
+    type: DataTypes.INTEGER.UNSIGNED,
+    autoIncrement: true,
     primaryKey: true,
-    autoIncrement: true
   },
-  action_type: {
-    type: DataTypes.STRING(50),
-    allowNull: false
+  action: {
+    type: DataTypes.STRING(255),
+    allowNull: false,
   },
-  canvas_id: {
-    type: DataTypes.INTEGER,
-    allowNull: false
+  target: {
+    type: DataTypes.STRING(255),
+    allowNull: false,
   },
-  ulcoor: {
-    type: DataTypes.STRING(50),
-    allowNull: false
-  },
-  brcoor: {
-    type: DataTypes.STRING(50),
-    allowNull: false
-  },
-  scheduled_date: {
-    type: DataTypes.DATEONLY,
-    allowNull: false
-  },
-  scheduled_time: {
-    type: DataTypes.TIME,
-    allowNull: false
-  },
-  action_data: {
-    type: DataTypes.JSON,
-    allowNull: true
-  },
-  created_by: {
-    type: DataTypes.INTEGER,
-    allowNull: false
-  },
-  created_at: {
+  scheduledFor: {
     type: DataTypes.DATE,
-    defaultValue: DataTypes.NOW
+    allowNull: false,
   },
-  executed_at: {
+  completed: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+  },
+  createdAt: {
     type: DataTypes.DATE,
-    allowNull: true
+    defaultValue: DataTypes.NOW,
   },
-  status: {
-    type: DataTypes.STRING(20),
-    defaultValue: 'pending'
-  }
-}, {
-  tableName: 'scheduled_actions',
-  timestamps: false
+  updatedAt: {
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW,
+  },
 });
 
 export default ScheduledAction; 

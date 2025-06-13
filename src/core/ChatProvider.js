@@ -1089,6 +1089,26 @@ export class ChatProvider {
     if (!this.userHasChannelAccess(user, channelId)) {
       return t`You don\'t have access to this channel`;
     }
+    
+    // === Message transformations to make links work better ===
+
+    // Save original message for optional logging
+    const originalMessage = message;
+
+    // Trim whitespace at both ends
+    message = message.trim();
+
+    // 1) Remove pixmap.fun domain from links of form https://*.pixmap.fun/#XY,number,number,number
+    message = message.replace(
+      /https?:\/\/(?:[\w-]+\.)*pixmap\.fun\/#([A-Za-z]{1,2}),(\d+),(\d+),(\d+)/g,
+      '#$1,$2,$3,$4'
+    );
+
+    // 2) Append ",16" when pattern is exactly #XY,number,number (no third number)
+    message = message.replace(
+      /#([A-Za-z]{1,2}),(\d+),(\d+)(?![\d,])/g,
+      '#$1,$2,$3,16'
+    );
 
     // Custom country flags
     let displayCountry = country;

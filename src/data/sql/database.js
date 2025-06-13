@@ -1,10 +1,13 @@
 import mysql from 'mysql2/promise';
+import {
+  MYSQL_HOST, MYSQL_DATABASE, MYSQL_USER, MYSQL_PW, LOG_MYSQL,
+} from '../../core/config';
 
 const pool = mysql.createPool({
-    host: 'localhost',
-    user: 'pterodactyl',
-    password: 'yourPassword',
-    database: 'panel',
+    host: MYSQL_HOST || 'localhost',
+    user: MYSQL_USER || 'pterodactyl',
+    password: MYSQL_PW || 'yourPassword',
+    database: MYSQL_DATABASE || 'panel',
 });
 
 export const query = async (sql, params = []) => {

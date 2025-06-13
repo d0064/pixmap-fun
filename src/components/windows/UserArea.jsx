@@ -8,6 +8,7 @@ import useInterval from '../hooks/interval';
 import LogInArea from '../LogInArea';
 import Tabs from '../Tabs';
 import UserAreaContent from '../UserAreaContent';
+import Factions from './Factions';
 
 // eslint-disable-next-line max-len
 const Rankings = React.lazy(() => import(/* webpackChunkName: "user-area-rankings" */ '../Rankings'));
@@ -63,6 +64,11 @@ const UserArea = () => {
         <div label={t`Rules`}>
           <Suspense fallback={<div>{t`Loading...`}</div>}>
             <Rules />
+          </Suspense>
+        </div>
+        <div label={t`Factions`}>
+          <Suspense fallback={<div>{t`Loading...`}</div>}>
+            <Factions />
           </Suspense>
         </div>
         {userlvl && (
