@@ -525,3 +525,7 @@ export function setBrushUnlocked(value) {
     value,
   };
 }
+
+export const toggleLegacyZoom = () => ({
+  type: 's/TGL_LEGACY_ZOOM',
+});

@@ -49,11 +49,24 @@ class PixelPainterControls {
   prevTime = Date.now();
   // if we are waiting before placing pixel via holdPaint again
   coolDownDelta = false;
+  // Smooth zoom and movement properties
+  zoomVelocity = 0;
+  lastZoomTime = 0;
+  // Smooth movement properties
+  moveVelocity = [0, 0];
+  moveTarget = [0, 0];
+  moveMomentum = 0.95; // How quickly movement slows down
+  // Zoom limits
+  minZoom = 0.1;
+  maxZoom = 100;
 
   constructor(renderer, viewport, store) {
     this.store = store;
     this.renderer = renderer;
     this.viewport = viewport;
+    // Initialize zoom target with current scale
+    this.zoomTarget = Math.max(this.minZoom, Math.min(this.maxZoom, renderer.view[2]));
+    this.moveTarget = [renderer.view[0], renderer.view[1]];
 
     this.onMouseDown = this.onMouseDown.bind(this);
     this.onAuxClick = this.onAuxClick.bind(this);
@@ -370,10 +383,19 @@ class PixelPainterControls {
 
   zoom(direction, origin) {
     const [x, y, scale] = this.renderer.view;
-    const deltaScale = scale >= 1.0 ? 1.1 : 1.04;
-    const newScale = (direction > 0) ? scale * deltaScale : scale / deltaScale;
-    this.renderer.updateView([x, y, newScale], origin);
-    this.renderer.storeViewInState();
+    const { legacyZoom } = this.store.getState().gui;
+    
+    if (legacyZoom) {
+      // Legacy zoom behavior
+      const deltaScale = scale >= 1.0 ? 1.1 : 1.04;
+      const newScale = (direction > 0) ? scale * deltaScale : scale / deltaScale;
+      this.renderer.updateView([x, y, newScale], origin);
+      this.renderer.storeViewInState();
+    } else {
+      // Smooth zoom behavior - use same system as movement
+      const zoomFactor = scale >= 1.0 ? 0.1 : 0.04;
+      this.moveVelocity[2] = direction * zoomFactor;
+    }
   }
 
   step(direction) {
@@ -478,6 +500,8 @@ class PixelPainterControls {
     const { clientX, clientY } = event;
     const { renderer, isClicking } = this;
     const { viewscale } = renderer;
+    const { legacyZoom } = this.store.getState().gui;
+
     if (isClicking) {
       if (Date.now() < this.clickTapStartTime + 100) {
         // 100ms threshold till starting to pan
@@ -488,10 +512,23 @@ class PixelPainterControls {
       const deltaX = clientX - clickTapStartCoords[0];
       const deltaY = clientY - clickTapStartCoords[1];
 
-      this.renderer.updateView([
-        lastPosX - (deltaX / viewscale),
-        lastPosY - (deltaY / viewscale),
-      ]);
+      if (legacyZoom) {
+        this.renderer.updateView([
+          lastPosX - (deltaX / viewscale),
+          lastPosY - (deltaY / viewscale),
+        ]);
+      } else {
+        // Update movement target for smooth panning
+        this.moveTarget = [
+          lastPosX - (deltaX / viewscale),
+          lastPosY - (deltaY / viewscale),
+        ];
+        // Add some velocity based on mouse movement
+        this.moveVelocity = [
+          -deltaX / viewscale * 0.1,
+          -deltaY / viewscale * 0.1,
+        ];
+      }
     } else {
       const hover = this.setHoverFromScrrenCoor([clientX, clientY]);
       if (!hover) {
@@ -541,32 +578,77 @@ class PixelPainterControls {
 
   update() {
     let time = Date.now();
-    const { moveU, moveV, moveW } = this.store.getState().gui;
+    const { moveU, moveV, moveW, legacyZoom } = this.store.getState().gui;
     const isAccelerating = (moveU || moveV || moveW);
 
-    if (!isAccelerating) {
+    // Skip update if nothing is moving and velocities are very small
+    if (!isAccelerating && 
+        Math.abs(this.moveVelocity[0]) < 0.0001 && 
+        Math.abs(this.moveVelocity[1]) < 0.0001 &&
+        Math.abs(this.moveVelocity[2]) < 0.0001) {
       this.prevTime = time;
       this.speedScalar = 0;
       return false;
     }
+
     // set to time since last tick
-    time -= this.prevTime;
+    time = Math.min(time - this.prevTime, 32); // Cap at 32ms
     this.prevTime += time;
 
     this.speedScalar = Math.min(1, this.speedScalar + 0.025);
 
     const [x, y, scale] = this.renderer.view;
 
+    // Handle movement
     const directionalStep = time * 0.4 / scale * this.speedScalar;
     let scaleFactor = scale >= 1.0 ? 1.0005 : 1.0003;
     scaleFactor **= moveW * this.speedScalar;
 
-    this.renderer.updateView([
-      x + directionalStep * moveU,
-      y + directionalStep * moveV,
-      scale * scaleFactor ** time,
-    ]);
+    // Calculate new position
+    let newX = x;
+    let newY = y;
+    let newScale = scale;
 
+    if (!legacyZoom) {
+      // Smooth movement
+      if (isAccelerating) {
+        // Add keyboard movement to velocity
+        this.moveVelocity[0] += moveU * directionalStep * 0.1;
+        this.moveVelocity[1] += moveV * directionalStep * 0.1;
+      }
+
+      // Apply movement velocity
+      newX += this.moveVelocity[0];
+      newY += this.moveVelocity[1];
+
+      // Apply zoom velocity
+      if (this.moveVelocity[2] !== 0) {
+        newScale = scale * (1 + this.moveVelocity[2]);
+      }
+
+      // Apply momentum to all velocities
+      this.moveVelocity[0] *= this.moveMomentum;
+      this.moveVelocity[1] *= this.moveMomentum;
+      this.moveVelocity[2] *= this.moveMomentum;
+
+      // Stop if velocities are very small
+      if (Math.abs(this.moveVelocity[0]) < 0.0001) this.moveVelocity[0] = 0;
+      if (Math.abs(this.moveVelocity[1]) < 0.0001) this.moveVelocity[1] = 0;
+      if (Math.abs(this.moveVelocity[2]) < 0.0001) this.moveVelocity[2] = 0;
+
+      // Handle keyboard zoom
+      if (moveW !== 0) {
+        newScale = scale * scaleFactor ** time;
+      }
+    } else {
+      // Legacy behavior
+      newX += directionalStep * moveU;
+      newY += directionalStep * moveV;
+      newScale = scale * scaleFactor ** time;
+    }
+
+    // Update view
+    this.renderer.updateView([newX, newY, newScale]);
     return true;
   }
 }

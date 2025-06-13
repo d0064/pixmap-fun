@@ -28,6 +28,8 @@ const initialState = {
   showHeatmap: false,
   brushSize: 1, // Default brush size is 1x1
   brushUnlocked: false, // Track if large brush is unlocked in this tab
+  // zoom settings
+  legacyZoom: false, // Whether to use legacy zoom behavior
 };
 
 
@@ -233,6 +235,13 @@ export default function gui(
       return {
         ...state,
         brushSize: Math.max(1, Math.min(maxBrush, size)),
+      };
+    }
+
+    case 's/TGL_LEGACY_ZOOM': {
+      return {
+        ...state,
+        legacyZoom: !state.legacyZoom,
       };
     }
 

@@ -24,6 +24,7 @@ import {
   setChatHistoryLength,
   toggleHeatmap,
   setBrushSize,
+  toggleLegacyZoom,
 } from '../../store/actions';
 
 const SettingsItemSelect = ({
@@ -74,6 +75,7 @@ const Settings = () => {
     chatHistoryLength,
     showHeatmap,
     brushSize,
+    legacyZoom,
   ] = useSelector((state) => [
     state.gui.showGrid,
     state.gui.showPixelNotify,
@@ -90,6 +92,7 @@ const Settings = () => {
     state.gui.chatHistoryLength,
     state.gui.showHeatmap,
     state.gui.brushSize,
+    state.gui.legacyZoom,
   ], shallowEqual);
 
   const { windows, args } = useSelector((state) => ({
@@ -229,6 +232,13 @@ const Settings = () => {
         onToggle={() => dispatch(toggleHeatmap())}
       >
         {t`Show heatmap of pixel changes (resets daily at 00:00 UTC).`}
+      </SettingsItem>
+      <SettingsItem
+        title={t`Enable Legacy Zoom`}
+        value={legacyZoom}
+        onToggle={() => dispatch(toggleLegacyZoom())}
+      >
+        {t`Use the old zoom behavior instead of smooth zoom.`}
       </SettingsItem>
       <SettingsItemSelect
         title={t`Brush Size`}
