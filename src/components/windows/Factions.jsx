@@ -242,17 +242,17 @@ const Factions = () => {
   };
 
   const calculateFactionDailyPixels = (members) => {
-    return members.reduce((total, member) => total + (member.dailyTotalPixels || 0), 0);
+    return members.reduce((total, member) => total + (member.dailyPixels || 0), 0);
   };
 
   const sortFactions = (factions) => {
     switch (sortBy) {
       case 'pixels':
-        return factions.sort((a, b) => calculateFactionPixels(b.members) - calculateFactionPixels(a.members));
+        return [...factions].sort((a, b) => calculateFactionPixels(b.members) - calculateFactionPixels(a.members));
       case 'dailyPixels':
-        return factions.sort((a, b) => calculateFactionDailyPixels(b.members) - calculateFactionDailyPixels(a.members));
+        return [...factions].sort((a, b) => calculateFactionDailyPixels(b.members) - calculateFactionDailyPixels(a.members));
       case 'members':
-        return factions.sort((a, b) => b.memberCount - a.memberCount);
+        return [...factions].sort((a, b) => b.memberCount - a.memberCount);
       default:
         return factions;
     }

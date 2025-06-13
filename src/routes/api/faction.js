@@ -14,6 +14,7 @@ const MAX_FLAG_SIZE = 3 * 1024 * 1024; // 3MB in bytes
 const FACTION_ACTION_COOLDOWN = 5; // 5 seconds cooldown
 const RATE_LIMIT_WINDOW = 60; // 1 minute window
 const MAX_REQUESTS_PER_WINDOW = 10; // Maximum requests per minute
+const DAILY_RANKED_KEY = 'daily_ranked';
 
 // Ensure flags directory exists
 if (!fs.existsSync(FLAGS_DIR)) {
@@ -98,9 +99,10 @@ function handleRateLimitError(error, res) {
 // Helper function to update faction daily pixels
 async function updateFactionDailyPixels(factionId, userId) {
   try {
-    const [dailyPixels] = await getUserRanks(userId);
+    // Get daily pixels from Redis
+    const dailyPixels = await redis.zScore(DAILY_RANKED_KEY, userId);
     if (dailyPixels > 0) {
-      await Faction.increment('totalPixels', {
+      await Faction.increment('dailyPixels', {
         by: dailyPixels,
         where: { id: factionId }
       });
@@ -176,6 +178,7 @@ async function createFaction(req, res) {
       name,
       description,
       ownerId: user.regUser.id,
+      memberCount: 1, // Initialize member count to 1
     });
 
     // Add owner as first member
@@ -184,6 +187,9 @@ async function createFaction(req, res) {
       RegUserId: user.regUser.id,
       role: 'owner',
     });
+
+    // Update faction's daily pixels with owner's daily pixels
+    await updateFactionDailyPixels(faction.id, user.regUser.id);
 
     res.json({ success: true, faction });
   } catch (error) {
@@ -233,6 +239,9 @@ async function joinFaction(req, res) {
       RegUserId: user.regUser.id,
       role: 'member',
     });
+
+    // Increment member count
+    await faction.increment('memberCount');
 
     // Update faction's total pixels with user's daily pixels
     await updateFactionDailyPixels(factionId, user.regUser.id);
@@ -291,6 +300,12 @@ async function leaveFaction(req, res) {
     
     // Update member count
     await faction.decrement('memberCount');
+
+    // Get member's daily pixels and subtract from faction's daily pixels
+    const [dailyPixels] = await getUserRanks(user.regUser.id);
+    if (dailyPixels > 0) {
+      await faction.decrement('dailyPixels', { by: dailyPixels });
+    }
 
     res.json({ success: true });
   } catch (error) {
@@ -473,6 +488,12 @@ async function kickMember(req, res) {
 
     await targetMember.destroy();
     await faction.decrement('memberCount');
+
+    // Get kicked member's daily pixels and subtract from faction's daily pixels
+    const [dailyPixels] = await getUserRanks(userId);
+    if (dailyPixels > 0) {
+      await faction.decrement('dailyPixels', { by: dailyPixels });
+    }
 
     res.json({ success: true });
   } catch (error) {
