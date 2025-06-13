@@ -243,39 +243,14 @@ const Settings = () => {
       <SettingsItemSelect
         title={t`Brush Size`}
         values={
-          (userlvl === 1 && brushUnlocked)
-            ? Array.from({ length: 16 }, (_, i) => String(1 + i * 2))
+          (userlvl === 1 || userlvl === 2)
+            ? ['1', '3', '5', '7', '9', '11']
             : ['1', '3', '5']
         }
         selected={String(brushSize)}
-        onSelect={(value) => dispatch(setBrushSize(parseInt(value, 10)))}
+        onSelect={(value) => dispatch(setBrushSize(parseInt(value, 10), null, userlvl))}
       >
         {t`Set the brush size for pixel placement (odd sizes only). Each brush action respects cooldown.`}
-        {(userlvl === 1) && (
-          <div style={{ marginTop: 8 }}>
-            <input
-              type="password"
-              placeholder="Enter secret key to unlock large brush"
-              value={secretKey}
-              onChange={e => { setSecretKey(e.target.value); setKeyStatus(null); }}
-              style={{ marginRight: 8 }}
-            />
-            <button
-              type="button"
-              onClick={() => validateBrushKey(secretKey)}
-              disabled={!secretKey}
-            >
-              Unlock
-            </button>
-            {brushUnlocked && <span style={{ color: 'green', marginLeft: 8 }}>Unlocked!</span>}
-            {keyStatus === 'success' && (
-              <div style={{ color: 'green', marginTop: 4 }}>Correct key! Large brush unlocked.</div>
-            )}
-            {keyStatus === 'fail' && (
-              <div style={{ color: 'red', marginTop: 4 }}>Incorrect key.</div>
-            )}
-          </div>
-        )}
       </SettingsItemSelect>
       <SettingsItemSelect
         title={t`Chat History Length`}

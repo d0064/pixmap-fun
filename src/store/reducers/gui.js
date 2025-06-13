@@ -227,10 +227,10 @@ export default function gui(
     }
 
     case 's/SET_BRUSH_SIZE': {
-      const { size } = action;
+      const { size, userlvl } = action;
       let maxBrush = 5;
-      if (state.user?.userlvl === 1 && state.brushUnlocked) {
-        maxBrush = 31;
+      if (userlvl === 1 || userlvl === 2) {
+        maxBrush = 11;
       }
       return {
         ...state,

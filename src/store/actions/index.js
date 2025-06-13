@@ -511,11 +511,11 @@ export const toggleHeatmap = () => ({
   type: 's/TGL_HEATMAP',
 });
 
-export function setBrushSize(size, userId) {
+export function setBrushSize(size, userId, userlvl) {
   return {
     type: 's/SET_BRUSH_SIZE',
     size,
-    userId,
+    userlvl,
   };
 }
 
