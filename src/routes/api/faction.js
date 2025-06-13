@@ -95,6 +95,43 @@ function handleRateLimitError(error, res) {
   return false;
 }
 
+// Helper function to update faction daily pixels
+async function updateFactionDailyPixels(factionId, userId) {
+  try {
+    const [dailyPixels] = await getUserRanks(userId);
+    if (dailyPixels > 0) {
+      await Faction.increment('totalPixels', {
+        by: dailyPixels,
+        where: { id: factionId }
+      });
+    }
+  } catch (error) {
+    logger.error(`Error updating faction daily pixels: ${error.message}`);
+  }
+}
+
+// Helper function to update faction pixels when user places pixels
+export async function updateFactionPixels(userId, pixelsPlaced) {
+  try {
+    const membership = await FactionMember.findOne({
+      where: { RegUserId: userId },
+      include: [{
+        model: Faction,
+        attributes: ['id']
+      }]
+    });
+
+    if (membership && membership.Faction) {
+      await Faction.increment('totalPixels', {
+        by: pixelsPlaced,
+        where: { id: membership.Faction.id }
+      });
+    }
+  } catch (error) {
+    logger.error(`Error updating faction pixels: ${error.message}`);
+  }
+}
+
 async function createFaction(req, res) {
   const { name, description } = req.body;
   const { user } = req;
@@ -173,22 +210,21 @@ async function joinFaction(req, res) {
       throw error;
     }
 
-    const faction = await Faction.findByPk(factionId);
-    if (!faction) {
-      res.status(404).json({ error: t`Faction not found` });
-      return;
-    }
-
-    // Check if already a member
-    const existingMember = await FactionMember.findOne({
+    // Check if user is already in any faction
+    const existingMembership = await FactionMember.findOne({
       where: {
-        FactionId: factionId,
         RegUserId: user.regUser.id,
       },
     });
 
-    if (existingMember) {
-      res.status(400).json({ error: t`You are already a member of this faction` });
+    if (existingMembership) {
+      res.status(400).json({ error: t`You are already a member of a faction. Leave your current faction first.` });
+      return;
+    }
+
+    const faction = await Faction.findByPk(factionId);
+    if (!faction) {
+      res.status(404).json({ error: t`Faction not found` });
       return;
     }
 
@@ -198,7 +234,8 @@ async function joinFaction(req, res) {
       role: 'member',
     });
 
-    await faction.increment('memberCount');
+    // Update faction's total pixels with user's daily pixels
+    await updateFactionDailyPixels(factionId, user.regUser.id);
 
     res.json({ success: true });
   } catch (error) {
