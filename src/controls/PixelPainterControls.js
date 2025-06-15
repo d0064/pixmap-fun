@@ -384,15 +384,23 @@ class PixelPainterControls {
   zoom(direction, origin) {
     const [x, y, scale] = this.renderer.view;
     const { legacyZoom } = this.store.getState().gui;
-    
+
     if (legacyZoom) {
-      // Legacy zoom behavior
+      // Legacy “snappy” zoom: apply instant scale step and reset inertia
       const deltaScale = scale >= 1.0 ? 1.1 : 1.04;
-      const newScale = (direction > 0) ? scale * deltaScale : scale / deltaScale;
+      let newScale = direction > 0
+        ? scale * deltaScale
+        : scale / deltaScale;
+      // Clamp zoom within allowed range
+      newScale = Math.max(this.minZoom, Math.min(this.maxZoom, newScale));
+      // Immediately update the view
       this.renderer.updateView([x, y, newScale], origin);
+      // Reset any accumulated zoom velocity
+      this.moveVelocity[2] = 0;
+      // Store the view state immediately to avoid drift
       this.renderer.storeViewInState();
     } else {
-      // Smooth zoom behavior - use same system as movement
+      // Smooth zoom: adjust zoom velocity for gradual scaling
       const zoomFactor = scale >= 1.0 ? 0.1 : 0.04;
       this.moveVelocity[2] = direction * zoomFactor;
     }
