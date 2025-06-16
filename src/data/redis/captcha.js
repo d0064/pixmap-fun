@@ -192,7 +192,6 @@ export async function needCaptcha(ip) {
   if (ttl > 0) {
     return 0;
   }
-  logger.info(`CAPTCHA ${ip} got captcha`);
   return 1;
 }
 
