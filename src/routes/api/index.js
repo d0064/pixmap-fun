@@ -32,8 +32,11 @@ import {
   kickMember,
   getFactions,
   transferOwnership,
+  updateWelcomeTemplate,
+  updateTheme,
 } from './faction';
 import announcement from './announcement';
+import { getRankings } from './faction';
 
 const router = express.Router();
 
@@ -148,8 +151,11 @@ router.post('/faction/leave', leaveFaction);
 router.post('/faction/update', updateFaction);
 router.post('/faction/delete', deleteFaction);
 router.post('/faction/kick', kickMember);
-router.post('/faction/transfer', transferOwnership);
 router.get('/faction/list', getFactions);
+router.post('/faction/transfer', transferOwnership);
+router.post('/faction/theme/update', updateTheme);
+router.post('/faction/welcome/update', updateWelcomeTemplate);
+router.get('/faction/rankings', getRankings);
 
 // Brush key validation endpoint
 router.post('/validate-brush-key', (req, res) => {

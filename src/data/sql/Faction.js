@@ -45,6 +45,19 @@ const Faction = sequelize.define('Faction', {
     type: DataTypes.INTEGER.UNSIGNED,
     defaultValue: 1,
   },
+  dailyPixels: {
+    type: DataTypes.INTEGER.UNSIGNED,
+    defaultValue: 0,
+  },
+  welcomeTemplate: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+  },
+  themeColor: {
+    type: DataTypes.STRING(7), // Hex color code
+    allowNull: true,
+    defaultValue: '#ffffff',
+  },
 }, {
   tableName: 'Factions',
   timestamps: true,
@@ -59,6 +72,10 @@ const FactionMember = sequelize.define('FactionMember', {
   joinedAt: {
     type: DataTypes.DATE,
     defaultValue: DataTypes.NOW,
+  },
+  rank: {
+    type: DataTypes.INTEGER.UNSIGNED,
+    defaultValue: 0,
   },
 }, {
   tableName: 'FactionMembers',

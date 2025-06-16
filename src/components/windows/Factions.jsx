@@ -1,8 +1,31 @@
 import React, { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { t } from 'ttag';
-import { FaFlag, FaUsers, FaEdit, FaTrash, FaUserPlus, FaUserMinus, FaPlus, FaUpload, FaCrown } from 'react-icons/fa';
-import axios from 'axios';
+import { FaFlag, FaUsers, FaEdit, FaTrash, FaUserPlus, FaUserMinus, FaPlus, FaUpload } from 'react-icons/fa';
+import { Line, Doughnut } from 'react-chartjs-2';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
+  ArcElement,
+} from 'chart.js';
+
+// Register ChartJS components
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
+  ArcElement
+);
 
 const Factions = () => {
   const [factions, setFactions] = useState([]);
@@ -16,15 +39,37 @@ const Factions = () => {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    flag: null
+    flag: null,
+    welcomeTemplate: '',
+    themeColor: '#ffffff'
   });
   const [flagPreview, setFlagPreview] = useState(null);
   const [sortBy, setSortBy] = useState('pixels');
+  const [expandedFactions, setExpandedFactions] = useState(new Set());
+  const [expandedMembers, setExpandedMembers] = useState(new Set());
+  const [chartData, setChartData] = useState({
+    dailyPixels: {
+      labels: [],
+      datasets: []
+    },
+    totalPixels: {
+      labels: [],
+      datasets: []
+    },
+    memberDistribution: {
+      labels: [],
+      datasets: []
+    }
+  });
 
   const auth = useSelector((state) => state?.auth || {});
   const ranks = useSelector((state) => state?.ranks || {});
   const user = useSelector((state) => state?.user || {});
   const totalPixels = ranks?.totalPixels || 0;
+
+  // Get canvases from Redux store with default empty object
+  const canvases = useSelector((state) => state.canvas?.canvases || {});
+  const canvasDescriptions = useSelector((state) => state.canvas?.canvasDescriptions || {});
 
   // Check if user is already in a faction
   const isInFaction = factions.some(faction => 
@@ -37,6 +82,66 @@ const Factions = () => {
   // Simplified condition for creating faction
   const canCreateFaction = user?.id && totalPixels >= 200000 && !isInFaction;
 
+  // Function to update chart data
+  const updateChartData = (factions) => {
+    const topFactions = [...factions]
+      .sort((a, b) => b.dailyPixels - a.dailyPixels)
+      .slice(0, 5);
+
+    // Daily Pixels Line Chart
+    const dailyPixelsData = {
+      labels: topFactions.map(f => f.name),
+      datasets: [{
+        label: t`Daily Pixels`,
+        data: topFactions.map(f => f.dailyPixels),
+        borderColor: 'rgb(75, 192, 192)',
+        tension: 0.1,
+        fill: false
+      }]
+    };
+
+    // Total Pixels Line Chart
+    const totalPixelsData = {
+      labels: topFactions.map(f => f.name),
+      datasets: [{
+        label: t`Total Pixels`,
+        data: topFactions.map(f => f.totalPixels),
+        borderColor: 'rgb(153, 102, 255)',
+        tension: 0.1,
+        fill: false
+      }]
+    };
+
+    // Member Distribution Doughnut Chart
+    const memberDistributionData = {
+      labels: topFactions.map(f => f.name),
+      datasets: [{
+        data: topFactions.map(f => f.memberCount),
+        backgroundColor: [
+          'rgba(255, 99, 132, 0.6)',
+          'rgba(54, 162, 235, 0.6)',
+          'rgba(255, 206, 86, 0.6)',
+          'rgba(75, 192, 192, 0.6)',
+          'rgba(153, 102, 255, 0.6)',
+        ],
+        borderColor: [
+          'rgba(255, 99, 132, 1)',
+          'rgba(54, 162, 235, 1)',
+          'rgba(255, 206, 86, 1)',
+          'rgba(75, 192, 192, 1)',
+          'rgba(153, 102, 255, 1)',
+        ],
+        borderWidth: 1,
+      }]
+    };
+
+    setChartData({
+      dailyPixels: dailyPixelsData,
+      totalPixels: totalPixelsData,
+      memberDistribution: memberDistributionData
+    });
+  };
+
   const fetchFactions = async () => {
     try {
       const response = await fetch('/api/faction/list');
@@ -45,6 +150,7 @@ const Factions = () => {
         setError(data.error || t`Failed to fetch factions`);
       } else {
         setFactions(data.factions);
+        updateChartData(data.factions);
       }
     } catch (err) {
       setError(t`Failed to fetch factions`);
@@ -62,14 +168,29 @@ const Factions = () => {
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setFlagPreview(reader.result);
-        setFormData({ ...formData, flag: reader.result });
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    // Check file size (10MB = 10 * 1024 * 1024 bytes)
+    if (file.size > 10 * 1024 * 1024) {
+      setError(t`File size must be less than 10MB`);
+      return;
     }
+
+    // Check if file is an image
+    if (!file.type.startsWith('image/')) {
+      setError(t`Please upload an image file`);
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setFlagPreview(reader.result);
+      setFormData({ ...formData, flag: reader.result });
+    };
+    reader.onerror = () => {
+      setError(t`Failed to read file`);
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleCreateFaction = async (e) => {
@@ -233,6 +354,31 @@ const Factions = () => {
     }
   };
 
+  const handleUpdateWelcomeTemplate = async (e) => {
+    e.preventDefault();
+    try {
+      const response = await fetch('/api/faction/welcome/update', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          factionId: selectedFaction.id,
+          welcomeTemplate: formData.welcomeTemplate,
+        }),
+      });
+      const data = await response.json();
+      if (data.error) {
+        setError(data.error);
+      } else {
+        setShowEditModal(false);
+        fetchFactions();
+      }
+    } catch (err) {
+      setError(t`Failed to update welcome template`);
+    }
+  };
+
   const formatNumber = (num) => {
     return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   };
@@ -258,6 +404,191 @@ const Factions = () => {
     }
   };
 
+  const toggleMemberList = (factionId) => {
+    setExpandedFactions(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(factionId)) {
+        newSet.delete(factionId);
+      } else {
+        newSet.add(factionId);
+      }
+      return newSet;
+    });
+  };
+
+  const toggleMemberDetails = (memberId) => {
+    setExpandedMembers(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(memberId)) {
+        newSet.delete(memberId);
+      } else {
+        newSet.add(memberId);
+      }
+      return newSet;
+    });
+  };
+
+  const renderFactionCard = (faction) => {
+    const isOwner = faction.owner.id === user?.id;
+    const isMember = faction.members.some(member => member.id === user?.id);
+    const memberRank = faction.members.find(member => member.id === user?.id)?.rank || 0;
+    const isExpanded = expandedFactions.has(faction.id);
+
+    return (
+      <div 
+        className="faction-card" 
+        key={faction.id}
+        style={{ 
+          borderColor: faction.themeColor || '#ffffff',
+          color: faction.themeColor || '#ffffff'
+        }}
+      >
+        <div className="faction-header">
+          <h3>{faction.name}</h3>
+          {faction.flag && <img src={`/factions/flags/${faction.flag}`} alt={faction.name} />}
+        </div>
+        <div className="faction-info">
+          <p>{faction.description}</p>
+          <div className="faction-stats">
+            <div>Total Pixels: {formatNumber(faction.totalPixels)}</div>
+            <div>Daily Pixels: {formatNumber(faction.dailyPixels)}</div>
+            <div>Members: {faction.memberCount}</div>
+            <div>Rank: #{faction.rank}</div>
+          </div>
+          {isMember && (
+            <div className="member-info">
+              <div>Your Rank: #{memberRank}</div>
+              <div>Your Daily Pixels: {formatNumber(faction.members.find(m => m.id === user?.id)?.dailyPixels || 0)}</div>
+            </div>
+          )}
+        </div>
+
+        <div className="faction-members">
+          <button 
+            className="toggle-members-btn"
+            onClick={() => toggleMemberList(faction.id)}
+          >
+            <FaUsers /> {isExpanded ? t`Hide Members` : t`Show Members`}
+          </button>
+          
+          {isExpanded && (
+            <div className="members-list">
+              <div className="member-row header">
+                <span>{t`Rank`}</span>
+                <span>{t`Name`}</span>
+                <span>{t`Role`}</span>
+                <span>{t`Daily Pixels`}</span>
+                <span>{t`Total Pixels`}</span>
+              </div>
+              {faction.members
+                .sort((a, b) => (a.rank || 0) - (b.rank || 0))
+                .map((member) => {
+                  const isExpanded = expandedMembers.has(member.id);
+                  return (
+                    <div 
+                      key={member.id} 
+                      className={`member-row ${isExpanded ? 'expanded' : ''}`}
+                      onClick={() => toggleMemberDetails(member.id)}
+                    >
+                      <div className="member-basic">
+                        <span className="member-rank">#{member.rank || '-'}</span>
+                        <span className="member-name">{member.name}</span>
+                        <span className="member-role">{member.role}</span>
+                      </div>
+                      {isExpanded && (
+                        <div className="member-details">
+                          <div className="detail-row">
+                            <span className="detail-label">{t`Daily Pixels`}</span>
+                            <span className="detail-value">{formatNumber(member.dailyPixels || 0)}</span>
+                          </div>
+                          <div className="detail-row">
+                            <span className="detail-label">{t`Total Pixels`}</span>
+                            <span className="detail-value">{formatNumber(member.totalPixels || 0)}</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+          )}
+        </div>
+
+        <div className="faction-actions">
+          {!isMember && !isInFaction && (
+            <button onClick={() => handleJoinFaction(faction.id)}>
+              <FaUserPlus /> {t`Join`}
+            </button>
+          )}
+          {isMember && !isOwner && (
+            <button onClick={() => handleLeaveFaction(faction.id)}>
+              <FaUserMinus /> {t`Leave`}
+            </button>
+          )}
+          {isOwner && (
+            <>
+              <button onClick={() => { setSelectedFaction(faction); setShowEditModal(true); }}>
+                <FaEdit /> {t`Edit`}
+              </button>
+              <button onClick={() => handleDeleteFaction(faction.id)}>
+                <FaTrash /> {t`Delete`}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  // Chart options
+  const lineChartOptions = {
+    responsive: true,
+    plugins: {
+      legend: {
+        position: 'top',
+      },
+      title: {
+        display: true,
+        color: 'rgba(255, 255, 255, 0.8)',
+      },
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        grid: {
+          color: 'rgba(255, 255, 255, 0.1)',
+        },
+        ticks: {
+          color: 'rgba(255, 255, 255, 0.8)',
+        },
+      },
+      x: {
+        grid: {
+          color: 'rgba(255, 255, 255, 0.1)',
+        },
+        ticks: {
+          color: 'rgba(255, 255, 255, 0.8)',
+        },
+      },
+    },
+  };
+
+  const doughnutChartOptions = {
+    responsive: true,
+    plugins: {
+      legend: {
+        position: 'top',
+        labels: {
+          color: 'rgba(255, 255, 255, 0.8)',
+        },
+      },
+      title: {
+        display: true,
+        color: 'rgba(255, 255, 255, 0.8)',
+      },
+    },
+  };
+
   if (loading) {
     return (
       <div className="factions-container">
@@ -278,21 +609,14 @@ const Factions = () => {
     <div className="factions-container">
       <div className="factions-header">
         <h2>{t`Factions`}</h2>
-        <div className="factions-controls">
-          <select 
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="faction-sort-select"
-          >
+        <div className="factions-actions">
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
             <option value="pixels">{t`Sort by Total Pixels`}</option>
             <option value="dailyPixels">{t`Sort by Daily Pixels`}</option>
-            <option value="members">{t`Sort by Member Count`}</option>
+            <option value="members">{t`Sort by Members`}</option>
           </select>
           {canCreateFaction && (
-            <button
-              className="create-faction-btn"
-              onClick={() => setShowCreateModal(true)}
-            >
+            <button onClick={() => setShowCreateModal(true)}>
               <FaPlus /> {t`Create Faction`}
             </button>
           )}
@@ -307,129 +631,26 @@ const Factions = () => {
         </div>
       ) : (
         <div className="factions-list">
-          {sortFactions(factions).map((faction) => (
-            <div key={faction.id} className="faction-card">
-              <div className="faction-header">
-                {faction.flag && (
-                  <img
-                    src={faction.flag}
-                    alt={t`Faction flag`}
-                    className="faction-flag"
-                  />
-                )}
-                <div className="faction-title-container">
-                  <h3>{faction.name}</h3>
-                  {faction.flag && (
-                    <img
-                      src={faction.flag}
-                      alt={t`Faction flag`}
-                      className="faction-flag-small"
-                    />
-                  )}
-                  <div className="faction-stats">
-                    <span className="total-pixels">
-                      {t`Total Pixels`}: {formatNumber(calculateFactionPixels(faction.members))}
-                    </span>
-                    <span className="daily-pixels">
-                      {t`Daily Pixels`}: {formatNumber(calculateFactionDailyPixels(faction.members))}
-                    </span>
-                  </div>
-                </div>
-                {user && faction.owner.id === user.id && (
-                  <div className="faction-actions">
-                    <button
-                      onClick={() => {
-                        setSelectedFaction(faction);
-                        setFormData({
-                          name: faction.name,
-                          description: faction.description,
-                          flag: faction.flag,
-                        });
-                        setShowEditModal(true);
-                      }}
-                      title={t`Edit Faction`}
-                    >
-                      <FaEdit />
-                    </button>
-                    <button
-                      onClick={() => handleDeleteFaction(faction.id)}
-                      title={t`Delete Faction`}
-                    >
-                      <FaTrash />
-                    </button>
-                  </div>
-                )}
-              </div>
-              <p className="faction-description">
-                {faction.description}
-              </p>
-              <div className="faction-info">
-                <span>
-                  <FaUsers /> {faction.memberCount} {t`members`}
-                </span>
-                <span>
-                  <FaFlag /> {t`Owner`}: {faction.owner.name}
-                </span>
-              </div>
-              {user && (
-                <div className="faction-actions">
-                  {faction.members.some((m) => m.id === user.id) ? (
-                    <button
-                      className="leave-btn"
-                      onClick={() => handleLeaveFaction(faction.id)}
-                    >
-                      <FaUserMinus /> {t`Leave`}
-                    </button>
-                  ) : (
-                    !isInFaction && (
-                      <button
-                        className="join-btn"
-                        onClick={() => handleJoinFaction(faction.id)}
-                      >
-                        <FaUserPlus /> {t`Join`}
-                      </button>
-                    )
-                  )}
-                </div>
-              )}
-              {user && faction.members.some((m) => m.id === user.id) && (
-                <div className="faction-members">
-                  <h4>{t`Members`}</h4>
-                  <ul>
-                    {faction.members.map((member) => (
-                      <li key={member.id} className="member-item">
-                        <div className="member-name">
-                          {member.name}
-                          {member.id === faction.owner.id && <FaCrown className="owner-crown" />}
-                        </div>
-                        {faction.owner.id === user.id && member.id !== user.id && (
-                          <div className="member-actions">
-                            <button 
-                              className="transfer-btn"
-                              onClick={() => {
-                                setSelectedMember({ ...member, factionId: faction.id });
-                                setShowTransferModal(true);
-                              }}
-                            >
-                              <FaCrown /> {t`Transfer Ownership`}
-                            </button>
-                            <button
-                              className="kick-btn"
-                              onClick={() => handleKickMember(faction.id, member.id)}
-                            >
-                              <FaUserMinus />
-                            </button>
-                          </div>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          ))}
+          {sortFactions(factions).map(renderFactionCard)}
         </div>
       )}
+
+      <div className="faction-charts">
+        <div className="chart-container">
+          <h3>{t`Top 5 Factions - Daily Pixels`}</h3>
+          <Line data={chartData.dailyPixels} options={lineChartOptions} />
+        </div>
+        
+        <div className="chart-container">
+          <h3>{t`Top 5 Factions - Total Pixels`}</h3>
+          <Line data={chartData.totalPixels} options={lineChartOptions} />
+        </div>
+        
+        <div className="chart-container">
+          <h3>{t`Top 5 Factions - Member Distribution`}</h3>
+          <Doughnut data={chartData.memberDistribution} options={doughnutChartOptions} />
+        </div>
+      </div>
 
       {showCreateModal && (
         <div className="faction.modal">
@@ -467,16 +688,31 @@ const Factions = () => {
                     onChange={handleFileChange}
                   />
                   {flagPreview ? (
-                    <img
-                      src={flagPreview}
-                      alt={t`Flag preview`}
-                      className="preview-image"
-                    />
+                    <div className="preview-container">
+                      <img
+                        src={flagPreview}
+                        alt={t`Flag preview`}
+                        className="preview-image"
+                      />
+                      <button 
+                        type="button" 
+                        className="remove-image-btn"
+                        onClick={() => {
+                          setFlagPreview(null);
+                          setFormData({ ...formData, flag: null });
+                        }}
+                      >
+                        {t`Remove Image`}
+                      </button>
+                    </div>
                   ) : (
                     <>
                       <FaUpload className="file-upload-icon" />
                       <div className="file-upload-text">
                         {t`Click or drag an image to upload`}
+                        <div className="file-upload-info">
+                          {t`Max size: 10MB`}
+                        </div>
                       </div>
                     </>
                   )}

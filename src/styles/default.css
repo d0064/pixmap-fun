@@ -1417,290 +1417,189 @@ table td span {
 
 /* Factions Styles */
 .factions-container {
-  padding: 2rem;
+  padding: 20px;
   max-width: 1200px;
   margin: 0 auto;
-  background: transparent;
-  min-height: 100vh;
-  color: #f0f0f0;
 }
 
 .factions-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 2rem;
-  padding: 1.5rem;
-  background: transparent;
-  border-radius: 16px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 20px;
 }
 
-.factions-header h2 {
-  font-size: 2rem;
-  color: #fff;
-  margin: 0;
-  text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
-}
-
-.create-faction-btn {
-  background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
-  color: white;
-  padding: 12px 24px;
-  border: none;
-  border-radius: 12px;
-  cursor: pointer;
-  font-size: 1rem;
-  font-weight: 600;
+.factions-actions {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
-  text-decoration: none;
-}
-
-.create-faction-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
-  background: linear-gradient(135deg, #45a049 0%, #4CAF50 100%);
-}
-
-.create-faction-btn svg {
-  font-size: 1.2rem;
+  gap: 10px;
 }
 
 .factions-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
 }
 
 .faction-card {
-  background: transparent;
-  border-radius: 16px;
-  padding: 1.5rem;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  transition: all 0.3s ease;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 15px;
+  background: rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s;
 }
 
 .faction-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  transform: translateY(-2px);
 }
 
 .faction-header {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
-  gap: 1rem;
-  position: relative;
+  margin-bottom: 10px;
 }
 
-.faction-flag {
-  width: 48px;
-  height: 48px;
-  border-radius: 8px;
-  object-fit: cover;
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  flex-shrink: 0;
-}
-
-.faction-title-container {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-grow: 1;
-  min-width: 0;
-}
-
-.faction-title-container h3 {
-  margin: 0;
-  font-size: 1.4rem;
-  color: #fff;
-  text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.faction-flag-small {
-  width: 24px;
-  height: 24px;
+.faction-header img {
+  max-width: 50px;
+  max-height: 50px;
   border-radius: 4px;
-  object-fit: cover;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  flex-shrink: 0;
 }
 
-.member-actions {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
+.faction-info {
+  margin: 10px 0;
 }
 
-.transfer-btn {
-  background: #ffd700;
-  color: #000;
-  border: none;
-  padding: 4px 12px;
-  border-radius: 4px;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.faction-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 10px 0;
 }
 
-.transfer-btn:hover {
-  background: #ffed4a;
-  transform: translateY(-2px);
-}
-
-.owner-crown {
-  color: #ffd700;
-  margin-left: 4px;
-  font-size: 0.9rem;
-}
-
-.member-name {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.member-info {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .faction-actions {
   display: flex;
-  gap: 0.5rem;
+  gap: 10px;
+  margin-top: 15px;
 }
 
 .faction-actions button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 4px;
   background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
   cursor: pointer;
-  padding: 8px;
-  color: #fff;
-  border-radius: 8px;
-  transition: all 0.3s ease;
+  transition: background 0.2s;
 }
 
 .faction-actions button:hover {
   background: rgba(255, 255, 255, 0.2);
-  transform: translateY(-2px);
 }
 
-.faction-description {
-  color: rgba(255, 255, 255, 0.8);
-  margin-bottom: 1rem;
-  font-size: 0.95rem;
-  line-height: 1.5;
-}
-
-.faction-info {
+.faction.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
   display: flex;
-  justify-content: space-between;
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 0.9rem;
-  margin-bottom: 1rem;
-  padding: 0.75rem;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.faction-info span {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.join-btn,
-.leave-btn {
-  width: 100%;
-  padding: 12px;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
   justify-content: center;
-  gap: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  transition: all 0.3s ease;
-}
-
-.join-btn {
-  background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
-  color: white;
-  box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
-}
-
-.join-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
-}
-
-.leave-btn {
-  background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
-  color: white;
-  box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3);
-}
-
-.leave-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(220, 53, 69, 0.4);
-}
-
-.faction-members {
-  margin-top: 1.5rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  padding-top: 1.5rem;
-}
-
-.faction-members h4 {
-  margin: 0 0 1rem 0;
-  color: #fff;
-  font-size: 1.1rem;
-  text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
-}
-
-.faction-members ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.faction-members li {
-  display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 0.75rem;
-  background: rgba(255, 255, 255, 0.05);
+  z-index: 1000;
+}
+
+.faction.modal-content {
+  background: #1a1a1a;
+  padding: 20px;
   border-radius: 8px;
-  margin-bottom: 0.5rem;
-  font-size: 0.95rem;
-  color: #fff;
+  min-width: 300px;
+  max-width: 500px;
+  width: 90%;
+}
+
+.faction.modal-content h3 {
+  margin-bottom: 15px;
+}
+
+.faction.modal-content form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.faction.modal-content input[type="text"],
+.faction.modal-content input[type="number"],
+.faction.modal-content select,
+.faction.modal-content textarea {
+  padding: 8px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.kick-btn {
-  background: #dc3545;
-  color: white;
-  border: none;
-  padding: 4px 12px;
   border-radius: 4px;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: all 0.3s ease;
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
 }
 
-.kick-btn:hover {
-  background: #c82333;
-  transform: translateY(-2px);
+.faction.modal-content select {
+  width: 100%;
+  cursor: pointer;
+}
+
+.faction.modal-content .coordinates {
+  display: flex;
+  gap: 10px;
+}
+
+.faction.modal-content .coordinates input {
+  flex: 1;
+}
+
+.faction.modal-content textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.faction.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.faction.modal-actions button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.faction.modal-actions button[type="submit"] {
+  background: #4CAF50;
+}
+
+.faction.modal-actions button[type="button"] {
+  background: #f44336;
+}
+
+.error-message {
+  color: #f44336;
+  margin-bottom: 15px;
+  padding: 10px;
+  background: rgba(244, 67, 54, 0.1);
+  border-radius: 4px;
+}
+
+.loading {
+  text-align: center;
+  padding: 20px;
+  color: rgba(255, 255, 255, 0.7);
 }
 
 .no-factions {
@@ -1722,114 +1621,6 @@ table td span {
 .no-factions p {
   color: rgba(255, 255, 255, 0.8);
   margin-bottom: 2rem;
-}
-
-.faction.modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.8);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  backdrop-filter: blur(5px);
-}
-
-.faction.modal-content {
-  background: rgba(40, 40, 50, 0.95);
-  padding: 2rem;
-  border-radius: 16px;
-  width: 90%;
-  max-width: 500px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.faction.modal-content h3 {
-  font-size: 1.8rem;
-  color: #fff;
-  margin: 0 0 1.5rem;
-  text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
-}
-
-.faction.modal-content form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.faction.modal-content label {
-  color: #fff;
-  font-size: 1rem;
-  margin-bottom: 0.5rem;
-  display: block;
-}
-
-.faction.modal-content input[type="text"],
-.faction.modal-content textarea {
-  width: 100%;
-  padding: 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  font-size: 1rem;
-  transition: all 0.3s ease;
-}
-
-.faction.modal-content input[type="text"]:focus,
-.faction.modal-content textarea:focus {
-  outline: none;
-  border-color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.15);
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
-}
-
-.faction.modal-content textarea {
-  min-height: 100px;
-  resize: vertical;
-}
-
-.faction.modal-actions {
-  display: flex;
-  gap: 1rem;
-  margin-top: 1rem;
-}
-
-.faction.modal-actions button {
-  flex: 1;
-  padding: 12px;
-  border: none;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.faction.modal-actions button[type="submit"] {
-  background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
-  color: white;
-  box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
-}
-
-.faction.modal-actions button[type="submit"]:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
-}
-
-.faction.modal-actions button[type="button"] {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.faction.modal-actions button[type="button"]:hover {
-  background: rgba(255, 255, 255, 0.15);
-  transform: translateY(-2px);
 }
 
 .file-upload {
@@ -1869,6 +1660,22 @@ table td span {
 .file-upload-text {
   color: rgba(255, 255, 255, 0.8);
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.file-upload-info {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.preview-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
 }
 
 .preview-image {
@@ -1876,65 +1683,281 @@ table td span {
   max-height: 200px;
   border-radius: 8px;
   border: 2px solid rgba(255, 255, 255, 0.2);
+  object-fit: contain;
 }
 
-.error {
+.remove-image-btn {
+  padding: 0.5rem 1rem;
   background: #dc3545;
   color: white;
-  padding: 1rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 0.9rem;
+}
+
+.remove-image-btn:hover {
+  background: #c82333;
+  transform: translateY(-2px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.template-upload {
+  position: relative;
+  width: 100%;
+  margin: 1rem 0;
+}
+
+.template-upload-input {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.template-upload-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2rem;
+  border: 2px dashed rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.template-upload-label:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.template-upload-icon {
+  font-size: 2rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.template-upload-text {
+  color: rgba(255, 255, 255, 0.8);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.template-upload-info {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.template-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+}
+
+.template-preview img {
+  max-width: 100%;
+  max-height: 300px;
   border-radius: 8px;
-  margin-bottom: 1rem;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  object-fit: contain;
+}
+
+.remove-template-btn {
+  padding: 0.5rem 1rem;
+  background: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 0.9rem;
+}
+
+.remove-template-btn:hover {
+  background: #c82333;
+  transform: translateY(-2px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* Faction Member List Styles */
+.faction-members {
+  margin: 10px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 10px;
+}
+
+.toggle-members-btn {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  font-size: 0.9em;
+  opacity: 0.8;
+  transition: opacity 0.2s;
+}
+
+.toggle-members-btn:hover {
+  opacity: 1;
+}
+
+.members-list {
+  margin-top: 10px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.member-row {
+  padding: 8px 12px;
+  font-size: 0.9em;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.member-row:last-child {
+  border-bottom: none;
+}
+
+.member-row:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.member-basic {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.member-rank {
+  min-width: 40px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.member-name {
+  flex: 1;
   font-weight: 500;
 }
 
-.faction-stats {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.8);
-  margin-top: 8px;
+.member-role {
+  min-width: 80px;
+  text-align: right;
+  text-transform: capitalize;
+  color: rgba(255, 255, 255, 0.7);
 }
 
-.total-pixels, .daily-pixels {
+.member-details {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  animation: slideDown 0.3s ease;
+}
+
+.detail-row {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
+  justify-content: space-between;
+  margin: 4px 0;
+  padding: 4px 0;
+}
+
+.detail-label {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.9em;
+}
+
+.detail-value {
+  font-weight: 500;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .member-basic {
+    gap: 5px;
+  }
+  
+  .member-rank {
+    min-width: 30px;
+    font-size: 0.9em;
+  }
+  
+  .member-role {
+    min-width: 60px;
+    font-size: 0.9em;
+  }
+  
+  .member-details {
+    font-size: 0.9em;
+  }
+}
+
+/* Faction Charts Styles */
+.faction-charts {
+  margin-top: 40px;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.total-pixels {
-  color: #4CAF50;
+.faction-charts h3 {
+  color: rgba(255, 255, 255, 0.9);
+  text-align: center;
+  margin-bottom: 20px;
+  font-size: 1.2em;
 }
 
-.daily-pixels {
-  color: #2196F3;
+.chart-container {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 30px;
+  transition: transform 0.3s ease;
 }
 
-.factions-controls {
-  display: flex;
-  gap: 10px;
-  align-items: center;
+.chart-container:hover {
+  transform: translateY(-2px);
 }
 
-.faction-sort-select {
-  padding: 5px 10px;
-  border-radius: 4px;
-  border: 1px solid #ccc;
-  background-color: var(--bg-color);
-  color: var(--text-color);
-  cursor: pointer;
+.chart-container:last-child {
+  margin-bottom: 0;
 }
 
-.faction-sort-select:hover {
-  border-color: var(--accent-color);
-}
+/* Responsive chart adjustments */
+@media (max-width: 768px) {
+  .faction-charts {
+    padding: 10px;
+  }
 
-.faction-sort-select:focus {
-  outline: none;
-  border-color: var(--accent-color);
-  box-shadow: 0 0 0 2px rgba(var(--accent-color-rgb), 0.2);
+  .chart-container {
+    padding: 10px;
+  }
+
+  .faction-charts h3 {
+    font-size: 1em;
+  }
 }

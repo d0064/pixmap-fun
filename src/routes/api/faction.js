@@ -7,6 +7,7 @@ import { t } from 'ttag';
 import fs from 'fs';
 import path from 'path';
 import { setCoolDown, getCoolDown } from '../../data/redis/cooldown';
+import { Op } from 'sequelize';
 
 const MIN_PIXELS_FOR_CREATION = 200000;
 const FLAGS_DIR = path.join(process.cwd(), 'public', 'factions', 'flags');
@@ -304,7 +305,9 @@ async function leaveFaction(req, res) {
     // Get member's daily pixels and subtract from faction's daily pixels
     const [dailyPixels] = await getUserRanks(user.regUser.id);
     if (dailyPixels > 0) {
-      await faction.decrement('dailyPixels', { by: dailyPixels });
+      const currentDailyPixels = faction.dailyPixels || 0;
+      const newDailyPixels = Math.max(0, currentDailyPixels - dailyPixels);
+      await faction.update({ dailyPixels: newDailyPixels });
     }
 
     res.json({ success: true });
@@ -492,7 +495,9 @@ async function kickMember(req, res) {
     // Get kicked member's daily pixels and subtract from faction's daily pixels
     const [dailyPixels] = await getUserRanks(userId);
     if (dailyPixels > 0) {
-      await faction.decrement('dailyPixels', { by: dailyPixels });
+      const currentDailyPixels = faction.dailyPixels || 0;
+      const newDailyPixels = Math.max(0, currentDailyPixels - dailyPixels);
+      await faction.update({ dailyPixels: newDailyPixels });
     }
 
     res.json({ success: true });
@@ -537,7 +542,7 @@ async function getFactions(req, res) {
           through: {
             attributes: ['role'],
           },
-        },
+        }
       ],
       order: [[sortBy, sortDirection.toUpperCase()]],
     });
@@ -580,7 +585,7 @@ async function getFactions(req, res) {
         members,
         memberCount: plainFaction.memberCount,
         totalPixels,
-        dailyPixels,
+        dailyPixels
       };
     }));
 
@@ -662,6 +667,127 @@ async function transferOwnership(req, res) {
   }
 }
 
+// Helper function to update member ranks
+async function updateMemberRanks(factionId) {
+  try {
+    const members = await FactionMember.findAll({
+      where: { FactionId: factionId },
+      include: [{
+        model: RegUser,
+        attributes: ['id', 'name']
+      }],
+      order: [['dailyPixels', 'DESC']]
+    });
+
+    // Update ranks
+    for (let i = 0; i < members.length; i++) {
+      await members[i].update({ rank: i + 1 });
+    }
+  } catch (error) {
+    logger.error(`Error updating member ranks: ${error.message}`);
+  }
+}
+
+// Update faction theme
+async function updateTheme(req, res) {
+  const { factionId, themeColor } = req.body;
+  const { user } = req;
+
+  if (!user || !user.regUser) {
+    res.status(401).json({ error: t`You must be logged in` });
+    return;
+  }
+
+  try {
+    const faction = await Faction.findByPk(factionId, {
+      include: [{
+        model: RegUser,
+        as: 'owner',
+        attributes: ['id']
+      }]
+    });
+
+    if (!faction) {
+      res.status(404).json({ error: t`Faction not found` });
+      return;
+    }
+
+    if (faction.owner.id !== user.regUser.id) {
+      res.status(403).json({ error: t`Only the faction owner can update the theme` });
+      return;
+    }
+
+    await faction.update({ themeColor });
+    res.json({ success: true });
+  } catch (error) {
+    logger.error(`Error updating theme: ${error.message}`);
+    res.status(400).json({ error: error.message });
+  }
+}
+
+// Update welcome template
+async function updateWelcomeTemplate(req, res) {
+  const { factionId, welcomeTemplate } = req.body;
+  const { user } = req;
+
+  if (!user || !user.regUser) {
+    res.status(401).json({ error: t`You must be logged in` });
+    return;
+  }
+
+  try {
+    const faction = await Faction.findByPk(factionId, {
+      include: [{
+        model: RegUser,
+        as: 'owner',
+        attributes: ['id']
+      }]
+    });
+
+    if (!faction) {
+      res.status(404).json({ error: t`Faction not found` });
+      return;
+    }
+
+    if (faction.owner.id !== user.regUser.id) {
+      res.status(403).json({ error: t`Only the faction owner can update the welcome template` });
+      return;
+    }
+
+    await faction.update({ welcomeTemplate });
+    res.json({ success: true });
+  } catch (error) {
+    logger.error(`Error updating welcome template: ${error.message}`);
+    res.status(400).json({ error: error.message });
+  }
+}
+
+// Get faction rankings
+async function getRankings(req, res) {
+  try {
+    const factions = await Faction.findAll({
+      attributes: ['id', 'name', 'totalPixels', 'dailyPixels', 'memberCount'],
+      include: [{
+        model: RegUser,
+        as: 'owner',
+        attributes: ['id', 'name']
+      }],
+      order: [['dailyPixels', 'DESC']]
+    });
+
+    // Add rank to each faction
+    const rankedFactions = factions.map((faction, index) => ({
+      ...faction.toJSON(),
+      rank: index + 1
+    }));
+
+    res.json({ success: true, factions: rankedFactions });
+  } catch (error) {
+    logger.error(`Error getting rankings: ${error.message}`);
+    res.status(400).json({ error: error.message });
+  }
+}
+
 export {
   createFaction,
   joinFaction,
@@ -671,4 +797,7 @@ export {
   kickMember,
   getFactions,
   transferOwnership,
+  updateTheme,
+  updateWelcomeTemplate,
+  getRankings
 }; 

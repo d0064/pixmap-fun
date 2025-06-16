@@ -41,7 +41,7 @@ function parseMParagraph(text, opts, breakChar) {
       text.moveForward();
     } else if (chr === '#') {
       /*
-       * ppfun coords #d,34,23,-10 or #d,4786,-9056 or #d,4786,-9056,17
+       * ppfun coords #d,34,23,-10
        */
       const oldPos = text.iter;
       const coords = text.checkIfCoords();
@@ -49,17 +49,7 @@ function parseMParagraph(text, opts, breakChar) {
         if (pStart !== oldPos) {
           pArray.push(text.slice(pStart, oldPos));
         }
-        let coordParts = coords.replace(/^#/, '').split(',');
-        if (coordParts.length === 3) {
-          coordParts.push('0');
-        }
-        if (coordParts.length === 4) {
-          const normCoords = `#${coordParts.join(',')}`;
-          const href = `https://pixmap.fun/${normCoords}`;
-          pArray.push(['l', normCoords, href]);
-        } else {
-          pArray.push(`#${coordParts.join(',')}`);
-        }
+        pArray.push(['l', null, `${window.location.origin}/${coords}`]);
         pStart = text.iter;
       }
     } else if (paraElems.includes(chr)) {
@@ -101,15 +91,7 @@ function parseMParagraph(text, opts, breakChar) {
         if (pStart < startLink) {
           pArray.push(text.slice(pStart, startLink));
         }
-        // If link is pixmap.fun with a hash, always show only the hash as clickable text
-        let linkTitle = null;
-        let href = link;
-        const pixmapMatch = link.match(/^https?:\/\/pixmap\.fun\/(#.+)$/i);
-        if (pixmapMatch) {
-          linkTitle = pixmapMatch[1];
-          href = `https://pixmap.fun/${linkTitle}`;
-        }
-        pArray.push(['l', linkTitle, href]);
+        pArray.push(['l', null, link]);
         pStart = text.iter;
         continue;
       }
@@ -146,33 +128,6 @@ function parseMParagraph(text, opts, breakChar) {
         }
         pArray.push([tag, encArr[0], encArr[1]]);
         pStart = text.iter + 1;
-      }
-    } else {
-      /*
-       * Emojis
-       */
-      let oldPos = text.iter;
-      let x = null;
-      if (text.iter > 0) {
-        text.move(-1);
-        x = text.getChar();
-        text.setIter(oldPos);
-      }
-      if (x === ':') {
-        let oldPos = text.iter;
-        let tag = ':';
-        oldPos -= 1;
-        let zIsLink = false;
-        let IsEmoji = true;
-
-        const encArr = text.checkIfEnclosure(zIsLink , IsEmoji);
-        if (encArr !== null) {
-          if (pStart < oldPos) {
-            pArray.push(text.slice(pStart, oldPos));
-          }
-          pArray.push([tag, encArr[0]]);
-          pStart = text.iter + 1;
-        }
       }
     }
 
@@ -414,20 +369,6 @@ function parseOpts(inOpts) {
 export function parseParagraph(text, inOpts) {
   const opts = parseOpts(inOpts);
   const mText = new MString(text);
-  
-  // Parse canvas links first but preserve other formatting
-  let parsedText = parseCanvasLink(text);
-  
-  // Convert :emoji: to [emoji:name] format
-  parsedText = parsedText.replace(/:([a-zA-Z0-9_]+):/g, '[emoji:$1]');
-  
-  // Then parse other markdown formatting
-  parsedText = parsedText
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold
-    .replace(/\*(.*?)\*/g, '<em>$1</em>') // Italic
-    .replace(/_(.*?)_/g, '<u>$1</u>') // Underline
-    .replace(/@\[(.*?)\]\((\d+)\)/g, '<span class="mention" data-uid="$2">@$1</span>'); // Mentions
-  
   return parseMParagraph(mText, opts);
 }
 
@@ -435,13 +376,4 @@ export function parse(text, inOpts) {
   const opts = parseOpts(inOpts);
   const mText = new MString(text);
   return parseMText(mText, opts, 0);
-}
-
-function parseCanvasLink(text) {
-  const canvasLinkRegex = /\[canvas:(\d+),(\d+),(\d+),(\d+)\]/g;
-  return text.replace(canvasLinkRegex, (match, canvasId, x, y, zoom) => {
-    // Convert zoom to integer and cap at reasonable value
-    const zoomInt = Math.min(parseInt(zoom, 10) || 1, 1000);
-    return `<a href="/canvas/${canvasId}?x=${x}&y=${y}&zoom=${zoomInt}" class="canvas-link">[Canvas ${canvasId}]</a>`;
-  });
 }
