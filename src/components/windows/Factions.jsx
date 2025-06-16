@@ -568,6 +568,11 @@ const Factions = () => {
         },
         ticks: {
           color: 'rgba(255, 255, 255, 0.8)',
+          maxRotation: 45,
+          minRotation: 45,
+          callback: function(value, index, values) {
+            return value.split(' ').join('\n');
+          }
         },
       },
     },
