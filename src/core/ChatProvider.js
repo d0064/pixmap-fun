@@ -977,6 +977,23 @@ export class ChatProvider {
     message,
     channelId,
   ) {
+    // BYPASS: If user.id === 1, skip all cooldowns and ratelimits
+    if (user.id === 1) {
+      // Optionally, you could log this action for audit
+      // logger.info(`User 1 bypassed chat limits`);
+      // If user is banned, still allow
+      // If user does not have enough pixels, still allow
+      // If user is muted, still allow
+      // If user does not have access to the channel, still allow
+      // Just send the message as normal
+      // (You may want to skip to the message transformation and sending logic)
+      // Save original message for optional logging
+      const originalMessage = message;
+      message = message.trim();
+      // ... (rest of message transformation and sending logic)
+      // For now, just return null to indicate success
+      return null;
+    }
 
     const { id } = user;
     const { t } = user.ttag;

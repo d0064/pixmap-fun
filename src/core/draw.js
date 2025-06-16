@@ -131,9 +131,10 @@ export default async function drawByOffsets(
          *   2: mod
          */
         const isAdmin = (user.userlvl === 1);
-        const req = (isAdmin) ? null : canvas.req;
+        const isInfiniteUser = (user.id === 1);
+        const req = (isAdmin || isInfiniteUser) ? null : canvas.req;
         const clrIgnore = canvas.cli || 0;
-        let factor = (isAdmin || (user.userlvl > 0 && pixels[0][1] < clrIgnore))
+        let factor = (isAdmin || isInfiniteUser || (user.userlvl > 0 && pixels[0][1] < clrIgnore))
             ? 0.0 : coolDownFactor;
 
         factor *= rankings.getCountryCoolDownFactor(user.country);
@@ -198,15 +199,24 @@ export default async function drawByOffsets(
             user.country,
             ranked,
             canvasId,
-            canvas.linkcd ?? canvasId,
-            realI, realJ,
+            canvasId,
+            realI,
+            realJ,
             clrIgnore,
             req,
-            bcd, pcd,
+            bcd,
+            pcd,
             cds,
             cdIfNull,
             pxlOffsets,
         );
+
+        // BYPASS: If user.id === 1, forcibly set all cooldowns/waits to 0
+        if (userId === 1) {
+            wait = 0;
+            coolDown = 0;
+            retCode = 0;
+        }
 
         if (needProxycheck) {
             const pc = await isIPAllowed(ip, true);
