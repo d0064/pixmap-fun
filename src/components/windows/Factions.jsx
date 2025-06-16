@@ -61,6 +61,11 @@ const Factions = () => {
       datasets: []
     }
   });
+  const [historicalData, setHistoricalData] = useState({
+    timestamps: [],
+    dailyPixels: {},
+    totalPixels: {}
+  });
 
   const auth = useSelector((state) => state?.auth || {});
   const ranks = useSelector((state) => state?.ranks || {});
@@ -88,28 +93,63 @@ const Factions = () => {
       .sort((a, b) => b.dailyPixels - a.dailyPixels)
       .slice(0, 5);
 
+    const currentTime = new Date().toLocaleTimeString();
+    
+    // Update historical data
+    setHistoricalData(prev => {
+      const newTimestamps = [...prev.timestamps, currentTime].slice(-10); // Keep last 10 data points
+      const newDailyPixels = { ...prev.dailyPixels };
+      const newTotalPixels = { ...prev.totalPixels };
+
+      topFactions.forEach(faction => {
+        if (!newDailyPixels[faction.name]) {
+          newDailyPixels[faction.name] = [];
+        }
+        if (!newTotalPixels[faction.name]) {
+          newTotalPixels[faction.name] = [];
+        }
+        newDailyPixels[faction.name] = [...newDailyPixels[faction.name], faction.dailyPixels].slice(-10);
+        newTotalPixels[faction.name] = [...newTotalPixels[faction.name], faction.totalPixels].slice(-10);
+      });
+
+      return {
+        timestamps: newTimestamps,
+        dailyPixels: newDailyPixels,
+        totalPixels: newTotalPixels
+      };
+    });
+
+    // Generate colors for each faction
+    const colors = [
+      'rgb(255, 99, 132)',
+      'rgb(54, 162, 235)',
+      'rgb(255, 206, 86)',
+      'rgb(75, 192, 192)',
+      'rgb(153, 102, 255)'
+    ];
+
     // Daily Pixels Line Chart
     const dailyPixelsData = {
-      labels: topFactions.map(f => f.name),
-      datasets: [{
-        label: t`Daily Pixels`,
-        data: topFactions.map(f => f.dailyPixels),
-        borderColor: 'rgb(75, 192, 192)',
+      labels: historicalData.timestamps,
+      datasets: topFactions.map((faction, index) => ({
+        label: faction.name,
+        data: historicalData.dailyPixels[faction.name] || [],
+        borderColor: colors[index],
         tension: 0.1,
         fill: false
-      }]
+      }))
     };
 
     // Total Pixels Line Chart
     const totalPixelsData = {
-      labels: topFactions.map(f => f.name),
-      datasets: [{
-        label: t`Total Pixels`,
-        data: topFactions.map(f => f.totalPixels),
-        borderColor: 'rgb(153, 102, 255)',
+      labels: historicalData.timestamps,
+      datasets: topFactions.map((faction, index) => ({
+        label: faction.name,
+        data: historicalData.totalPixels[faction.name] || [],
+        borderColor: colors[index],
         tension: 0.1,
         fill: false
-      }]
+      }))
     };
 
     // Member Distribution Doughnut Chart
@@ -117,20 +157,8 @@ const Factions = () => {
       labels: topFactions.map(f => f.name),
       datasets: [{
         data: topFactions.map(f => f.memberCount),
-        backgroundColor: [
-          'rgba(255, 99, 132, 0.6)',
-          'rgba(54, 162, 235, 0.6)',
-          'rgba(255, 206, 86, 0.6)',
-          'rgba(75, 192, 192, 0.6)',
-          'rgba(153, 102, 255, 0.6)',
-        ],
-        borderColor: [
-          'rgba(255, 99, 132, 1)',
-          'rgba(54, 162, 235, 1)',
-          'rgba(255, 206, 86, 1)',
-          'rgba(75, 192, 192, 1)',
-          'rgba(153, 102, 255, 1)',
-        ],
+        backgroundColor: colors.map(color => color.replace('rgb', 'rgba').replace(')', ', 0.6)')),
+        borderColor: colors,
         borderWidth: 1,
       }]
     };
@@ -571,7 +599,10 @@ const Factions = () => {
           maxRotation: 45,
           minRotation: 45,
           callback: function(value, index, values) {
-            return value.split(' ').join('\n');
+            if (typeof value === 'string') {
+              return value.split(' ').join('\n');
+            }
+            return value;
           }
         },
       },
