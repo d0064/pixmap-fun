@@ -1128,21 +1128,19 @@ export class ChatProvider {
     );
 
     // Custom country flags
+    const customFlagOverrides = {
+      2927: 'bt',
+      41030: 'to',
+      1384: 'fa',
+      237286: 'lv',
+    };
+
     let displayCountry = country;
     if (user.userlvl !== 0) {
       displayCountry = 'zz';
-    } else if (user.id === 2927) {
-      /*
-       * hard coded flags
-       * TODO make it possible to modify user flags
-       */
-      displayCountry = 'bt';
-    } else if (user.id === 41030) {
-      displayCountry = 'to';
-    } else if (user.id === 1384) {
-      displayCountry = 'fa';
-    } else if (user.id === 237286) {
-      displayCountry = 'lv';
+    } else {
+      const override = customFlagOverrides[user.id];
+      displayCountry = override || country;
     }
 
     // If the user is not email verified
