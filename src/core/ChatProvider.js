@@ -1157,7 +1157,7 @@ export class ChatProvider {
     // If the user is spamming
     if (user.last_message && user.last_message === message) {
       user.message_repeat += 1;
-      if (user.message_repeat >= 4) {
+      if (user.message_repeat >= 5) {
         this.mute(name, { duration: 60, printChannel: channelId });
         user.message_repeat = 0;
         return t`Stop flooding.`;
@@ -1179,7 +1179,7 @@ export class ChatProvider {
         state.lastAuthor = name;
         state.consecCount = 1;
     }
-    if (state.consecCount >= 5) {
+    if (state.consecCount >= 10) {
         this.mute(name, { duration: 10, printChannel: channelId });
         state.consecCount = 0;
         return t`Stop flooding.`;
