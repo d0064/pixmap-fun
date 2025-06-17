@@ -1167,6 +1167,24 @@ export class ChatProvider {
       user.last_message = message;
     }
 
+    // Flood protection: mute if 5 consecutive messages in this channel are from the same user
+    if (!this.channelState) this.channelState = {};
+    if (!this.channelState[channelId]) {
+        this.channelState[channelId] = { lastAuthor: null, consecCount: 0 };
+    }
+    const state = this.channelState[channelId];
+    if (state.lastAuthor === name) {
+        state.consecCount++;
+    } else {
+        state.lastAuthor = name;
+        state.consecCount = 1;
+    }
+    if (state.consecCount >= 5) {
+        this.mute(name, { duration: 10, printChannel: channelId });
+        state.consecCount = 0;
+        return t`Stop flooding.`;
+    }
+
     message = message.trim(); // Trim leading and trailing spaces
 
     logger.info(
