@@ -1,7 +1,3 @@
-/*
- * Menu to change user credentials
- */
-
 import React, { useState, useCallback, useEffect } from 'react';
 import { useSelector, shallowEqual, useDispatch } from 'react-redux';
 import { t } from 'ttag';
@@ -29,6 +25,7 @@ const PixelStatsTooltip = ({ dailyPixels, totalPixels, canvasId }) => {
   const [isVisible, setIsVisible] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [canvasStats, setCanvasStats] = useState(null);
+  const id = useSelector((state) => state.user.id);
 
   useEffect(() => {
     const fetchCanvasStats = async () => {
@@ -46,13 +43,10 @@ const PixelStatsTooltip = ({ dailyPixels, totalPixels, canvasId }) => {
     if (isVisible && canvasId) {
       fetchCanvasStats();
     }
-  }, [isVisible, canvasId]);
+  }, [isVisible, canvasId, id]);
 
   const handleMouseMove = (e) => {
-    setPosition({
-      x: e.clientX + 10,
-      y: e.clientY + 10,
-    });
+    setPosition({ x: e.clientX + 10, y: e.clientY + 10 });
   };
 
   return (
@@ -65,12 +59,7 @@ const PixelStatsTooltip = ({ dailyPixels, totalPixels, canvasId }) => {
       {isVisible && (
         <div
           className="tooltip-content"
-          style={{
-            position: 'fixed',
-            left: `${position.x}px`,
-            top: `${position.y}px`,
-            zIndex: 1000,
-          }}
+          style={{ position: 'fixed', left: `${position.x}px`, top: `${position.y}px`, zIndex: 1000 }}
         >
           <div className="tooltip-row">
             <span className="tooltip-label">{t`Daily Pixels:`}</span>
@@ -115,7 +104,9 @@ const UserAreaContent = () => {
   const [profileData, setProfileData] = useState(null);
   const [charCount, setCharCount] = useState(200);
   const [error, setError] = useState(null);
-  const [lastChangeTime, setLastChangeTime] = useState(0); // Track last change time
+  const [lastChangeTime, setLastChangeTime] = useState(0);
+  const [isEditingBio, setIsEditingBio] = useState(false);
+  const [tempBio, setTempBio] = useState('');
 
   const dispatch = useDispatch();
   const logout = useCallback(async () => {
@@ -144,6 +135,9 @@ const UserAreaContent = () => {
         }
         const data = await response.json();
         setProfileData(data);
+        if (data.bio) {
+          setCharCount(200 - data.bio.length);
+        }
       } catch (error) {
         setError(error.message);
         console.error('Error fetching profile:', error);
@@ -155,48 +149,46 @@ const UserAreaContent = () => {
     }
   }, [id]);
 
-  const handleBioChange = (e) => {
-    setCharCount(200 - e.target.value.length);
+  const handleEditClick = () => {
+    if (profileData) {
+      setTempBio(profileData.bio || '');
+      setCharCount(200 - (profileData.bio ? profileData.bio.length : 0));
+      setError(null);
+      setIsEditingBio(true);
+    }
   };
 
-  const handleBioSubmit = async (e) => {
-    e.preventDefault();
-    const currentTime = Date.now();
-    
-    // Check if 5 minutes have passed since the last change
-    if (currentTime - lastChangeTime < 5 * 60 * 1000) {
-        setError('You can only change your bio every 5 minutes.');
-        return;
-    }
+  const handleBioChange = (e) => {
+    const value = e.target.value;
+    setTempBio(value);
+    setCharCount(200 - value.length);
+  };
 
-    const bio = e.target.bioInput.value.trim();
-    
+  const handleBioSave = async () => {
+    const currentTime = Date.now();
+    if (currentTime - lastChangeTime < 5 * 60 * 1000) {
+      setError('You can only change your bio every 5 minutes.');
+      return;
+    }
+    const bio = tempBio.trim();
     if (!bio) {
       setError('Bio cannot be empty');
       return;
     }
-
     try {
       const response = await fetch(`/api/user/${id}/bio`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ bio, id }),
       });
-
       const data = await response.json();
-      
       if (response.ok) {
-        // Refresh profile data
         const updatedProfile = await fetch(`/api/user/${id}`);
-        const profileData = await updatedProfile.json();
-        setProfileData(profileData);
-        e.target.bioInput.value = '';
-        setCharCount(200);
+        const newProfile = await updatedProfile.json();
+        setProfileData(newProfile);
         setError(null);
-        // Update last change time
         setLastChangeTime(currentTime);
+        setIsEditingBio(false);
       } else {
         setError(data.error || 'Failed to update bio');
       }
@@ -206,76 +198,70 @@ const UserAreaContent = () => {
     }
   };
 
+  const handleBioCancel = () => {
+    setIsEditingBio(false);
+    setError(null);
+    if (profileData && profileData.bio) {
+      setCharCount(200 - profileData.bio.length);
+    } else {
+      setCharCount(200);
+    }
+  };
+
   const handleAvatarChange = async (e) => {
     e.preventDefault();
     const currentTime = Date.now();
-    
-    // Check if 5 minutes have passed since the last change
     if (currentTime - lastChangeTime < 5 * 60 * 1000) {
-        setError('You can only change your avatar every 5 minutes.');
-        return;
+      setError('You can only change your avatar every 5 minutes.');
+      return;
     }
-
     const file = e.target.avatarInput.files[0];
     if (!file) {
-        setError('Please select a file');
-        return;
+      setError('Please select a file');
+      return;
     }
-
-    // Check file size
     if (file.size > 1024 * 1024) {
-        setError('File size must be less than 1MB');
-        return;
+      setError('File size must be less than 1MB');
+      return;
     }
-
-    // Check file type
     const allowedTypes = ['image/jpeg', 'image/png', 'image/gif'];
     if (!allowedTypes.includes(file.type)) {
-        setError('Only JPG, PNG, and GIF files are allowed');
-        return;
+      setError('Only JPG, PNG, and GIF files are allowed');
+      return;
     }
-
-    // Check image dimensions before upload
     const img = new Image();
     img.src = URL.createObjectURL(file);
     await new Promise((resolve) => {
-        img.onload = () => {
-            URL.revokeObjectURL(img.src);
-            if (img.width > 512 || img.height > 512) {
-                setError('Image will be resized to maximum 512x512');
-            }
-            resolve();
-        };
+      img.onload = () => {
+        URL.revokeObjectURL(img.src);
+        if (img.width > 512 || img.height > 512) {
+          setError('Image will be resized to maximum 512x512');
+        }
+        resolve();
+      };
     });
-
     const formData = new FormData();
     formData.append('avatar', file);
     formData.append('id', id);
-
     try {
-        const response = await fetch(`/api/user/${id}/avatar`, {
-            method: 'POST',
-            body: formData,
-        });
-        
-        const data = await response.json();
-        
-        if (response.ok) {
-            // Refresh profile data
-            const updatedProfile = await fetch(`/api/user/${id}`);
-            const profileData = await updatedProfile.json();
-            setProfileData(profileData);
-            setError(null);
-            // Clear the file input
-            e.target.reset();
-            // Update last change time
-            setLastChangeTime(currentTime);
-        } else {
-            setError(data.error || 'Failed to update avatar');
-        }
+      const response = await fetch(`/api/user/${id}/avatar`, {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await response.json();
+      if (response.ok) {
+        const updatedProfile = await fetch(`/api/user/${id}`);
+        const profileData = await updatedProfile.json();
+        setProfileData(profileData);
+        setError(null);
+        e.target.reset();
+        setLastChangeTime(currentTime);
+      } else {
+        setError(data.error || 'Failed to update avatar');
+      }
     } catch (error) {
-        setError('Error updating avatar');
-        console.error('Error:', error);
+      setError('Error updating avatar');
+      console.error('Error:', error);
     }
   };
 
@@ -284,34 +270,26 @@ const UserAreaContent = () => {
   return (
     <div className="content">
       <UserMessages />
-      {error && (
-        <div className="error-message">
-          {error}
-        </div>
-      )}
+      {error && <div className="error-message">{error}</div>}
       {profileData && (
         <div className="user-profile">
           <div className="avatar-container">
-            <img 
-              src={profileData.avatar ? `/public/avatars/${profileData.avatar}` : '/public/avatars/default-avatar.png'} 
-              alt="User Avatar" 
+            <img
+              src={profileData.avatar ? `/public/avatars/${profileData.avatar}` : '/public/avatars/default-avatar.png'}
+              alt="User Avatar"
               className="avatar"
             />
             <form onSubmit={handleAvatarChange} className="file-input-container">
-              <input 
-                type="file" 
-                id="avatarInput" 
-                accept=".jpg,.jpeg,.png,.gif"
-              />
+              <input type="file" id="avatarInput" accept=".jpg,.jpeg,.png,.gif" />
               <p className="upload-info">
                 Allowed: .jpg, .png, .gif (max 1MB, will be resized to max 512x512)
               </p>
               <button type="submit">Update Avatar</button>
             </form>
           </div>
-          <img 
-            src={`https://pixmap.fun/cf/${profileData.flag}.gif`} 
-            alt={`${profileData.flag} flag`} 
+          <img
+            src={`https://pixmap.fun/cf/${profileData.flag}.gif`}
+            alt={`${profileData.flag} flag`}
             className="flag"
           />
           <div className="profile-info">
@@ -329,27 +307,40 @@ const UserAreaContent = () => {
                 {new Date(profileData.lastLogIn).toLocaleString()}
               </span>
             </div>
-            <div className="info-row">
+            <div className="info-row bio-row">
               <span className="label">Bio:</span>
-              <span className="value">{profileData.bio || 'No bio yet...'}</span>
+              <div className="value">
+                {!isEditingBio ? (
+                  <>
+                    {profileData.bio || t`No bio yet...`}
+                    <button
+                      type="button"
+                      onClick={handleEditClick}
+                      style={{ background: 'transparent', border: 0}}
+                      aria-label={t`Edit Bio`}
+                      className="edit-bio-btn"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.439 9.439a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l9.439-9.439zM11.207 2L2 11.207V13h1.793L14 3.793 11.207 2z"/>
+                      </svg>
+                    </button>
+                  </>
+                ) : (
+                  <div className="edit-bio-container">
+                    <textarea
+                      value={tempBio}
+                      maxLength={200}
+                      onChange={handleBioChange}
+                      className="bio-input"
+                    />
+                    <div className={`char-counter ${charCount < 20 ? 'warning' : ''}`}>{charCount} {t`characters remaining`}</div>
+                    <button type="button" onClick={handleBioSave}>{t`Save`}</button>
+                    <button type="button" onClick={handleBioCancel}>{t`Cancel`}</button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-          <form onSubmit={handleBioSubmit} className="bio-form">
-            <textarea 
-              id="bioInput" 
-              placeholder="Update your bio..." 
-              maxLength="200"
-              onChange={handleBioChange}
-              className="bio-input"
-              defaultValue={profileData.bio || ''}
-            />
-            <div className={`char-counter ${charCount < 20 ? 'warning' : ''}`}>
-              {charCount} characters remaining
-            </div>
-            <button type="submit" className="submit-button">
-              Change Bio
-            </button>
-          </form>
         </div>
       )}
       <Stat
@@ -376,52 +367,21 @@ const UserAreaContent = () => {
       />
       <div>
         <p>{t`Your name is: ${name}`}</p>(
-        <span
-          role="button"
-          tabIndex={-1}
-          className="modallink"
-          onClick={logout}
-        > {t`Log out`}</span>
+        <span role="button" tabIndex={-1} className="modallink" onClick={logout}> {t`Log out`}</span>
         <span className="hdivider" />
-        <span
-          role="button"
-          tabIndex={-1}
-          className="modallink"
-          onClick={() => setArea('CHANGE_NAME')}
-        > {t`Change Username`}</span>
+        <span role="button" tabIndex={-1} className="modallink" onClick={() => setArea('CHANGE_NAME')}> {t`Change Username`}</span>
         <span className="hdivider" />
-        {(mailreg)
-          && (
+        {(mailreg) && (
           <React.Fragment key="mc">
-            <span
-              role="button"
-              tabIndex={-1}
-              className="modallink"
-              onClick={() => setArea('CHANGE_MAIL')}
-            > {t`Change Mail`}</span>
+            <span role="button" tabIndex={-1} className="modallink" onClick={() => setArea('CHANGE_MAIL')}> {t`Change Mail`}</span>
             <span className="hdivider" />
           </React.Fragment>
-          )}
-        <span
-          role="button"
-          tabIndex={-1}
-          className="modallink"
-          onClick={() => setArea('CHANGE_PASSWORD')}
-        > {t`Change Password`}</span>
+        )}
+        <span role="button" tabIndex={-1} className="modallink" onClick={() => setArea('CHANGE_PASSWORD')}> {t`Change Password`}</span>
         <span className="hdivider" />
-        <span
-          role="button"
-          tabIndex={-1}
-          className="modallink"
-          onClick={() => setArea('DELETE_ACCOUNT')}
-        > {t`Delete Account`}</span> )
+        <span role="button" tabIndex={-1} className="modallink" onClick={() => setArea('DELETE_ACCOUNT')}> {t`Delete Account`}</span> )
         <br />(
-        <span
-          role="button"
-          tabIndex={-1}
-          className="modallink"
-          onClick={() => setArea('SOCIAL_SETTINGS')}
-        > {t`Social Settings`}</span> )
+        <span role="button" tabIndex={-1} className="modallink" onClick={() => setArea('SOCIAL_SETTINGS')}> {t`Social Settings`}</span> )
       </div>
       {(Area) && <Area done={() => setArea(null)} />}
     </div>

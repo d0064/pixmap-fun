@@ -20,6 +20,10 @@ td, th {
   border: 1px solid #f0f;
 }
 
+.edit-bio-btn {
+    color:white;
+}
+
 h2 {
   color:#fffacd;
   font-weight: bold;
@@ -306,3 +310,4 @@ tr:nth-child(odd) {
 .react-toggle--checked:hover:not(.react-toggle--disabled) .react-toggle-track {
   background-color: #FFD900;
 }
+

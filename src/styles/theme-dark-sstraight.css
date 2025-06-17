@@ -21,6 +21,9 @@ a:hover {
 .inarea {
   border-color: #d5d5d5;
 }
+.edit-bio-btn {
+    color:white;
+}
 
 .tab-list-item {
   color: #e2e2e2; 
