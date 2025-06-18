@@ -698,31 +698,32 @@ async function updateTheme(req, res) {
     return;
   }
 
-  try {
-    const faction = await Faction.findByPk(factionId, {
-      include: [{
-        model: RegUser,
-        as: 'owner',
-        attributes: ['id']
-      }]
-    });
-
-    if (!faction) {
-      res.status(404).json({ error: t`Faction not found` });
+  if (typeof themeColor === 'string') {
+    const hex = themeColor.startsWith('#') ? themeColor.slice(1) : themeColor;
+    if (/^[0-9A-Fa-f]{6}$/.test(hex)) {
+      const intColor = parseInt(hex, 16);
+      try {
+        const faction = await Faction.findByPk(factionId, {
+          include: [{ model: RegUser, as: 'owner', attributes: ['id'] }]
+        });
+        if (!faction) {
+          res.status(404).json({ error: t`Faction not found` });
+          return;
+        }
+        if (faction.owner.id !== user.regUser.id) {
+          res.status(403).json({ error: t`Only the faction owner can update the theme` });
+          return;
+        }
+        await faction.update({ themeColor: intColor });
+        res.json({ success: true });
+      } catch (error) {
+        logger.error(`Error updating theme: ${error.message}`);
+        res.status(400).json({ error: error.message });
+      }
       return;
     }
-
-    if (faction.owner.id !== user.regUser.id) {
-      res.status(403).json({ error: t`Only the faction owner can update the theme` });
-      return;
-    }
-
-    await faction.update({ themeColor });
-    res.json({ success: true });
-  } catch (error) {
-    logger.error(`Error updating theme: ${error.message}`);
-    res.status(400).json({ error: error.message });
   }
+  res.status(400).json({ error: t`Invalid color format` });
 }
 
 // Update welcome template
