@@ -672,7 +672,7 @@ export class ChatProvider {
           });
           messageCount = messagesToPurge.length;
         } else {
-          messageCount = parseInt(amount, 10);
+          messageCount = parseInt(amount, 8);
           if (isNaN(messageCount) || messageCount <= 0) {
             return 'Invalid message count';
           }
