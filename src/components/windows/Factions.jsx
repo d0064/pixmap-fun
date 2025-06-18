@@ -156,7 +156,7 @@ const Factions = () => {
     const memberDistributionData = {
       labels: topFactions.map(f => f.name),
       datasets: [{
-        data: topFactions.map(f => f.memberCount),
+        data: topFactions.map(f => f.members.length),
         backgroundColor: colors.map(color => color.replace('rgb', 'rgba').replace(')', ', 0.6)')),
         borderColor: colors,
         borderWidth: 1,
@@ -426,7 +426,7 @@ const Factions = () => {
       case 'dailyPixels':
         return [...factions].sort((a, b) => calculateFactionDailyPixels(b.members) - calculateFactionDailyPixels(a.members));
       case 'members':
-        return [...factions].sort((a, b) => b.memberCount - a.memberCount);
+        return [...factions].sort((a, b) => b.members.length - a.members.length);
       default:
         return factions;
     }
@@ -480,7 +480,7 @@ const Factions = () => {
           <div className="faction-stats">
             <div>Total Pixels: {formatNumber(faction.totalPixels)}</div>
             <div>Daily Pixels: {formatNumber(faction.dailyPixels)}</div>
-            <div>Members: {faction.memberCount}</div>
+            <div>Members: {faction.members.length}</div>
             <div>Rank: #{faction.rank}</div>
           </div>
           {isMember && (
