@@ -642,6 +642,7 @@ const Factions = () => {
   }
 
   return (
+    
     <div className="factions-container">
       <div className="factions-header">
         <h2>{t`Factions`}</h2>
@@ -658,43 +659,13 @@ const Factions = () => {
           )}
         </div>
       </div>
-
-      {factions.length === 0 ? (
-        <div className="no-factions">
-          <FaFlag size={48} />
-          <h3>{t`No Factions Yet`}</h3>
-          <p>{t`Be the first to create a faction!`}</p>
-        </div>
-      ) : (
-        <div className="factions-list">
-          {sortFactions(factions).map(renderFactionCard)}
-        </div>
-      )}
-
-      <div className="faction-charts">
-        <div className="chart-container">
-          <h3>{t`Top 5 Factions - Daily Pixels`}</h3>
-          <Line data={chartData.dailyPixels} options={lineChartOptions} />
-        </div>
-        
-        <div className="chart-container">
-          <h3>{t`Top 5 Factions - Total Pixels`}</h3>
-          <Line data={chartData.totalPixels} options={lineChartOptions} />
-        </div>
-        
-        <div className="chart-container">
-          <h3>{t`Top 5 Factions - Member Distribution`}</h3>
-          <Doughnut data={chartData.memberDistribution} options={doughnutChartOptions} />
-        </div>
-      </div>
-
       {showCreateModal && (
         <div className="faction.modal">
           <div className="faction.modal-content">
             <h3>{t`Create Faction`}</h3>
             <form onSubmit={handleCreateFaction}>
               <div>
-                <label>{t`Name`}</label>
+                <label>{t`Name `}</label>
                 <input
                   type="text"
                   value={formData.name}
@@ -706,7 +677,7 @@ const Factions = () => {
                 />
               </div>
               <div>
-                <label>{t`Description`}</label>
+                <label>{t`Description `}</label>
                 <textarea
                   value={formData.description}
                   onChange={(e) =>
@@ -770,6 +741,36 @@ const Factions = () => {
           </div>
         </div>
       )}
+
+      {factions.length === 0 ? (
+        <div className="no-factions">
+          <FaFlag size={48} />
+          <h3>{t`No Factions Yet`}</h3>
+          <p>{t`Be the first to create a faction!`}</p>
+        </div>
+      ) : (
+        <div className="factions-list">
+          {sortFactions(factions).map(renderFactionCard)}
+        </div>
+      )}
+
+      <div className="faction-charts">
+        <div className="chart-container">
+          <h3>{t`Top 5 Factions - Daily Pixels`}</h3>
+          <Line data={chartData.dailyPixels} options={lineChartOptions} />
+        </div>
+        
+        <div className="chart-container">
+          <h3>{t`Top 5 Factions - Total Pixels`}</h3>
+          <Line data={chartData.totalPixels} options={lineChartOptions} />
+        </div>
+        
+        <div className="chart-container">
+          <h3>{t`Top 5 Factions - Member Distribution`}</h3>
+          <Doughnut data={chartData.memberDistribution} options={doughnutChartOptions} />
+        </div>
+      </div>
+
 
       {showEditModal && (
         <div className="faction.modal">
