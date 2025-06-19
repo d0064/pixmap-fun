@@ -30,7 +30,7 @@ const RegUser = sequelize.define('User', {
 
   // Add bio field
   bio: {
-    type: `${DataTypes.CHAR(200)} CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+    type: `${DataTypes.CHAR(400)} CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci`,
     allowNull: true,
   },
 
@@ -105,6 +105,37 @@ const RegUser = sequelize.define('User', {
     type: DataTypes.DATE,
     allowNull: true,
   },
+
+  // VIP status
+  isVIP: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: false,
+  },
+
+  // VIP settings (stored as JSON)
+  vipSettings: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+    get() {
+      const rawValue = this.getDataValue('vipSettings');
+      return rawValue ? JSON.parse(rawValue) : {
+        rainbowName: false,
+        rainbowText: false,
+        customPixelColor: '#FF0000',
+        chatBadgeEnabled: true,
+      };
+    },
+    set(value) {
+      this.setDataValue('vipSettings', JSON.stringify(value));
+    },
+  },
+
+  // VIP expiration date
+  vipExpiry: {
+    type: DataTypes.DATE,
+    allowNull: true,
+  },
 }, {
   timestamps: true,
   updatedAt: false,
@@ -120,6 +151,12 @@ const RegUser = sequelize.define('User', {
 
     isMod() {
       return this.roles & 0x01;
+    },
+
+    isVIPActive() {
+      if (!this.isVIP) return false;
+      if (!this.vipExpiry) return true; // No expiry = permanent VIP
+      return new Date(this.vipExpiry) > new Date();
     },
   },
 

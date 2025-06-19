@@ -45,6 +45,7 @@ import {
   protectCanvasArea,
 } from './Image';
 import rollbackCanvasArea from './rollback';
+import { LoginLog } from '../data/sql';
 
 /*
  * Execute IP based actions (banning, whitelist, etc.)
@@ -669,4 +670,25 @@ export async function makeMod(name) {
     throw new Error('Couldn\'t remove Mod from user');
   }
 }
-
+export async function getUserFlags(userId) {
+  const id = parseInt(userId, 10);
+  if (Number.isNaN(id)) {
+    throw new Error('Invalid userId');
+  }
+  const logs = await LoginLog.findAll({
+    where: { userId: id },
+    attributes: ['country', 'createdAt'],
+    order: [['createdAt', 'ASC']],
+    raw: true,
+  });
+  const seen = new Set();
+  const flags = [];
+  for (const { country } of logs) {
+    const c = country?.toLowerCase() || 'xx';
+    if (!seen.has(c)) {
+      seen.add(c);
+      flags.push(c);
+    }
+  }
+  return flags;
+}

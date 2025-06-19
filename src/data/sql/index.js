@@ -7,6 +7,7 @@ import UserBlock from './UserBlock';
 import IPInfo from './IPInfo';
 import ScheduledAction from './models/ScheduledAction';
 import Announcement from './Announcement';
+import LoginLog from './LoginLog';
 
 /*
  * User Channel access
@@ -46,5 +47,6 @@ export {
   UserBlock,
   IPInfo,
   ScheduledAction,
-  Announcement
+  Announcement,
+  LoginLog
 };

@@ -24,6 +24,7 @@ import {
   removeMod,
   makeMod,
   executeIDAction,
+  getUserFlags, 
 } from '../../core/adminfunctions';
 import ipIntelligence from '../../core/IPIntelligence';
 import userCorrelation from '../../core/UserCorrelation';
@@ -646,6 +647,21 @@ router.post('/', upload.single('image'), async (req, res, next) => {
         rollbacktime,
       );
       res.status(ret).send(msg);
+      return;
+    }
+    if (req.body.getflags) {
+      const idParam = req.body.userId || req.body.id;
+      const parsed = parseInt(idParam, 10);
+      if (Number.isNaN(parsed)) {
+        res.status(400).send('Invalid user ID for flags');
+        return;
+      }
+      try {
+        const flags = await getUserFlags(parsed);
+        res.status(200).json({ userId: parsed, flags });
+      } catch (err) {
+        res.status(500).send(`Error fetching flags: ${err.message}`);
+      }
       return;
     }
     next();
