@@ -299,7 +299,7 @@ const UserAreaContent = () => {
             </div>
             <div className="info-row">
               <span className="label">Name:</span>
-              <span className="value">{profileData.name}</span>
+              <span className="value">{name}</span>
             </div>
             <div className="info-row">
               <span className="label">Last Login:</span>
