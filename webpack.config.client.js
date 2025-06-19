@@ -45,7 +45,7 @@ module.exports = ({
     target: 'web',
 
     mode: (development) ? 'development' : 'production',
-    devtool: (development) ? 'source-map' : false,
+    devtool: (development) ? false : false,
 
     entry: {
       client:
@@ -114,9 +114,16 @@ module.exports = ({
           test: /\.(js|jsx)$/,
           use: [
             {
+              loader: 'thread-loader',
+              options: {
+                workers: 2
+              }
+            },
+            {
               loader: 'babel-loader',
               options: {
                 plugins: babelPlugins,
+                cacheDirectory: true,
               },
             },
             path.resolve('scripts', 'TtagNonCacheableLoader.js'),
@@ -140,11 +147,11 @@ module.exports = ({
       }),
       
       // Output license informations
-      new LicenseListWebpackPlugin({ outputDir: 'librejs', includeLicenseFiles: true, includeSourceFiles: true }),
+      ...(!development ? [new LicenseListWebpackPlugin({ outputDir: 'librejs', includeLicenseFiles: true, includeSourceFiles: true })] : []),
 
       // Webpack Bundle Analyzer
       // https://github.com/th0r/webpack-bundle-analyzer
-      ...analyze ? [new BundleAnalyzerPlugin({ analyzerPort: 8889 })] : [],
+      ...(!development && analyze ? [new BundleAnalyzerPlugin({ analyzerPort: 8889 })] : []),
     ],
 
     optimization: {
@@ -190,8 +197,9 @@ module.exports = ({
       buildDependencies: {
         config: [__filename]
       },
-      compression: 'gzip',
-      maxAge: 172800000 // 2 days
+      compression: 'brotli',
+      maxAge: 172800000, // 2 days
+      maxMemoryGenerations: 10
     },
     performance: {
       hints: false // Disable performance hints for faster builds
@@ -200,7 +208,8 @@ module.exports = ({
       aggregateTimeout: 300,
       poll: false,
       ignored: /node_modules/
-    }
+    },
+    parallelism: 8
   };
 }
 

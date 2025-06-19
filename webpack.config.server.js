@@ -90,14 +90,24 @@ module.exports = ({
       rules: [
         {
           test: /\.(js|jsx)$/,
-          loader: 'babel-loader',
+          use: [
+            {
+              loader: 'thread-loader',
+              options: {
+                workers: 2
+              }
+            },
+            {
+              loader: 'babel-loader',
+              options: {
+                cacheDirectory: true,
+                plugins: babelPlugins,
+              },
+            },
+          ],
           include: [
             path.resolve('src'),
           ],
-          options: {
-            cacheDirectory: false,
-            plugins: babelPlugins,
-          },
         },
         {
           test: /\.css/,
@@ -188,5 +198,13 @@ module.exports = ({
       __dirname: false,
       __filename: false,
     },
+
+    cache: {
+      type: 'filesystem',
+      buildDependencies: { config: [__filename] },
+      compression: 'brotli',
+      maxMemoryGenerations: 10
+    },
+    parallelism: 8,
   };
 };

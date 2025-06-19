@@ -337,10 +337,17 @@ async function build() {
   }
 
   if (doBuildClient) {
-    // Build all client languages in a single process
-    for (let i = 0; i < avlangs.length; i++) {
-      const lang = avlangs[i];
-      const isFirst = i === 0;
+    // Build all client languages in parallel with a concurrency limit of 4
+    const concurrency = 4;
+    let active = 0;
+    let idx = 0;
+    const results = [];
+    async function runNext() {
+      if (idx >= avlangs.length) return;
+      const myIdx = idx++;
+      const lang = avlangs[myIdx];
+      const isFirst = myIdx === 0;
+      active++;
       console.log(`Building client for locale ${lang}...`);
       await compile(clientConfig({
         development: false,
@@ -354,7 +361,14 @@ async function build() {
       console.log(`Minify CSS assets after building ${lang}...`);
       console.log('-----------------------------');
       await minifyCss();
+      active--;
+      await runNext();
     }
+    const runners = [];
+    for (let i = 0; i < concurrency && i < avlangs.length; i++) {
+      runners.push(runNext());
+    }
+    await Promise.all(runners);
     if (doBuildServer) {
       /*
        * server copies files into ./dist/public
