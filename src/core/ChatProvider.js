@@ -50,7 +50,7 @@ import path from 'path';
 import cron from 'node-cron';
 import moment from 'moment';
 import canvases from './canvases';
-import { franc } from 'franc'
+// import { franc } from 'franc'
 
 // Gets the userid from the Markdown Ping in the message
 function getUserFromMd(mdUserLink) {
@@ -198,11 +198,11 @@ export class ChatProvider {
     // Blocks international words
     // First range line does NOT start with a "|"
     // Last range line ends with a ","
-    this.internationalWords = new RegExp(
-      '(^sa(?:ldiri)*$)' + // Blocks "Sa" and "saldiri"
-      '|(^benim(?:le)*$)', + // Blocks "Benim" and "benimle"
-      'giu'
-    );
+    // this.internationalWords = new RegExp(
+    //   '(^sa(?:ldiri)*$)' + // Blocks "Sa" and "saldiri"
+    //   '|(^benim(?:le)*$)', + // Blocks "Benim" and "benimle"
+    //   'giu'
+    // );
 
     socketEvents.on('recvChatMessage', async (user, message, channelId) => {
       const errorMsg = await this.sendMessage(user, message, channelId);
@@ -1127,13 +1127,13 @@ export class ChatProvider {
 
     // Trim whitespace at both ends
     message = message.trim();
-    const textToCheck = Array(3).fill(message).join(' ')
-    const blockedLangs = ['rus', 'tur'];
-    // Check if message is non-english in the English channel
-    const langCode = franc(textToCheck)
-    if (channelId === this.enChannelId && blockedLangs.includes(langCode)) {
-      return user.ttag.t`This channel is for English messages only. If you feel like this is wrong report to our discord server. Detected: ${langCode}`;
-    }
+    // const textToCheck = Array(3).fill(message).join(' ')
+    // const blockedLangs = ['rus', 'tur'];
+    // // Check if message is non-english in the English channel
+    // const langCode = franc(textToCheck)
+    // if (channelId === this.enChannelId && blockedLangs.includes(langCode)) {
+    //   return user.ttag.t`This channel is for English messages only. If you feel like this is wrong report to our discord server. Detected: ${langCode}`;
+    // }
 
     // 1) Remove pixmap.fun domain from links of form https://*.pixmap.fun/#XY,number,number,number
     message = message.replace(
@@ -1264,17 +1264,17 @@ export class ChatProvider {
       // If the message contains international characters
       const messageNoMentions = message.replace(/@\[[^\]]+\]\(\d+\)/gi, '');
       let matchedInternationalCharacters = messageNoMentions.match(this.internationalCharacters);
-      let matchedInternationalWords = messageNoMentions.match(this.internationalWords);
+      //let matchedInternationalWords = messageNoMentions.match(this.internationalWords);
       if ((matchedInternationalCharacters != null) && (channelId === this.enChannelId)) {
 
         matchedInternationalCharacters = [...new Set(matchedInternationalCharacters)].join(', '); // Remove duplicates international characters
 
         return t`This channel is for English messages only. Please use the \"int\" channel for international languages. Do you think your message was blocked by mistake? Ask the Pixmap staff on our Discord server to unblock these characters: ${matchedInternationalCharacters}`;
-      } else if ((matchedInternationalWords != null) && (channelId === this.enChannelId)) {
+      } //else if ((matchedInternationalWords != null) && (channelId === this.enChannelId)) {
 
         // Sends error chat message if the message contains international words
-        return t`This channel is for English messages only. Please use the \"int\" channel for international languages.`;
-      }
+        //return t`This channel is for English messages only. Please use the \"int\" channel for international languages.`;
+      //}
     }
     
     this.broadcastChatMessage(
