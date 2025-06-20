@@ -50,6 +50,7 @@ import path from 'path';
 import cron from 'node-cron';
 import moment from 'moment';
 import canvases from './canvases';
+import { franc } from 'franc'
 
 // Gets the userid from the Markdown Ping in the message
 function getUserFromMd(mdUserLink) {
@@ -1114,6 +1115,13 @@ export class ChatProvider {
 
     // Trim whitespace at both ends
     message = message.trim();
+    const textToCheck = Array(3).fill(message).join(' ')
+    const blockedLangs = ['rus', 'tur'];
+    // Check if message is non-english in the English channel
+    const langCode = franc(textToCheck)
+    if (channelId === this.enChannelId && blockedLangs.includes(langCode)) {
+      return user.ttag.t`This channel is for English messages only. Detected: ${langCode}`;
+    }
 
     // 1) Remove pixmap.fun domain from links of form https://*.pixmap.fun/#XY,number,number,number
     message = message.replace(
