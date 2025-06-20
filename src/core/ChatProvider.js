@@ -92,6 +92,7 @@ export class ChatProvider {
       'ngrok-free.app': '[DOMAIN #1 BLOCKED]',
       'canvasland': '[DOMAIN #2 BLOCKED]',
       'pixelday': '[DOMAIN #3 BLOCKED]',
+      'grabify.link': '[DOMAIN #4 BLOCKED]',
       'https://pixmap.fun/': ''
     };
     this.partialSubstituteRegex = new RegExp(Object.keys(this.partialSubstitutions).join('|'), 'gi');
@@ -134,7 +135,8 @@ export class ChatProvider {
       '[b]+[il1!\\|]+[m]+[b]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[s\\$]*': 'Woodchuck', // Bimbo
       '[c]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[u]+[g]+[a\\@]+[r]+[s\\$]*': 'Platypus', // Cougar
       '[c]+[a\\@]+[n]+[v]+[a\\@]+[s\\$]+[il1!\\|]+[a\\@]+[n]+[d]+(?:[\\.]*[n]+[e3]+[t]+)*': '[DOMAIN #2 BLOCKED]', // canvasland.net
-      '[p]+[il1!\\|]+[x]+[e3]+[il1!\\|]+[d]+[a\\@]+[y]+(?:[s\\$]*|[\\.]*[n]+[e3]+[t]+)*': '[DOMAIN #3 BLOCKED]' // pixeldays.fun
+      '[p]+[il1!\\|]+[x]+[e3]+[il1!\\|]+[d]+[a\\@]+[y]+(?:[s\\$]*|[\\.]*[n]+[e3]+[t]+)*': '[DOMAIN #3 BLOCKED]', // pixeldays.fun
+      '[g]+[r]+[a\\@]+[b]+[il1!\\|]+[i]+[f]+[y]+(?:[\\.]*[l]+[i]+[n]+[k]+)*': '[DOMAIN #4 BLOCKED]' // grabify.link
     }
     this.fillerFullSubstitutions = '[~\`!@#\\$%\\^&\\*\\(\\)_\\+-=\\[\\]\\|\\{};:,\\.\\/<>\\?\"\']*'; // Filler text b.e't-w~e`e|n characters
     this.regExToAddFillerToFullSubstitutions = /([\]\)][\+\*]*)(?=[\[\(])(?!$)/g; // Matches "]" or ")" followed by 0 or more "+" or "*" followed by 1 "[" or "("
@@ -151,9 +153,10 @@ export class ChatProvider {
     this.fullSubstitutionsObject = Object.keys(this.fullSubstitutions);
     this.fullSubstituteRegex = new RegExp(this.fullSubstitutionsObject.map(pattern => `(\\b${pattern}\\b)`).join('|'), 'gi');
 
+    // Blocks international characters
     // First range line does NOT start with a "|"
     // Last range line ends with a ","
-    this.international = new RegExp(
+    this.internationalCharacters = new RegExp(
       '[\u00A0\u00AD\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF]' + // Latin-1 Supplement (i.e. "ã")
       '|[\u0100-\u017E\u0180-\u024F]' + // Latin Extended A & B (i.e. "Ǽ")
       '|[\u0250-\u02AF]' + // IPA Extensions (i.e. "ˈæpəl")
@@ -189,6 +192,15 @@ export class ChatProvider {
       // Enclosed Alphanumeric Supplement "🄮", Enclosed Ideographic Supplement "🈐", CJK Unified Ideographs Extension B C D E F G H I "𠆝", CJK Compatibility Ideographs Supplement "你"
       '|[\u{1F02C}-\u{1F02F}\u{1F094}-\u{1F09F}\u{1F0AF}\u{1F0B0}\u{1F0C0}\u{1F0D0}\u{1F0F6}-\u{1F2FF}\u{1F6D8}-\u{1F6DB}\u{1F6ED}-\u{1F6EF}\u{1F6FD}-\u{1F6FF}\u{1F777}-\u{1F77A}\u{1F7DA}-\u{1F7DF}\u{1F7EC}-\u{1F7EF}\u{1F7F1}-\u{1F7FF}\u{1F80C}-\u{1F80F}\u{1F848}-\u{1F84F}\u{1F85A}-\u{1F85F}\u{1F888}-\u{1F88F}\u{1F8AE}-\u{1F8AF}\u{1F8BC}-\u{1F8BF}\u{1F8C2}-\u{1F8FF}\u{1FA54}-\u{1FA5F}\u{1FA6E}-\u{1FA6F}\u{1FA7D}-\u{1FA7F}\u{1FA8A}-\u{1FA8E}\u{1FAC7}-\u{1FACD}\u{1FADD}-\u{1FADE}\u{1FAEA}-\u{1FAEF}\u{1FAF9}-\u{1FAFF}\u{1FB93}\u{1FBFA}-\u{323AF}]' + 
       '|[\u{E0000}\u{E0002}-\u{E001F}]', // Tags (All of these are intentionally invisible so no example can be provided)
+      'giu'
+    );
+
+    // Blocks international words
+    // First range line does NOT start with a "|"
+    // Last range line ends with a ","
+    this.internationalWords = new RegExp(
+      '(^sa(?:ldiri)*$)' + // Blocks "Sa" and "saldiri"
+      '|(^benim(?:le)*$)', + // Blocks "Benim" and "benimle"
       'giu'
     );
 
@@ -1251,16 +1263,20 @@ export class ChatProvider {
 
       // If the message contains international characters
       const messageNoMentions = message.replace(/@\[[^\]]+\]\(\d+\)/gi, '');
-      let matchedInternational = messageNoMentions.match(this.international);
-      if ((matchedInternational != null) && (channelId === this.enChannelId)) {
+      let matchedInternationalCharacters = messageNoMentions.match(this.internationalCharacters);
+      let matchedInternationalWords = messageNoMentions.match(this.internationalWords);
+      if ((matchedInternationalCharacters != null) && (channelId === this.enChannelId)) {
 
-        matchedInternational = [...new Set(matchedInternational)].join(', '); // Remove duplicates international characters
+        matchedInternationalCharacters = [...new Set(matchedInternationalCharacters)].join(', '); // Remove duplicates international characters
 
-        return t`This channel is for English messages only. Please use the \"int\" channel for international languages. Do you think your message was blocked by mistake? Ask the Pixmap staff on our Discord server to unblock these characters: ${matchedInternational}`;
+        return t`This channel is for English messages only. Please use the \"int\" channel for international languages. Do you think your message was blocked by mistake? Ask the Pixmap staff on our Discord server to unblock these characters: ${matchedInternationalCharacters}`;
+      } else if ((matchedInternationalWords != null) && (channelId === this.enChannelId)) {
+
+        // Sends error chat message if the message contains international words
+        return t`This channel is for English messages only. Please use the \"int\" channel for international languages.`;
       }
     }
     
-
     this.broadcastChatMessage(
       name,
       message,
