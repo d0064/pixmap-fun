@@ -9,6 +9,7 @@ import Sequelize, { DataTypes, QueryTypes } from 'sequelize';
 
 import sequelize from './sequelize';
 import { generateHash } from '../../utils/hash';
+import LoginLog from './LoginLog';
 
 
 const RegUser = sequelize.define('User', {
@@ -106,36 +107,36 @@ const RegUser = sequelize.define('User', {
     allowNull: true,
   },
 
-  // VIP status
-  isVIP: {
-    type: DataTypes.BOOLEAN,
-    allowNull: false,
-    defaultValue: false,
-  },
+  // // VIP status
+  // isVIP: {
+  //   type: DataTypes.BOOLEAN,
+  //   allowNull: false,
+  //   defaultValue: false,
+  // },
 
-  // VIP settings (stored as JSON)
-  vipSettings: {
-    type: DataTypes.TEXT,
-    allowNull: true,
-    get() {
-      const rawValue = this.getDataValue('vipSettings');
-      return rawValue ? JSON.parse(rawValue) : {
-        rainbowName: false,
-        rainbowText: false,
-        customPixelColor: '#FF0000',
-        chatBadgeEnabled: true,
-      };
-    },
-    set(value) {
-      this.setDataValue('vipSettings', JSON.stringify(value));
-    },
-  },
+  // // VIP settings (stored as JSON)
+  // vipSettings: {
+  //   type: DataTypes.TEXT,
+  //   allowNull: true,
+  //   get() {
+  //     const rawValue = this.getDataValue('vipSettings');
+  //     return rawValue ? JSON.parse(rawValue) : {
+  //       rainbowName: false,
+  //       rainbowText: false,
+  //       customPixelColor: '#FF0000',
+  //       chatBadgeEnabled: true,
+  //     };
+  //   },
+  //   set(value) {
+  //     this.setDataValue('vipSettings', JSON.stringify(value));
+  //   },
+  // },
 
-  // VIP expiration date
-  vipExpiry: {
-    type: DataTypes.DATE,
-    allowNull: true,
-  },
+  // // VIP expiration date
+  // vipExpiry: {
+  //   type: DataTypes.DATE,
+  //   allowNull: true,
+  // },
 }, {
   timestamps: true,
   updatedAt: false,
@@ -153,12 +154,12 @@ const RegUser = sequelize.define('User', {
       return this.roles & 0x01;
     },
 
-    isVIPActive() {
-      if (!this.isVIP) return false;
-      if (!this.vipExpiry) return true; // No expiry = permanent VIP
-      return new Date(this.vipExpiry) > new Date();
-    },
-  },
+  //   isVIPActive() {
+  //     if (!this.isVIP) return false;
+  //     if (!this.vipExpiry) return true; // No expiry = permanent VIP
+  //     return new Date(this.vipExpiry) > new Date();
+  //   },
+   },
 
   setterMethods: {
     mailVerified(num) {
@@ -278,5 +279,17 @@ export async function populateRanking(rawRanks) {
   }
   return rawRanks.filter((r) => r.name);
 }
+
+RegUser.hasMany(LoginLog, { foreignKey: 'userId', sourceKey: 'id' });
+LoginLog.belongsTo(RegUser, { foreignKey: 'userId', targetKey: 'id' });
+
+RegUser.prototype.getAllFlags = async function() {
+  const rows = await LoginLog.findAll({
+    where: { userId: this.id },
+    attributes: [[Sequelize.fn('DISTINCT', Sequelize.col('country')), 'country']],
+    raw: true,
+  });
+  return rows.map(r => r.country).filter(c => c);
+};
 
 export default RegUser;
