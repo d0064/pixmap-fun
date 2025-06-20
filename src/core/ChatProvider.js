@@ -1120,7 +1120,7 @@ export class ChatProvider {
     // Check if message is non-english in the English channel
     const langCode = franc(textToCheck)
     if (channelId === this.enChannelId && blockedLangs.includes(langCode)) {
-      return user.ttag.t`This channel is for English messages only. Detected: ${langCode}`;
+      return user.ttag.t`This channel is for English messages only. If you feel like this is wrong report to our discord server. Detected: ${langCode}`;
     }
 
     // 1) Remove pixmap.fun domain from links of form https://*.pixmap.fun/#XY,number,number,number
