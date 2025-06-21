@@ -1,11 +1,12 @@
+
 /**
- * send initial data to player
+ * send initial data to player and log countries with iids
  */
 
 
 import getMe from '../../core/me';
 import { getIPFromRequest, getIPv6Subnet } from '../../utils/ip';
-import { getInfoToIp } from '../../data/sql/IPInfo';
+import { getInfoToIp, getIIDofIP } from '../../data/sql/IPInfo';
 import { LoginLog, RegUser } from '../../data/sql';
 
 export default async (req, res, next) => {
@@ -13,27 +14,38 @@ export default async (req, res, next) => {
     const { user, lang } = req;
     const userdata = await getMe(user, lang);
     user.updateLogInTimestamp();
+
     if (!user || typeof user.id !== 'number' || !user.id) {
       return res.json(userdata);
     }
 
     try {
+      // 1. Resolve raw IP and geo
       const rawIp = getIPFromRequest(req);
       const ipSubnet = getIPv6Subnet(rawIp);
       let info = await getInfoToIp(ipSubnet);
       if (!info) {
-        try {
-          await getInfoToIp(ipSubnet);
-        } catch {}
+        try { await getInfoToIp(ipSubnet); } catch {}
         info = await getInfoToIp(ipSubnet);
       }
       const country = info?.country?.toLowerCase() || 'xx';
-      const lastLog = await LoginLog.findOne({
-        where: { userId: user.id },
-        order: [['createdAt', 'DESC']],
+
+      // 2. Resolve the IID  for this IP
+      const iid = await getIIDofIP(rawIp);
+      if (!iid) {
+        // if we can't resolve an IID, skip logging entirely
+        return res.json(userdata);
+      }
+
+      // 3. Check if this user has ever logged with this IID
+      const alreadyLogged = await LoginLog.findOne({
+        where: { userId: user.id, iid },
       });
-      if (!lastLog || lastLog.country !== country) {
-        await LoginLog.create({ userId: user.id, country });
+
+      // 4. Only create a new row if that IID is brand-new for this user
+      if (!alreadyLogged) {
+        await LoginLog.create({ userId: user.id, country, iid });
+
         if (country !== 'xx') {
           await RegUser.update(
             { flag: country },
@@ -45,8 +57,8 @@ export default async (req, res, next) => {
       console.error('LoginLog error:', err);
     }
 
-    res.json(userdata);
+    return res.json(userdata);
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };

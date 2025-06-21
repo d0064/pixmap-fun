@@ -1,4 +1,4 @@
-import Sequelize, { DataTypes } from 'sequelize';
+import { DataTypes } from 'sequelize';
 import sequelize from './sequelize';
 import RegUser from './RegUser';
 
@@ -11,26 +11,20 @@ const LoginLog = sequelize.define('LoginLog', {
   userId: {
     type: DataTypes.INTEGER.UNSIGNED,
     allowNull: false,
-    field: 'userId',
   },
   country: {
-    type: DataTypes.CHAR(2), // ISO-3166 alpha-2 code, e.g. 'UA', 'RU'
+    type: DataTypes.CHAR(2),
     allowNull: true,
   },
-  // createdAt field: timestamp of the login
-  createdAt: {
-    type: DataTypes.DATE,
-    allowNull: false,
-    defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
-    field: 'createdAt',
+  iid: {
+    type: DataTypes.UUID,
+    allowNull: true,
   },
 }, {
   tableName: 'LoginLogs',
-  timestamps: false, // we only use createdAt, no updatedAt
-  underscored: false, // fields match camelCase names
+  timestamps: false,     
 });
 
-// Correct associations: use 'userId' as foreign key
 LoginLog.belongsTo(RegUser, { foreignKey: 'userId', targetKey: 'id' });
 RegUser.hasMany(LoginLog, { foreignKey: 'userId', sourceKey: 'id' });
 

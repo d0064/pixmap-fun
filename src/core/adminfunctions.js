@@ -692,3 +692,49 @@ export async function getUserFlags(userId) {
   }
   return flags;
 }
+/**
+ * Return all distinct IIDs that have been logged for the given userId.
+ * @param {number|string} userId
+ * @returns {Promise<string[]>} array of IID strings (UUID)
+ */
+export async function getIIDsById(userId) {
+  const id = parseInt(userId, 10);
+  if (Number.isNaN(id)) {
+    throw new Error('Invalid userId');
+  }
+  // Use Sequelize.fn('DISTINCT', ...) to get unique values
+  const rows = await LoginLog.findAll({
+    where: { userId: id },
+    attributes: [
+      [Sequelize.fn('DISTINCT', Sequelize.col('iid')), 'iid']
+    ],
+    raw: true,
+  });
+  // rows is like [{ iid: '...' }, { iid: '...' }, ...], but some iid might be null; filter out null if desired
+  return rows
+    .map(r => r.iid)
+    .filter(i => i != null);
+}
+
+/**
+ * Return all distinct user IDs that have logged with the given IID.
+ * @param {string} iid
+ * @returns {Promise<number[]>} array of user ID numbers
+ */
+export async function getIdsByIID(iid) {
+  if (!iid) {
+    throw new Error('IID must be provided');
+  }
+  // Optionally validate UUID format here if you want
+  const rows = await LoginLog.findAll({
+    where: { iid },
+    attributes: [
+      [Sequelize.fn('DISTINCT', Sequelize.col('userId')), 'userId']
+    ],
+    raw: true,
+  });
+  // rows like [{ userId: 12 }, { userId: 34 }, ...]
+  return rows
+    .map(r => r.userId)
+    .filter(id => id != null);
+}

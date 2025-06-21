@@ -25,6 +25,8 @@ import {
   makeMod,
   executeIDAction,
   getUserFlags, 
+  getIIDsById,
+  getIdsByIID,
 } from '../../core/adminfunctions';
 import ipIntelligence from '../../core/IPIntelligence';
 import userCorrelation from '../../core/UserCorrelation';
@@ -661,6 +663,37 @@ router.post('/', upload.single('image'), async (req, res, next) => {
         res.status(200).json({ userId: parsed, flags });
       } catch (err) {
         res.status(500).send(`Error fetching flags: ${err.message}`);
+      }
+      return;
+    }
+
+    if (req.body.getIIDsById) {
+      const idParam = req.body.userId || req.body.id;
+      const parsed = parseInt(idParam, 10);
+      if (Number.isNaN(parsed)) {
+        res.status(400).send('Invalid user ID for IIDs lookup');
+        return;
+      }
+      try {
+        const iids = await getIIDsById(parsed);
+        res.status(200).json({ userId: parsed, iids });
+      } catch (err) {
+        res.status(500).send('Error fetching IIDs: ' + err.message);
+      }
+      return;
+    }
+
+    if (req.body.getIdsByIID) {
+      const iidParam = req.body.iid;
+      if (!iidParam) {
+        res.status(400).send('IID not provided');
+        return;
+      }
+      try {
+        const userIds = await getIdsByIID(iidParam);
+        res.status(200).json({ iid: iidParam, userIds });
+      } catch (err) {
+        res.status(500).send('Error fetching user IDs: ' + err.message);
       }
       return;
     }
