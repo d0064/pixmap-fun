@@ -15,6 +15,15 @@ import {
   checkCaptchaSolution,
 } from '../../../data/redis/captcha';
 
+const { Op, fn, col, where } = Sequelize;
+
+function normalizeLocal(email) {
+  let [local] = email.split('@');
+  local = local.split('+')[0];
+  return local.replace(/\./g, '');
+}
+// againist dispoable emails
+
 async function validate(email, name, password, captcha, captchaid, t, gettext) {
   const errors = [];
   const emailerror = gettext(validateEMail(email));
@@ -30,7 +39,20 @@ async function validate(email, name, password, captcha, captchaid, t, gettext) {
 
   if (!captcha || !captchaid) errors.push(t`No Captcha given`);
 
-  let reguser = await RegUser.findOne({ where: { email } });
+  const [, domain] = email.split('@');
+  const normLocal = normalizeLocal(email);
+
+  let reguser = await RegUser.findOne({
+    where: {
+      [Op.and]: [
+        { email: { [Op.like]: `%@${domain}` } },
+        where(
+          fn('REPLACE', fn('SUBSTRING_INDEX', col('email'), '@', 1), '.', ''),
+          normLocal
+        )
+      ]
+    }
+  });
   if (reguser) errors.push(t`E-Mail already in use.`);
   reguser = await RegUser.findOne({ where: { name } });
   if (reguser) errors.push(t`Username already in use.`);
@@ -43,6 +65,7 @@ export default async (req, res) => {
     email, name, password, captcha, captchaid,
   } = req.body;
   const { t, gettext } = req.ttag;
+
   const errors = await validate(
     email, name, password, captcha, captchaid, t, gettext,
   );
