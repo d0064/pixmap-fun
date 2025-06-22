@@ -677,8 +677,8 @@ export async function getUserFlags(userId) {
   }
   const logs = await LoginLog.findAll({
     where: { userId: id },
-    attributes: ['country', 'createdAt'],
-    order: [['createdAt', 'ASC']],
+    attributes: ['country'],
+    order: [['country', 'ASC']],
     raw: true,
   });
   const seen = new Set();
