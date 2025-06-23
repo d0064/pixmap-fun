@@ -99,6 +99,17 @@ const Stat = ({ text, value, rank, dailyPixels, totalPixels, canvasId }) => (
   </p>
 );
 
+const isNullAffectedName = (name) => {
+  if (!name) return false;
+  // Matches 'null' followed by numbers (e.g., null12345678)
+  if (/^null\d+$/i.test(name)) return true;
+  // Matches 'nullX names' (case-insensitive, optional spaces)
+  if (/^nullx\s*names$/i.test(name)) return true;
+  // Matches exactly 'null' (case-insensitive)
+  if (/^null$/i.test(name)) return true;
+  return false;
+};
+
 const UserAreaContent = () => {
   const [area, setArea] = useState('NONE');
   const [profileData, setProfileData] = useState(null);
@@ -273,6 +284,21 @@ const UserAreaContent = () => {
       {error && <div className="error-message">{error}</div>}
       {profileData && (
         <div className="user-profile">
+          {isNullAffectedName(name) && (
+            <div style={{
+              background: '#fffbe6',
+              color: '#b8860b',
+              border: '1px solid #ffe58f',
+              borderRadius: 4,
+              padding: '10px 16px',
+              marginBottom: 16,
+              fontWeight: 500,
+              fontSize: 15,
+              textAlign: 'center',
+            }}>
+              Your username was apart of a SQL issue. We resolved this but it caused some usernames to be changed to <b>nulluserid</b>. Please change your name back to normal.
+            </div>
+          )}
           <div className="avatar-container">
             <img
               src={profileData.avatar ? `/public/avatars/${profileData.avatar}` : '/public/avatars/default-avatar.png'}
@@ -366,7 +392,7 @@ const UserAreaContent = () => {
         rank
       />
       <div>
-        <p>{t`Your name is: ${name}`}</p>(
+        <p>{t`Your name is: ${name}`}</p>
         <span role="button" tabIndex={-1} className="modallink" onClick={logout}> {t`Log out`}</span>
         <span className="hdivider" />
         <span role="button" tabIndex={-1} className="modallink" onClick={() => setArea('CHANGE_NAME')}> {t`Change Username`}</span>

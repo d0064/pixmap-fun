@@ -348,9 +348,7 @@ class SocketServer {
       socket.destroy();
       return;
     }
-    /*
-     * Limiting socket connections per ip
-     */
+
     if (ipCounter.get(ip) > 50) {
       SocketServer.onRateLimitTrigger(ip, HOUR, 'too many connections');
       socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
