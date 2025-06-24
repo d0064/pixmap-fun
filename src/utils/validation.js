@@ -9,13 +9,13 @@
  */
 
 import { t } from 'ttag';
-import forbiddenDomainsRaw from './forbidden-domains.json';
+import allowedDomainsRaw from './allowed-domains.json';
 
 // eslint-disable-next-line no-useless-escape, max-len
 const mailTester =
   /^[-!#$%&'*+\/0-9=?A-Z^_a-z{|}~](\.?[-!#$%&'*+\/0-9=?A-Z^_a-z`{|}~])*@[a-zA-Z0-9](-*\.?[a-zA-Z0-9])*\.[a-zA-Z](-?[a-zA-Z0-9])+$/;
 
-const forbiddenDomains = forbiddenDomainsRaw.map(d => d.toLowerCase().trim());
+const allowedDomains = allowedDomainsRaw.map(d => d.toLowerCase().trim());
 
 export function validateEMail(email) {
   if (!email) return t`Email can't be empty.`;
@@ -24,14 +24,14 @@ export function validateEMail(email) {
   if (!email.includes('.')) return t`Email should at least contain a dot.`;
 
   const atMatches = email.match(/@/g) || [];
-  if (atMatches.length !== 1) return t`Email should contain a @.`;
+  if (atMatches.length !== 1) return t`This does not look like email.`;
 
   const [ , domain = '' ] = email.split('@');
   const d = domain.toLowerCase().trim();
   if (!d) return t`Invalid email format.`;
 
-  if (forbiddenDomains.includes(d)) {
-    return t`Your email looks shady.`;
+  if (!allowedDomains.includes(d)) {
+    return t`Your email provider is not allowed. Please report this to the developers if you think we are wrong in dsc.gg/pixmap`;
   }
 
   if (!mailTester.test(email)) return t`Your Email looks shady.`;
