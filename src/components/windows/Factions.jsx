@@ -520,7 +520,7 @@ const Factions = () => {
                     >
                       <div className="member-basic">
                         <span className="member-rank">#{member.rank || '-'}</span>
-                        <span className="member-name">{member.name}</span>
+                        <span className="member-name">{['Private account', 'Private Account'].includes(member.name) ? t`Private Account` : member.name}</span>
                         <span className="member-role">{member.role}</span>
                       </div>
                       {isExpanded && (

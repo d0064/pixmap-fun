@@ -538,7 +538,7 @@ async function getFactions(req, res) {
         {
           model: RegUser,
           as: 'members',
-          attributes: ['id', 'name'],
+          attributes: ['id', 'name', 'priv'], 
           through: {
             attributes: ['role'],
           },
@@ -553,12 +553,15 @@ async function getFactions(req, res) {
       
       // Get pixel counts for all members
       const memberPromises = plainFaction.members.map(async member => {
+        // priv is now always from the Users table (RegUser)
+        const isPrivate = member.priv === true || member.priv === 1 || member.priv === '1';
+        const displayName = isPrivate ? 'Private Account' : member.name;
         // Get fresh data from Redis
         const [totalPixels, dailyPixels] = await getUserRanks(member.id);
 
         return {
           id: member.id,
-          name: member.name,
+          name: displayName,
           role: member.FactionMember.role,
           totalPixels: parseInt(totalPixels) || 0,
           dailyPixels: parseInt(dailyPixels) || 0,
