@@ -78,10 +78,11 @@ class SocketClient {
     this.timeLastConnecting = Date.now();
 
     // Modified to always connect without fetching a key
+    const verifiedShardHost = /^\d+(\.\d+)*$/.test(shardHost); // Only numbers and periods
     const url = `${
       window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     }//${
-      shardHost || window.location.host
+      verifiedShardHost ? shardHost : window.location.host // Only uses shardHost if shardHost is verified to NOT contain letters AND exist
     }/ws`;
 
     this.ws = new WebSocket(url);
