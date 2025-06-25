@@ -25,48 +25,61 @@ const MdLink = ({ href, title, refEmbed }) => {
 
   const desc = getLinkDesc(href);
 
-  // handle pixelplanet and pixmap links differently
-  if ((desc === window.location.hostname || desc === 'pixmap.fun') && href.includes('/#')) {
-    // If href is already a full URL, use it as-is
-    if (href.startsWith('http://') || href.startsWith('https://')) {
+  let parsedTitle;
+  try {
+    // Support any subdomain of pixmap.fun
+    const urlObj = new URL(href);
+    const host = urlObj.hostname;
+
+    const isCurrentHost = host === window.location.hostname;
+    const isPixmapHost = host === 'pixmap.fun' || host.endsWith('.pixmap.fun');
+    const hasHashPath = href.includes('/#');
+
+    // handle pixelplanet and pixmap links differently
+    if ((isCurrentHost || isPixmapHost) && hasHashPath) {
+      // If href is already a full URL, use it as-is
+      if (href.startsWith('http://') || href.startsWith('https://')) {
+        return (
+          <a
+            href={href}
+            style={{ color: '#007bff', textDecoration: 'underline', cursor: 'pointer' }}
+            onClick={(e) => {
+              e.preventDefault();
+              window.location.href = href;
+            }}
+          >
+            {title || href}
+          </a>
+        );
+      }
+      // grab everything after the # since we need the full path
+      const path = href.substring(href.indexOf('#'));
+      // if it's a pixmap subdomain, use our current origin instead
+      const linkPath = isPixmapHost
+        ? `${window.location.origin}${path}`
+        : path;
       return (
-        <a 
-          href={href}
+        <a
+          href={linkPath}
           style={{ color: '#007bff', textDecoration: 'underline', cursor: 'pointer' }}
           onClick={(e) => {
             e.preventDefault();
-            window.location.href = href;
+            window.location.href = linkPath;
           }}
         >
           {title || href}
         </a>
       );
     }
-    // grab everything after the # since we need the full path
-    const path = href.substring(href.indexOf('#'));
-    // if it's a pixmap link, use our current domain instead
-    const linkPath = desc === 'pixmap.fun' 
-      ? `${window.location.origin}${path}`
-      : path;
-    return (
-      <a 
-        href={linkPath}
-        style={{ color: '#007bff', textDecoration: 'underline', cursor: 'pointer' }}
-        onClick={(e) => {
-          e.preventDefault();
-          window.location.href = linkPath;
-        }}
-      >
-        {title || href}
-      </a>
-    );
+  } catch (e) {
+    // invalid URL, fall back to default handling
+    console.warn('MdLink: invalid URL', href);
   }
 
   const embedObj = EMBEDS[desc];
   const embedAvailable = embedObj && embedObj[1](href);
   const Embed = embedObj && embedObj[0];
 
-  let parsedTitle;
   if (title && titleAllowed.includes(desc)) {
     parsedTitle = title;
   } else if (embedAvailable && embedObj[2]) {
@@ -84,11 +97,10 @@ const MdLink = ({ href, title, refEmbed }) => {
       >
         {parsedTitle}
       </a>
-      {(embedAvailable) && (
+      {embedAvailable && (
         <>
           &nbsp;
-          {(embedObj[3])
-            && (
+          {embedObj[3] && (
             <img
               style={{
                 width: '1em',
@@ -98,33 +110,23 @@ const MdLink = ({ href, title, refEmbed }) => {
               src={embedObj[3]}
               alt={`${desc}-icon`}
             />
-            )}
+          )}
           <span
             style={{ cursor: 'pointer' }}
             onClick={() => setShowEmbed(!showEmbed)}
           >
-            {(showEmbed)
-              ? (
-                <HiStop
-                  className="ebcl"
-                />
-              )
-              : (
-                <HiArrowsExpand
-                  className="ebex"
-                />
-              )}
+            {showEmbed ? (
+              <HiStop className="ebcl" />
+            ) : (
+              <HiArrowsExpand className="ebex" />
+            )}
           </span>
         </>
       )}
       {showEmbed && embedAvailable && (
-        (refEmbed && refEmbed.current)
-          ? ReactDOM.createPortal(
-            <Embed url={href} />,
-            refEmbed.current,
-          ) : (
-            <Embed url={href} />
-          )
+        refEmbed && refEmbed.current ?
+          ReactDOM.createPortal(<Embed url={href} />, refEmbed.current) :
+          <Embed url={href} />
       )}
     </>
   );

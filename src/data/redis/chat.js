@@ -20,7 +20,7 @@ export async function allowedChat(
   const mutecKey = `${MUTEC_PREFIX}:${channelId}`;
   const muteKey = `${MUTE_PREFIX}:${userId}`;
   const isalKey = `${ALLOWED_PREFIX}:${ip}`;
-  const country = (cc?.length !== 2 || userId < 5000) ? 'nope' : cc;
+  const country = (cc?.length !== 2) ? 'nope' : cc;
   return client.allowedChat(
     mutecKey,
     muteKey,
