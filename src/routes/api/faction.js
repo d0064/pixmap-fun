@@ -113,6 +113,26 @@ async function updateFactionDailyPixels(factionId, userId) {
   }
 }
 
+// Helper function to get user's faction tag
+export async function getUserFactionTag(userId) {
+  try {
+    const membership = await FactionMember.findOne({
+      where: { RegUserId: userId }
+    });
+    
+    if (membership) {
+      const faction = await Faction.findByPk(membership.FactionId);
+      if (faction && faction.tag) {
+        return faction.tag;
+      }
+    }
+    return null;
+  } catch (error) {
+    logger.error(`Error getting user faction tag: ${error.message}`);
+    return null;
+  }
+}
+
 // Helper function to update faction pixels when user places pixels
 export async function updateFactionPixels(userId, pixelsPlaced) {
   try {
@@ -136,7 +156,7 @@ export async function updateFactionPixels(userId, pixelsPlaced) {
 }
 
 async function createFaction(req, res) {
-  const { name, description } = req.body;
+  const { name, description, tag, flag } = req.body;
   const { user } = req;
 
   if (!user || !user.regUser) {
@@ -175,24 +195,79 @@ async function createFaction(req, res) {
       return;
     }
 
-    const faction = await Faction.create({
+    // Validate and process tag if provided
+    let processedTag = null;
+    if (tag && tag.trim()) {
+      const sanitizedTag = tag.trim().toUpperCase();
+      if (sanitizedTag.length < 2 || sanitizedTag.length > 4) {
+        res.status(400).json({ error: t`Faction tag must be between 2 and 4 characters` });
+        return;
+      }
+      if (!/^[A-Z0-9]+$/.test(sanitizedTag)) {
+        res.status(400).json({ error: t`Faction tag can only contain letters and numbers` });
+        return;
+      }
+      
+      // Check if tag is already taken
+      const existingFaction = await Faction.findOne({
+        where: { tag: sanitizedTag }
+      });
+      
+      if (existingFaction) {
+        res.status(400).json({ error: t`This faction tag is already taken` });
+        return;
+      }
+      
+      processedTag = sanitizedTag;
+    }
+
+    const factionData = {
       name,
       description,
+      tag: processedTag,
       ownerId: user.regUser.id,
       memberCount: 1, // Initialize member count to 1
-    });
+    };
 
-    // Add owner as first member
-    await FactionMember.create({
-      FactionId: faction.id,
-      RegUserId: user.regUser.id,
-      role: 'owner',
-    });
+    // Handle flag if provided
+    if (flag) {
+      try {
+        // Create faction first to get ID for flag filename
+        const faction = await Faction.create(factionData);
+        const flagFilename = await saveFlag(flag, faction.id);
+        await faction.update({ flag: flagFilename });
+        
+        // Add owner as first member
+        await FactionMember.create({
+          FactionId: faction.id,
+          RegUserId: user.regUser.id,
+          role: 'owner',
+        });
 
-    // Update faction's daily pixels with owner's daily pixels
-    await updateFactionDailyPixels(faction.id, user.regUser.id);
+        // Update faction's daily pixels with owner's daily pixels
+        await updateFactionDailyPixels(faction.id, user.regUser.id);
 
-    res.json({ success: true, faction });
+        res.json({ success: true, faction });
+      } catch (error) {
+        res.status(400).json({ error: error.message });
+        return;
+      }
+    } else {
+      // Create faction without flag
+      const faction = await Faction.create(factionData);
+
+      // Add owner as first member
+      await FactionMember.create({
+        FactionId: faction.id,
+        RegUserId: user.regUser.id,
+        role: 'owner',
+      });
+
+      // Update faction's daily pixels with owner's daily pixels
+      await updateFactionDailyPixels(faction.id, user.regUser.id);
+
+      res.json({ success: true, faction });
+    }
   } catch (error) {
     logger.error(`Error creating faction: ${error.message}`);
     res.status(400).json({ error: error.message });
@@ -318,7 +393,7 @@ async function leaveFaction(req, res) {
 }
 
 async function updateFaction(req, res) {
-  const { factionId, name, description, flag } = req.body;
+  const { factionId, name, description, flag, tag } = req.body;
   const { user } = req;
 
   if (!user || !user.regUser) {
@@ -366,6 +441,38 @@ async function updateFaction(req, res) {
       } catch (error) {
         res.status(400).json({ error: error.message });
         return;
+      }
+    }
+    if (tag !== undefined) {
+      if (tag === null || tag === '') {
+        // Allow clearing the tag
+        updates.tag = null;
+      } else {
+        // Validate tag
+        const sanitizedTag = tag.trim().toUpperCase();
+        if (sanitizedTag.length < 2 || sanitizedTag.length > 4) {
+          res.status(400).json({ error: t`Faction tag must be between 2 and 4 characters` });
+          return;
+        }
+        if (!/^[A-Z0-9]+$/.test(sanitizedTag)) {
+          res.status(400).json({ error: t`Faction tag can only contain letters and numbers` });
+          return;
+        }
+        
+        // Check if tag is already taken by another faction
+        const existingFaction = await Faction.findOne({
+          where: {
+            tag: sanitizedTag,
+            id: { [Op.ne]: factionId }
+          }
+        });
+        
+        if (existingFaction) {
+          res.status(400).json({ error: t`This faction tag is already taken` });
+          return;
+        }
+        
+        updates.tag = sanitizedTag;
       }
     }
 

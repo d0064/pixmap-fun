@@ -7,6 +7,7 @@ import Sequelize from 'sequelize';
 import logger from './logger';
 
 import { Message, Channel } from '../data/sql';
+import { getUserFactionTag } from '../routes/api/faction';
 
 const MAX_BUFFER_TIME = 120000;
 
@@ -60,6 +61,7 @@ class ChatMessageBuffer {
     uid,
     flag = 'xx',
     sendapi = true,
+    factionTag = null,
   ) {
     if (message.length > 200) {
       return;
@@ -89,6 +91,7 @@ class ChatMessageBuffer {
       uid,
       flag,
       sendapi,
+      factionTag,
     );
   }
 
@@ -98,6 +101,7 @@ class ChatMessageBuffer {
     cid,
     uid,
     flag,
+    factionTag = null,
   ) {
     const messages = this.buffer.get(cid);
     if (messages) {
@@ -107,6 +111,7 @@ class ChatMessageBuffer {
         flag,
         uid,
         Math.round(Date.now() / 1000),
+        factionTag,
       ]);
     }
   }
@@ -139,12 +144,17 @@ class ChatMessageBuffer {
         flag,
         ts,
       } = messagesModel[i];
+      
+      // Get faction tag for this user
+      const factionTag = await getUserFactionTag(uid);
+      
       messages.push([
         name,
         message,
         flag,
         uid,
         ts,
+        factionTag, // Add faction tag as 6th element
       ]);
     }
     return messages;

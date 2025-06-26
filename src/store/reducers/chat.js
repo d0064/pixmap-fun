@@ -139,7 +139,7 @@ export default function chat(
 
     case 's/REC_CHAT_MESSAGE': {
       const {
-        name, text, country, channel, user,
+        name, text, country, channel, user, factionTag,
       } = action;
       if (!state.messages[channel] || !state.channels[channel]) {
         return state;
@@ -150,7 +150,7 @@ export default function chat(
         ...state.messages,
         [channel]: [
           ...state.messages[channel],
-          [name, text, country, user, ts, msgId],
+          [name, text, country, user, ts, factionTag, msgId],
         ],
       };
       if (messages[channel].length > MAX_CHAT_MESSAGES) {

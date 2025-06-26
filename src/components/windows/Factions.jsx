@@ -41,7 +41,8 @@ const Factions = () => {
     description: '',
     flag: null,
     welcomeTemplate: '',
-    themeColor: '#ffffff'
+    themeColor: '#ffffff',
+    tag: ''
   });
   const [flagPreview, setFlagPreview] = useState(null);
   const [sortBy, setSortBy] = useState('pixels');
@@ -229,6 +230,7 @@ const Factions = () => {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify(formData),
       });
       const data = await response.json();
@@ -236,7 +238,7 @@ const Factions = () => {
         setError(data.error);
       } else {
         setShowCreateModal(false);
-        setFormData({ name: '', description: '', flag: null });
+        setFormData({ name: '', description: '', flag: null, tag: '' });
         setFlagPreview(null);
         fetchFactions();
       }
@@ -252,6 +254,7 @@ const Factions = () => {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify({ factionId }),
       });
       const data = await response.json();
@@ -272,6 +275,7 @@ const Factions = () => {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify({ factionId }),
       });
       const data = await response.json();
@@ -293,6 +297,7 @@ const Factions = () => {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify({
           factionId: selectedFaction.id,
           ...formData,
@@ -321,6 +326,7 @@ const Factions = () => {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify({ factionId }),
       });
       const data = await response.json();
@@ -344,6 +350,7 @@ const Factions = () => {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify({ factionId, userId }),
       });
       const data = await response.json();
@@ -364,6 +371,7 @@ const Factions = () => {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify({
           factionId: selectedMember.factionId,
           newOwnerId: selectedMember.id
@@ -390,6 +398,7 @@ const Factions = () => {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify({
           factionId: selectedFaction.id,
           welcomeTemplate: formData.welcomeTemplate,
@@ -687,6 +696,24 @@ const Factions = () => {
                 />
               </div>
               <div>
+                <label>{t`Faction Tag (2-4 characters)`}</label>
+                <input
+                  type="text"
+                  value={formData.tag}
+                  onChange={(e) => {
+                    const value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                    if (value.length <= 4) {
+                      setFormData({ ...formData, tag: value });
+                    }
+                  }}
+                  maxLength="4"
+                  minLength="2"
+                  placeholder={t`Enter faction tag (e.g., ABC1)`}
+                  style={{ textTransform: 'uppercase' }}
+                />
+                <small>{t`Alphanumeric characters only, 2-4 characters. This will appear in chat as [TAG] before member names.`}</small>
+              </div>
+              <div>
                 <label>{t`Faction Flag`}</label>
                 <div className="file-upload">
                   <input
@@ -798,6 +825,24 @@ const Factions = () => {
                   }
                   placeholder={t`Enter faction description`}
                 />
+              </div>
+              <div>
+                <label>{t`Faction Tag (2-4 characters)`}</label>
+                <input
+                  type="text"
+                  value={formData.tag}
+                  onChange={(e) => {
+                    const value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                    if (value.length <= 4) {
+                      setFormData({ ...formData, tag: value });
+                    }
+                  }}
+                  maxLength="4"
+                  minLength="2"
+                  placeholder={t`Enter faction tag (e.g., ABC1)`}
+                  style={{ textTransform: 'uppercase' }}
+                />
+                <small>{t`Alphanumeric characters only, 2-4 characters. This will appear in chat as [TAG] before member names.`}</small>
               </div>
               <div>
                 <label>{t`Faction Flag`}</label>

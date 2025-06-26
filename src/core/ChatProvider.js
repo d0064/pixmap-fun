@@ -34,6 +34,7 @@ import { DailyCron } from '../utils/cron';
 import { escapeMd } from './utils';
 import ttags from './ttag';
 import { nextEvent, getEventArea, CANVAS_ID } from '../data/redis/Event';
+import { getUserFactionTag } from '../routes/api/faction';
 
 import { USE_MAILER } from './config';
 import {
@@ -1292,12 +1293,17 @@ export class ChatProvider {
       //}
     }
     
+    // Get user's faction tag
+    const factionTag = await getUserFactionTag(id);
+    
     this.broadcastChatMessage(
       name,
       message,
       channelId,
       id,
       displayCountry,
+      true, // sendapi
+      factionTag,
     );
     return null;
   }

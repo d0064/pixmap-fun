@@ -58,6 +58,21 @@ const Faction = sequelize.define('Faction', {
     allowNull: true,
     defaultValue: '#ffffff',
   },
+  tag: {
+    type: DataTypes.STRING(4), // Faction tag (2-4 characters)
+    allowNull: true,
+    unique: true,
+    validate: {
+      len: {
+        args: [2, 4],
+        msg: 'Faction tag must be between 2 and 4 characters'
+      },
+      isAlphanumeric: {
+        args: true,
+        msg: 'Faction tag can only contain letters and numbers'
+      }
+    },
+  },
 }, {
   tableName: 'Factions',
   timestamps: true,

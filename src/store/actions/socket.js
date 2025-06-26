@@ -19,6 +19,7 @@ export function receiveChatMessage(
   country,
   channel,
   user,
+  factionTag,
 ) {
   return (dispatch, getState) => {
     channel = Number(channel);
@@ -45,6 +46,7 @@ export function receiveChatMessage(
       country,
       channel,
       user,
+      factionTag,
       isPing: false,
       isRead,
     });

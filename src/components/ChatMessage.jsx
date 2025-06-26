@@ -19,6 +19,7 @@ function ChatMessage({
   msg,
   ts,
   openCm,
+  factionTag,
 }) {
   const isDarkMode = useSelector(selectIsDarkMode);
   const refEmbed = useRef();
@@ -54,6 +55,20 @@ function ChatMessage({
                 title={country}
                 src={`/cf/${country}.gif`}
               />
+              {factionTag && (
+                <span
+                  className="faction-tag"
+                  style={{
+                    color: '#FF6B35',
+                    fontWeight: 'bold',
+                    marginRight: '4px',
+                    fontSize: '0.9em',
+                  }}
+                  title={`Faction: ${factionTag}`}
+                >
+                  [{factionTag}]
+                </span>
+              )}
               <span
                 className="chatname"
                 style={{

@@ -162,6 +162,7 @@ class SocketEvents extends EventEmitter {
     id,
     country = 'xx',
     sendapi = true,
+    factionTag = null,
   ) {
     this.emit(
       'chatMessage',
@@ -171,6 +172,7 @@ class SocketEvents extends EventEmitter {
       id,
       country || 'xx',
       sendapi,
+      factionTag,
     );
   }
 
@@ -184,6 +186,7 @@ class SocketEvents extends EventEmitter {
     channelId,
     id,
     country = 'xx',
+    factionTag = null,
   ) {
     this.emit(
       'suChatMessage',
@@ -193,6 +196,7 @@ class SocketEvents extends EventEmitter {
       channelId,
       id,
       country || 'xx',
+      factionTag,
     );
   }
 

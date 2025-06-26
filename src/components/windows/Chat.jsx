@@ -205,7 +205,8 @@ const Chat = () => {
                 country={message[2]}
                 uid={message[3]}
                 ts={message[4]}
-                key={message[5]}
+                factionTag={message[5]}
+                key={message[6]}
                 openCm={openUserCm}
               />
             )))

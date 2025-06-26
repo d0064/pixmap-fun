@@ -221,9 +221,10 @@ class SocketServer {
       channelId,
       id,
       country,
+      factionTag,
     ) => {
       const text = `cm,${JSON.stringify(
-        [name, message, country, channelId, id],
+        [name, message, country, channelId, id, factionTag],
       )}`;
       this.findAllWsByUerId(userId).forEach((ws) => {
         ws.send(text);
@@ -236,9 +237,11 @@ class SocketServer {
       channelId,
       id,
       country,
+      sendapi,
+      factionTag,
     ) => {
       const text = `cm,${JSON.stringify(
-        [name, message, country, channelId, id],
+        [name, message, country, channelId, id, factionTag],
       )}`;
       const clientArray = [];
       this.wss.clients.forEach((ws) => {
