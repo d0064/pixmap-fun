@@ -97,3 +97,5 @@ export const CAPTCHA_TIME = parseInt(process.env.CAPTCHA_TIME, 10) || 30;
 export const CAPTCHA_TIMEOUT = parseInt(process.env.CAPTCHA_TIMEOUT, 10) || 120;
 
 export const SESSION_SECRET = process.env.SESSION_SECRET || 'dummy';
+
+export const DISCORD_HOOK_MLOG = process.env.DISCORD_HOOK_MLOG || false;

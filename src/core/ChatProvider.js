@@ -50,6 +50,7 @@ import path from 'path';
 import cron from 'node-cron';
 import moment from 'moment';
 import canvases from './canvases';
+import logModerationCommands from './discord-webhook';
 // import { franc } from 'franc'
 
 // Gets the userid from the Markdown Ping in the message
@@ -62,6 +63,20 @@ function getUserFromMd(mdUserLink) {
       mdUser = mdUser.substring(
         mdUser.lastIndexOf('(') + 1, mdUser.length - 1,
       ).trim();
+    }
+  }
+  return mdUser;
+}
+
+// Gets username from the Markdown Pink in the message
+function getUsernameFromMd(mdUserLink) {
+  let mdUser = mdUserLink.trim();
+  if (mdUser[0] === '@') {
+    mdUser = mdUser.substring(1);
+    if (mdUser[0] === '[') {
+      // Trims to what is inbetween the highest "parent" square brackets. This may include nested square brackets
+      // Note: The last index does not need to be subtracted by 1 due to The Fencepost Problem
+      mdUser = mdUser.substring(1, mdUser.lastIndexOf(']')).trim();
     }
   }
   return mdUser;
@@ -1315,6 +1330,17 @@ export class ChatProvider {
     const userPing = `@[${escapeMd(name)}](${id})`;
 
     mute(id, timeMin);
+
+    logModerationCommands({
+      executorId: getUserFromMd(initiator),
+      executorName: getUsernameFromMd(initiator),
+      command: 'mute',
+      targetId: id,
+      targetName: name,
+      consequenceLength: timeMin,
+      timestamp: new Date()
+    })
+
     if (printChannel) {
       if (timeMin) {
         this.broadcastChatMessage(
@@ -1361,6 +1387,16 @@ export class ChatProvider {
     if (!succ) {
       return `User ${userPing} is not muted`;
     }
+
+    logModerationCommands({
+      executorId: getUserFromMd(initiator),
+      executorName: getUsernameFromMd(initiator),
+      command: 'unmute',
+      targetId: id,
+      targetName: name,
+      timestamp: new Date()
+    })
+
     if (printChannel) {
       this.broadcastChatMessage(
         'info',
