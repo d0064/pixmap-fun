@@ -107,12 +107,18 @@ async function submitCanvasCleaner(
   tlcoords,
   brcoords,
   callback,
+  sourceColor = undefined,
+  targetColor = undefined,
 ) {
   const data = new FormData();
   data.append('cleaneraction', action);
   data.append('canvasid', canvas);
   data.append('ulcoor', tlcoords);
   data.append('brcoor', brcoords);
+  if (action === 'replacecolor') {
+    data.append('sourcecolor', sourceColor);
+    data.append('targetcolor', targetColor);
+  }
   const resp = await fetch(`${shardOrigin}/api/modtools`, {
     credentials: 'include',
     method: 'POST',
@@ -173,6 +179,8 @@ function ModCanvastools() {
   const [scheduleProtect, setScheduleProtect] = useState(false);
   const [scheduleDate, setScheduleDate] = useState('');
   const [scheduleTime, setScheduleTime] = useState('00:00');
+  const [sourceColor, setSourceColor] = useState(0);
+  const [targetColor, setTargetColor] = useState(1);
 
   const [
     canvasId,
@@ -232,6 +240,10 @@ function ModCanvastools() {
     case 'makeblank':
       // eslint-disable-next-line max-len
       descCleanAction = t`Turn every pixel in area to white`;
+      break;
+    case 'replacecolor':
+      // eslint-disable-next-line max-len
+      descCleanAction = t`Replace all pixels of one color with another color in the defined area`;
       break;
     default:
       // nothing
@@ -581,7 +593,7 @@ function ModCanvastools() {
           selectCleanAction(sel.options[sel.selectedIndex].value);
         }}
       >
-        {['spare', 'spareext', 'spareextu', 'makenull', 'makeblank'].map((opt) => (
+        {['spare', 'spareext', 'spareextu', 'makenull', 'makeblank', 'replacecolor'].map((opt) => (
           <option
             key={opt}
             value={opt}
@@ -591,6 +603,54 @@ function ModCanvastools() {
         ))}
       </select>
       <p>{descCleanAction}</p>
+      {cleanAction === 'replacecolor' && (
+        <div>
+          <p>
+            {t`Source Color (to replace)`}:&nbsp;
+            <select
+              value={sourceColor}
+              onChange={(e) => setSourceColor(parseInt(e.target.value, 10))}
+              style={{ minWidth: '200px' }}
+            >
+              {canvases[selectedCanvas] && canvases[selectedCanvas].colors.map((color, index) => (
+                <option 
+                  key={`source-${index}`} 
+                  value={index}
+                  style={{ 
+                    backgroundColor: `rgb(${color[0]}, ${color[1]}, ${color[2]})`,
+                    color: (color[0] + color[1] + color[2]) > 384 ? 'black' : 'white',
+                    padding: '4px'
+                  }}
+                >
+                  {index} - rgb({color[0]}, {color[1]}, {color[2]})
+                </option>
+              ))}
+            </select>
+          </p>
+          <p>
+            {t`Target Color (replace with)`}:&nbsp;
+            <select
+              value={targetColor}
+              onChange={(e) => setTargetColor(parseInt(e.target.value, 10))}
+              style={{ minWidth: '200px' }}
+            >
+              {canvases[selectedCanvas] && canvases[selectedCanvas].colors.map((color, index) => (
+                <option 
+                  key={`target-${index}`} 
+                  value={index}
+                  style={{ 
+                    backgroundColor: `rgb(${color[0]}, ${color[1]}, ${color[2]})`,
+                    color: (color[0] + color[1] + color[2]) > 384 ? 'black' : 'white',
+                    padding: '4px'
+                  }}
+                >
+                  {index} - rgb({color[0]}, {color[1]}, {color[2]})
+                </option>
+              ))}
+            </select>
+          </p>
+        </div>
+      )}
       <p style={{ fontWeight: 'bold' }}>
         {cleanerStatusString}
       </p>
@@ -662,6 +722,8 @@ function ModCanvastools() {
               setSubmitting(false);
               setResp(ret);
             },
+            cleanAction === 'replacecolor' ? sourceColor : undefined,
+            cleanAction === 'replacecolor' ? targetColor : undefined,
           );
         }}
       >

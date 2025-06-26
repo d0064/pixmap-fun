@@ -135,6 +135,25 @@ const METHODS = {
       return null;
     }
     return 1;
+  },
+
+  replacecolor: (xc, yc, clrIgnore, canvasCleaner) => {
+    const pxl = canvasCleaner.getPixelInChunkArea(xc, yc);
+    if (pxl === null) {
+      return null;
+    }
+    // Get source and target colors from canvasCleaner instance
+    const { sourceColor, targetColor } = canvasCleaner;
+    if (sourceColor !== undefined && targetColor !== undefined) {
+      if (pxl === sourceColor) {
+        // Log first few replacements to confirm it's working
+        if (canvasCleaner.pxlCleaned < 5) {
+          canvasCleaner.logger(`Replacing pixel at (${xc},${yc}) from color ${sourceColor} to ${targetColor}`);
+        }
+        return targetColor;
+      }
+    }
+    return null;
   }
   
 };
@@ -149,6 +168,9 @@ class CanvasCleaner {
   v;
   // name of filter method, string
   methodName;
+  // colors for replacecolor method
+  sourceColor;
+  targetColor;
   // 3x3 canvas area
   // [
   //   [AA, AB, AC],
@@ -200,6 +222,8 @@ class CanvasCleaner {
     this.pxlProcessed = 0;
     this.pxlCleaned = 0;
     this.tick = null;
+    this.sourceColor = undefined;
+    this.targetColor = undefined;
   }
 
   async initialize() {
@@ -270,12 +294,27 @@ class CanvasCleaner {
     this.tick = setTimeout(this.cleanChunk, 500);
   }
 
-  set(canvasId, x, y, u, v, methodName, cIter = 0) {
+  set(canvasId, x, y, u, v, methodName, cIter = 0, sourceColor = undefined, targetColor = undefined) {
     if (!METHODS[methodName]) {
       const str = `Method ${methodName} not available`;
       this.logger(str);
       return str;
     }
+    
+    // Validate replacecolor specific parameters
+    if (methodName === 'replacecolor') {
+      if (sourceColor === undefined || targetColor === undefined) {
+        const str = 'Source and target colors required for replacecolor method';
+        this.logger(str);
+        return str;
+      }
+      if (sourceColor === targetColor) {
+        const str = 'Source and target colors cannot be the same';
+        this.logger(str);
+        return str;
+      }
+    }
+    
     const canvas = canvases[canvasId];
     if (!canvas) {
       const str = `Canvas ${canvasId} invalid`;
@@ -315,6 +354,8 @@ class CanvasCleaner {
     this.v = v;
     this.cIter = cIter;
     this.methodName = methodName;
+    this.sourceColor = sourceColor;
+    this.targetColor = targetColor;
     const [cx, cy] = getChunkOfPixel(canvas.size, this.x, this.y);
     this.cx = cx;
     this.cy = cy;
@@ -326,7 +367,11 @@ class CanvasCleaner {
     this.running = true;
     this.tick = setTimeout(this.cleanChunk, 500);
     // eslint-disable-next-line max-len
-    this.logger(`Start Cleaning on #${canvas.ident},${this.x},${this.y} till #${canvas.ident},${this.u},${this.v} with method ${methodName}`);
+    let logMessage = `Start Cleaning on #${canvas.ident},${this.x},${this.y} till #${canvas.ident},${this.u},${this.v} with method ${methodName}`;
+    if (methodName === 'replacecolor') {
+      logMessage += ` (replacing color ${sourceColor} with ${targetColor})`;
+    }
+    this.logger(logMessage);
     this.saveData();
     return null;
   }

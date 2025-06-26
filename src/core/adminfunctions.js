@@ -432,6 +432,8 @@ export async function executeWatchAction(
  * @param ulcoor coords of upper-left corner in X_Y format
  * @param brcoor coords of bottom-right corner in X_Y format
  * @param canvasid numerical canvas id as string
+ * @param sourceColor source color index for replacecolor method
+ * @param targetColor target color index for replacecolor method
  * @return [ret, msg] http status code and message
  */
 export async function executeCleanerAction(
@@ -440,6 +442,8 @@ export async function executeCleanerAction(
   brcoor,
   canvasid,
   logger = null,
+  sourceColor = undefined,
+  targetColor = undefined,
 ) {
   if (!canvasid) {
     return [403, 'canvasid not defined'];
@@ -455,18 +459,44 @@ export async function executeCleanerAction(
     return [403, error];
   }
 
+  // Validate replacecolor specific parameters
+  if (action === 'replacecolor') {
+    if (sourceColor === undefined || targetColor === undefined) {
+      return [403, 'Source and target colors required for replacecolor method'];
+    }
+    const sourceColorNum = parseInt(sourceColor, 10);
+    const targetColorNum = parseInt(targetColor, 10);
+    if (Number.isNaN(sourceColorNum) || Number.isNaN(targetColorNum)) {
+      return [403, 'Invalid color values'];
+    }
+    if (sourceColorNum === targetColorNum) {
+      return [403, 'Source and target colors cannot be the same'];
+    }
+    if (sourceColorNum < 0 || targetColorNum < 0 || 
+        sourceColorNum >= canvas.colors.length || targetColorNum >= canvas.colors.length) {
+      return [403, 'Color values out of range for this canvas'];
+    }
+  }
+
   const parseCoords = validateCoorRange(ulcoor, brcoor, canvas.size);
   if (typeof parseCoords === 'string') {
     return [403, parseCoords];
   }
   const [x, y, u, v] = parseCoords;
 
-  error = CanvasCleaner.set(canvasid, x, y, u, v, action);
+  // Convert colors to numbers for replacecolor method
+  const numericSourceColor = action === 'replacecolor' ? parseInt(sourceColor, 10) : sourceColor;
+  const numericTargetColor = action === 'replacecolor' ? parseInt(targetColor, 10) : targetColor;
+
+  error = CanvasCleaner.set(canvasid, x, y, u, v, action, 0, numericSourceColor, numericTargetColor);
   if (error) {
     return [403, error];
   }
   // eslint-disable-next-line max-len
-  const report = `set Canvas Cleaner to *"${action}"* from  #${canvas.ident},${x},${y},16 to #${canvas.ident},${u},${v}`;
+  let report = `set Canvas Cleaner to *"${action}"* from  #${canvas.ident},${x},${y},16 to #${canvas.ident},${u},${v}`;
+  if (action === 'replacecolor') {
+    report += ` (replacing color ${sourceColor} with ${targetColor})`;
+  }
   if (logger) logger(report);
   return [200, report];
 }

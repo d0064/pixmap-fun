@@ -596,7 +596,7 @@ router.post('/', upload.single('image'), async (req, res, next) => {
     }
     if (req.body.cleaneraction) {
       const {
-        cleaneraction, ulcoor, brcoor, canvasid,
+        cleaneraction, ulcoor, brcoor, canvasid, sourcecolor, targetcolor,
       } = req.body;
       const [ret, msg] = await executeCleanerAction(
         cleaneraction,
@@ -604,6 +604,8 @@ router.post('/', upload.single('image'), async (req, res, next) => {
         brcoor,
         canvasid,
         aLogger,
+        sourcecolor,
+        targetcolor,
       );
       res.status(ret).send(msg);
       return;
