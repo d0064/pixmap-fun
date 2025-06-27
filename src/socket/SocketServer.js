@@ -352,14 +352,6 @@ class SocketServer {
       return;
     }
 
-    if (ipCounter.get(ip) > 50) {
-      SocketServer.onRateLimitTrigger(ip, HOUR, 'too many connections');
-      socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
-      socket.destroy();
-      return;
-    }
-    ipCounter.add(ip);
-
     const user = await authenticateClient(request);
     if (!user) {
       socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
@@ -367,9 +359,18 @@ class SocketServer {
       return;
     }
 
-    // Check if user or IP is blacklisted
+    // Check IP connection limit, but skip for user id 1 (unlimited user)
+    if (user.id !== 1 && ipCounter.get(ip) > 50) {
+      SocketServer.onRateLimitTrigger(ip, HOUR, 'too many connections');
+      socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+    ipCounter.add(ip);
+
+    // Check if user or IP is blacklisted, but skip for user id 1
     const isBlacklisted = await blacklistManager.isBlacklisted(user.id, ip);
-    if (isBlacklisted) {
+    if (isBlacklisted && user.id !== 1) {
       const banHtml = blacklistManager.getBanPage();
       socket.write('HTTP/1.1 403 Forbidden\r\n');
       socket.write('Content-Type: text/html\r\n');
@@ -740,15 +741,18 @@ class SocketServer {
       const { ip } = ws.user;
       const opcode = buffer[0];
 
-      // rate limit
-      let limiterDeltaTime = 200;
-      let reason = 'socket spam';
-      if (opcode === REG_CHUNK_OP) {
-        limiterDeltaTime = 40;
-        reason = 'register chunk spam';
-      } else if (opcode === DEREG_CHUNK_OP) {
-        limiterDeltaTime = 10;
-        reason = 'deregister chunk spam';
+      // rate limit - skip for user id 1 (unlimited user)
+      if (ws.user.id !== 1) {
+        let limiterDeltaTime = 200;
+        let reason = 'socket spam';
+        if (opcode === REG_CHUNK_OP) {
+          limiterDeltaTime = 40;
+          reason = 'register chunk spam';
+        } else if (opcode === DEREG_CHUNK_OP) {
+          limiterDeltaTime = 10;
+          reason = 'deregister chunk spam';
+        }
+        // Note: actual rate limiting implementation would go here if enabled
       }
 
       switch (opcode) {
@@ -835,7 +839,8 @@ class SocketServer {
   }
 
   pushChunk(chunkid, ws) {
-    if (ws.chunkCnt === 20000) {
+    // Skip chunk limit for user id 1 (unlimited user)
+    if (ws.user.id !== 1 && ws.chunkCnt === 20000) {
       const { ip } = ws.user;
       SocketServer.onRateLimitTrigger(ip, HOUR, 'too much subscribed');
       return;

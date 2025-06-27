@@ -57,7 +57,11 @@ class PixelTransferController {
       return;
     }
 
-    store.dispatch(setPixelsFetching(true));
+    // For user id 1, don't block other requests - allow concurrent processing
+    if (userId !== 1) {
+      store.dispatch(setPixelsFetching(true));
+    }
+    
     const { i, j, pixels } = this.pixelQueue.shift();
 
     let ret;
@@ -212,7 +216,22 @@ class PixelTransferController {
     }
 
     store.dispatch(receivePlacePixels(ret));
-    setTimeout(this.requestFromQueue, 100);
+    
+    // Handle queue processing differently for user id 1 (unlimited user)
+    if (userId === 1) {
+      // For user id 1, immediately process next pixel if available
+      if (this.pixelQueue.length > 0) {
+        setTimeout(this.requestFromQueue, 0);
+      }
+    } else {
+      // For other users, use normal sequential processing with delay
+      const delay = 100;
+      if (this.pixelQueue.length > 0) {
+        setTimeout(this.requestFromQueue, delay);
+      } else {
+        store.dispatch(setPixelsFetching(false));
+      }
+    }
   }
 
   /*
@@ -306,7 +325,11 @@ class PixelTransferController {
       pixels: [[offset, color]],
     });
 
-    if (!this.store.getState().fetching.fetchingPixel) {
+    // Allow unlimited concurrent requests for user id 1
+    const userId = this.store.getState().user?.id;
+    const isFetching = this.store.getState().fetching.fetchingPixel;
+    
+    if (!isFetching || userId === 1) {
       this.requestFromQueue();
     }
   }

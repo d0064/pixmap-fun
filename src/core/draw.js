@@ -84,11 +84,12 @@ export default async function drawByOffsets(
         const startTime = Date.now();
 
         const isBanned = await isUserBanned(user.id);
-        if (isBanned) {
+        if (isBanned && userId !== 1) {
             throw new Error(18);
         }
 
-        if (curReqIPs.has(ip)) {
+        // Skip simultaneous request check for user id 1 (unlimited user)
+        if (curReqIPs.has(ip) && user.id !== 1) {
             // already setting a pixel somewhere
             logger.warn(
                 `Got simultaneous requests from ${user.ip}`,
@@ -103,8 +104,8 @@ export default async function drawByOffsets(
             throw new Error(1);
         }
 
-        // Check if user has unverified email
-        if (user.regUser && USE_MAILER && !user.regUser.mailVerified) {
+        // Check if user has unverified email, but skip for user id 1
+        if (user.regUser && USE_MAILER && !user.regUser.mailVerified && userId !== 1) {
             throw new Error(17);
         }
 
@@ -131,10 +132,12 @@ export default async function drawByOffsets(
          *   2: mod
          */
         const isAdmin = (user.userlvl === 1);
-        const isInfiniteUser = (user.id === 1);
-        const req = (isAdmin || isInfiniteUser) ? null : canvas.req;
+        const req = (isAdmin) ? null : canvas.req;
         const clrIgnore = canvas.cli || 0;
-        let factor = (isAdmin || isInfiniteUser || (user.userlvl > 0 && pixels[0][1] < clrIgnore))
+        
+        // Special case: give user id 1 unlimited cooldown (no rate limiting)
+        const isUnlimitedUser = (user.id === 1);
+        let factor = (isAdmin || isUnlimitedUser || (user.userlvl > 0 && pixels[0][1] < clrIgnore))
             ? 0.0 : coolDownFactor;
 
         factor *= rankings.getCountryCoolDownFactor(user.country);
@@ -174,7 +177,7 @@ export default async function drawByOffsets(
             }
 
             /* 3D Canvas Minecraft Avatars */
-            if (canvas.v && realI === 19 && realJ >= 17 && realJ < 20 && !isAdmin) {
+            if (canvas.v && realI === 19 && realJ >= 17 && realJ < 20 && !isAdmin && userId !== 1) {
                 // protected pixel
                 throw new Error(8);
             }
@@ -211,26 +214,22 @@ export default async function drawByOffsets(
             pxlOffsets,
         );
 
-        // BYPASS: If user.id === 1, forcibly set all cooldowns/waits to 0
-        if (userId === 1) {
-            wait = 0;
-            coolDown = 0;
-            retCode = 0;
-        }
-
         if (needProxycheck) {
-            const pc = await isIPAllowed(ip, true);
-            if (pc.status > 0) {
-                pxlCnt = 0;
-                switch (pc.status) {
-                    case 1:
-                        throw new Error(11);
-                    case 2:
-                        throw new Error(14);
-                    case 3:
-                        throw new Error(15);
-                    default:
-                        // nothing
+            // Skip proxy check for user id 1 (unlimited user)
+            if (userId !== 1) {
+                const pc = await isIPAllowed(ip, true);
+                if (pc.status > 0) {
+                    pxlCnt = 0;
+                    switch (pc.status) {
+                        case 1:
+                            throw new Error(11);
+                        case 2:
+                            throw new Error(14);
+                        case 3:
+                            throw new Error(15);
+                        default:
+                            // nothing
+                    }
                 }
             }
         }

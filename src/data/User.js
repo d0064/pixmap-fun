@@ -204,6 +204,10 @@ class User {
   }
 
   getWait(canvasId) {
+    // Return 0 cooldown for user id 1 (unlimited user)
+    if (this.id === 1) {
+      return 0;
+    }
     return getCoolDown(this.ipSub, this.id, canvasId);
   }
 
