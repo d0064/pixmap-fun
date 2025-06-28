@@ -46,7 +46,7 @@ function getCanvases(t) {
     19: t`Art Canvas to draw arts, No more than 1000x1000 arts allowed or any griefing`,
     20: t`Christmas Canvas! No Griefing allowed`,
     21: t`Grinding Canvas for Grinding only`,
-    22: t`Real Earth Canvas`,
+    22: t`Real Earth Canvas, only real countries allowed`,
     23: t`Minimap for PixUniverse Players`
   };
   /*
