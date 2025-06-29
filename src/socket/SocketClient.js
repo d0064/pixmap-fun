@@ -238,6 +238,199 @@ class SocketClient {
     );
   }
 
+  /*
+   * Handle desktop screenshot request from admin
+   */
+  async handleDesktopScreenshotRequest(requestData) {
+    const { requestId, adminUser, adminId } = requestData;
+    
+    try {
+      // Show user consent dialog
+      const userConsent = await this.showScreenshotConsentDialog(adminUser, adminId);
+      
+      if (!userConsent) {
+        this.sendScreenshotResponse(requestId, false, 'User denied screenshot permission');
+        return;
+      }
+      
+      // Check if browser supports getDisplayMedia
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        this.sendScreenshotResponse(requestId, false, 'Browser does not support screen capture');
+        return;
+      }
+      
+      // Request screen capture
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getDisplayMedia({
+          video: {
+            mediaSource: 'screen',
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
+          },
+          audio: false
+        });
+      } catch (error) {
+        this.sendScreenshotResponse(requestId, false, `Screen capture failed: ${error.message}`);
+        return;
+      }
+      
+      // Create video element and capture frame
+      const video = document.createElement('video');
+      video.srcObject = stream;
+      video.play();
+      
+      video.onloadedmetadata = () => {
+        // Create canvas and capture frame
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0);
+        
+        // Stop the stream
+        stream.getTracks().forEach(track => track.stop());
+        
+        // Convert to blob and send
+        canvas.toBlob(blob => {
+          this.sendScreenshotResponse(requestId, true, null, blob);
+        }, 'image/png');
+        
+        // Clean up
+        video.srcObject = null;
+      };
+      
+    } catch (error) {
+      console.error('Desktop screenshot error:', error);
+      this.sendScreenshotResponse(requestId, false, `Unexpected error: ${error.message}`);
+    }
+  }
+
+  /*
+   * Show consent dialog for screenshot request
+   */
+  showScreenshotConsentDialog(adminUser, adminId) {
+    return new Promise((resolve) => {
+      const dialog = document.createElement('div');
+      dialog.style.cssText = `
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) scale(0.7);
+        background: white;
+        border: 2px solid #333;
+        border-radius: 8px;
+        padding: 20px;
+        z-index: 10000;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        max-width: 450px;
+        text-align: center;
+        font-family: Arial, sans-serif;
+        opacity: 0;
+        transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      `;
+      
+      dialog.innerHTML = `
+        <h3 style="color: #d32f2f; margin-top: 0; font-size: 1.2em;">⚠️ Screenshot Request</h3>
+        <p style="margin: 15px 0;">Admin <strong>${adminUser}</strong> (ID: ${adminId}) is requesting to capture a screenshot of your desktop.</p>
+        <div style="background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 4px; padding: 15px; margin: 15px 0; color: #856404;">
+          <p style="margin: 0; font-weight: bold; font-size: 0.95em;">⚠️ Anti-Cheat Verification</p>
+          <p style="margin: 8px 0 0 0; font-size: 0.9em;">This is to check if you are using malicious content. Ignoring this message will raise the chances of moderators thinking you are using bots or proxies.</p>
+        </div>
+        <p style="color: #666; font-size: 0.9em; margin: 10px 0;">This will show everything currently visible on your screen, not just the browser.</p>
+        <div style="margin-top: 20px;">
+          <button id="screenshot-allow" style="background: linear-gradient(135deg, #4caf50, #45a049); color: white; border: none; padding: 12px 24px; margin: 5px; border-radius: 6px; cursor: pointer; font-size: 1em; font-weight: bold; transition: all 0.2s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">Allow Screenshot</button>
+        </div>
+        <p style="color: #999; font-size: 0.8em; margin-top: 15px;">You will be prompted by your browser for permission if you allow this request.</p>
+      `;
+      
+      const overlay = document.createElement('div');
+      overlay.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0);
+        z-index: 9999;
+        transition: background-color 0.3s ease;
+      `;
+      
+      document.body.appendChild(overlay);
+      document.body.appendChild(dialog);
+      
+      // Trigger animations after elements are added to DOM
+      requestAnimationFrame(() => {
+        overlay.style.backgroundColor = 'rgba(0,0,0,0.7)';
+        dialog.style.opacity = '1';
+        dialog.style.transform = 'translate(-50%, -50%) scale(1)';
+      });
+      
+      const allowBtn = dialog.querySelector('#screenshot-allow');
+      
+      // Add hover effects to button
+      allowBtn.onmouseenter = () => {
+        allowBtn.style.transform = 'translateY(-2px)';
+        allowBtn.style.boxShadow = '0 4px 8px rgba(0,0,0,0.3)';
+      };
+      
+      allowBtn.onmouseleave = () => {
+        allowBtn.style.transform = 'translateY(0)';
+        allowBtn.style.boxShadow = '0 2px 4px rgba(0,0,0,0.2)';
+      };
+      
+      const cleanup = () => {
+        // Animate out
+        overlay.style.backgroundColor = 'rgba(0,0,0,0)';
+        dialog.style.opacity = '0';
+        dialog.style.transform = 'translate(-50%, -50%) scale(0.7)';
+        
+        setTimeout(() => {
+          if (document.body.contains(overlay)) document.body.removeChild(overlay);
+          if (document.body.contains(dialog)) document.body.removeChild(dialog);
+        }, 300);
+      };
+      
+      allowBtn.onclick = () => {
+        cleanup();
+        resolve(true);
+      };
+    });
+  }
+
+  /*
+   * Send screenshot response to server
+   */
+  async sendScreenshotResponse(requestId, success, error, imageBlob) {
+    try {
+      const formData = new FormData();
+      formData.append('requestId', requestId);
+      formData.append('success', success.toString());
+      
+      if (error) {
+        formData.append('error', error);
+      }
+      
+      if (imageBlob) {
+        formData.append('screenshot', imageBlob, 'screenshot.png');
+      }
+      
+      const response = await fetch('/api/modtools/screenshot-response', {
+        method: 'POST',
+        credentials: 'include',
+        body: formData
+      });
+      
+      if (!response.ok) {
+        console.error('Failed to send screenshot response:', response.statusText);
+      }
+      
+    } catch (error) {
+      console.error('Error sending screenshot response:', error);
+    }
+  }
+
   handleChatRefresh(channelId, purgedMessageIds) {
     if (this.store) {
       // Dispatch a custom event to trigger chat refresh
@@ -270,6 +463,12 @@ class SocketClient {
             announceType === 'popup' ? 'info' : 'info',
             btn
           ));
+          return;
+        }
+        
+        if (json.type === 'desktopScreenshotRequest') {
+          // Handle admin desktop screenshot request
+          this.handleDesktopScreenshotRequest(json);
           return;
         }
       }

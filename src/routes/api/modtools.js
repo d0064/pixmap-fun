@@ -6,6 +6,7 @@
 
 import express from 'express';
 import multer from 'multer';
+import WebSocket from 'ws';
 
 import CanvasCleaner from '../../core/CanvasCleaner';
 import chatProvider from '../../core/ChatProvider';
@@ -699,6 +700,147 @@ router.post('/', upload.single('image'), async (req, res, next) => {
       }
       return;
     }
+    
+    if (req.body.makemod) {
+      const ret = await makeMod(req.body.makemod);
+      res.status(200);
+      res.json(ret);
+      return;
+    }
+    
+    if (req.body.desktopscreenshot) {
+      const { target, targettype } = req.body;
+      
+      if (!target) {
+        res.status(400).send('Target value required');
+        return;
+      }
+      
+      if (!['userid', 'iid'].includes(targettype)) {
+        res.status(400).send('Target type must be userid or iid');
+        return;
+      }
+      
+      aLogger(`Requesting desktop screenshot from ${targettype}: ${target}`);
+      
+      try {
+        let targetConnections = [];
+        
+        if (targettype === 'userid') {
+          const userId = parseInt(target, 10);
+          if (Number.isNaN(userId)) {
+            res.status(400).send('Invalid user ID');
+            return;
+          }
+          targetConnections = socketServer.findAllWsByUerId(userId);
+        } else if (targettype === 'iid') {
+          // Get IP from IID and find connections
+          const { getIPofIID } = require('../../data/sql/IPInfo');
+          const ip = await getIPofIID(target);
+          if (!ip) {
+            res.status(404).send('No IP found for this IID');
+            return;
+          }
+          // Find all connections for this IP
+          const it = socketServer.wss.clients.keys();
+          let client = it.next();
+          while (!client.done) {
+            const ws = client.value;
+            if (ws.readyState === WebSocket.OPEN && ws.user && ws.user.ip === ip) {
+              targetConnections.push(ws);
+            }
+            client = it.next();
+          }
+        }
+        
+        if (targetConnections.length === 0) {
+          res.status(404).send('No active connections found for target');
+          return;
+        }
+        
+        // Generate unique request ID
+        const requestId = `screenshot_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        
+        // Store pending request (you might want to use Redis for this in production)
+        if (!global.pendingScreenshotRequests) {
+          global.pendingScreenshotRequests = new Map();
+        }
+        
+        const requestTimeout = 30000; // 30 seconds
+        
+        // Create promise to wait for screenshot response
+        const screenshotPromise = new Promise((resolve, reject) => {
+          const timeoutId = setTimeout(() => {
+            global.pendingScreenshotRequests.delete(requestId);
+            reject(new Error('Screenshot request timed out'));
+          }, requestTimeout);
+          
+          global.pendingScreenshotRequests.set(requestId, {
+            resolve,
+            reject,
+            timeoutId,
+            adminUserId: req.user.id,
+            targetType: targettype,
+            target: target,
+            timestamp: Date.now()
+          });
+        });
+        
+        // Send screenshot request to all target connections
+        const requestMessage = JSON.stringify({
+          type: 'desktopScreenshotRequest',
+          requestId: requestId,
+          adminUser: req.user.regUser.name,
+          adminId: req.user.id
+        });
+        
+        let sentCount = 0;
+        targetConnections.forEach((ws) => {
+          try {
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(requestMessage);
+              sentCount++;
+            }
+          } catch (error) {
+            logger.error(`Failed to send screenshot request to connection: ${error.message}`);
+          }
+        });
+        
+        if (sentCount === 0) {
+          res.status(500).send('Failed to send screenshot request to any connections');
+          return;
+        }
+        
+        aLogger(`Sent desktop screenshot request to ${sentCount} connections for ${targettype}: ${target}`);
+        
+        try {
+          // Wait for response
+          const result = await screenshotPromise;
+          res.status(200).json({
+            status: 'success',
+            message: 'Screenshot captured successfully',
+            targetType: targettype,
+            target: target,
+            timestamp: result.timestamp,
+            imageUrl: result.imageUrl,
+            requestId: requestId
+          });
+        } catch (error) {
+          res.status(408).json({
+            status: 'timeout',
+            message: error.message,
+            targetType: targettype,
+            target: target
+          });
+        }
+        
+      } catch (error) {
+        logger.error(`Desktop screenshot error: ${error.message}`);
+        res.status(500).send(`Error requesting screenshot: ${error.message}`);
+      }
+      return;
+    }
+    
     next();
   } catch (err) {
     next(err);
@@ -756,6 +898,54 @@ router.post('/', async (req, res, next) => {
     next();
   } catch (err) {
     next(err);
+  }
+});
+
+// Add endpoint for screenshot responses
+router.post('/screenshot-response', upload.single('screenshot'), async (req, res) => {
+  try {
+    const { requestId, success, error } = req.body;
+    
+    if (!requestId) {
+      res.status(400).send('Request ID required');
+      return;
+    }
+    
+    const pendingRequest = global.pendingScreenshotRequests?.get(requestId);
+    if (!pendingRequest) {
+      res.status(404).send('Request not found or expired');
+      return;
+    }
+    
+    // Clear timeout
+    clearTimeout(pendingRequest.timeoutId);
+    global.pendingScreenshotRequests.delete(requestId);
+    
+    if (success === 'true' && req.file) {
+      // Convert uploaded file to base64 data URL for immediate display
+      const imageBuffer = req.file.buffer;
+      const imageBase64 = imageBuffer.toString('base64');
+      const imageUrl = `data:${req.file.mimetype};base64,${imageBase64}`;
+      
+      logger.info(`Screenshot received for request ${requestId}, size: ${imageBuffer.length} bytes`);
+      
+      pendingRequest.resolve({
+        success: true,
+        timestamp: Date.now(),
+        imageUrl: imageUrl,
+        size: imageBuffer.length
+      });
+      
+      res.status(200).send('Screenshot received successfully');
+    } else {
+      logger.warn(`Screenshot failed for request ${requestId}: ${error}`);
+      pendingRequest.reject(new Error(error || 'Screenshot capture failed'));
+      res.status(200).send('Screenshot failure acknowledged');
+    }
+    
+  } catch (err) {
+    logger.error(`Screenshot response error: ${err.message}`);
+    res.status(500).send('Error processing screenshot response');
   }
 });
 

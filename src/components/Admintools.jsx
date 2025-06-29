@@ -76,6 +76,28 @@ async function submitMakeMod(
   }
 }
 
+async function requestDesktopScreenshot(
+  targetValue,
+  targetType,
+  callback,
+) {
+  const data = new FormData();
+  data.append('desktopscreenshot', true);
+  data.append('target', targetValue);
+  data.append('targettype', targetType);
+  const resp = await fetch(`${shardOrigin}/api/modtools`, {
+    credentials: 'include',
+    method: 'POST',
+    body: data,
+  });
+  const clonedResp = resp.clone();
+  if (resp.ok) {
+    const result = await clonedResp.json();
+    callback(result);
+  } else {
+    callback({ error: await clonedResp.text() });
+  }
+}
 
 function Admintools() {
   const [iPAction, selectIPAction] = useState('iidtoip');
@@ -86,6 +108,9 @@ function Admintools() {
   const [submitting, setSubmitting] = useState(false);
   const [announceType, setAnnounceType] = useState('popup');
   const [announceMsg, setAnnounceMsg] = useState('');
+  const [screenshotTarget, setScreenshotTarget] = useState('');
+  const [screenshotTargetType, setScreenshotTargetType] = useState('userid');
+  const [screenshotResult, setScreenshotResult] = useState(null);
 
   useEffect(() => {
     getModList((mods) => setModList(mods));
@@ -207,6 +232,84 @@ function Admintools() {
         >
           {(submitting) ? '...' : t`Send Announcement`}
         </button>
+        <br />
+        <div className="modaldivider" />
+        <h3>{t`Desktop Screenshot`}</h3>
+        <p>
+          {t`Request desktop screenshot from a user (requires user consent)`}
+        </p>
+        <p style={{ color: '#ff6b6b', fontSize: '0.9em' }}>
+          ⚠️ {t`WARNING: This captures the user's entire desktop screen, not just the browser. User will be prompted for permission.`}
+        </p>
+        <select
+          value={screenshotTargetType}
+          onChange={(e) => setScreenshotTargetType(e.target.value)}
+        >
+          <option value="userid">{t`User ID`}</option>
+          <option value="iid">{t`User IID`}</option>
+        </select>
+        <br />
+        <input
+          value={screenshotTarget}
+          style={{
+            display: 'inline-block',
+            width: '100%',
+            maxWidth: '20em',
+            margin: '5px 0',
+          }}
+          type="text"
+          placeholder={screenshotTargetType === 'userid' ? t`Enter User ID` : t`Enter User IID`}
+          onChange={(evt) => setScreenshotTarget(evt.target.value.trim())}
+        />
+        <br />
+        <button
+          type="button"
+          onClick={() => {
+            if (submitting || !screenshotTarget) {
+              return;
+            }
+            setSubmitting(true);
+            setScreenshotResult(null);
+            requestDesktopScreenshot(
+              screenshotTarget,
+              screenshotTargetType,
+              (result) => {
+                setSubmitting(false);
+                if (result.error) {
+                  setResp(result.error);
+                } else {
+                  setScreenshotResult(result);
+                  setResp(`Screenshot request sent. Status: ${result.status}`);
+                }
+              },
+            );
+          }}
+          disabled={submitting || !screenshotTarget}
+        >
+          {(submitting) ? '...' : t`Request Desktop Screenshot`}
+        </button>
+        
+        {screenshotResult && screenshotResult.imageUrl && (
+          <div style={{ marginTop: '10px', padding: '10px', border: '1px solid #ccc' }}>
+            <p><strong>{t`Screenshot captured successfully!`}</strong></p>
+            <p>{t`Target`}: {screenshotResult.targetType} {screenshotResult.target}</p>
+            <p>{t`Captured at`}: {new Date(screenshotResult.timestamp).toLocaleString()}</p>
+            <img 
+              src={screenshotResult.imageUrl} 
+              alt="Desktop Screenshot" 
+              style={{ maxWidth: '100%', maxHeight: '400px', border: '1px solid #000' }}
+            />
+            <br />
+            <a 
+              href={screenshotResult.imageUrl} 
+              download={`desktop-screenshot-${screenshotResult.target}-${screenshotResult.timestamp}.png`}
+              style={{ marginTop: '5px', display: 'inline-block' }}
+            >
+              {t`Download Screenshot`}
+            </a>
+          </div>
+        )}
+        
         <br />
         <div className="modaldivider" />
         <h3>{t`Manage Moderators`}</h3>

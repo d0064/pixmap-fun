@@ -11,6 +11,7 @@ import { query } from '../data/sql/database';
 
 import isIPAllowed from './isAllowed';
 import { validateCoorRange } from '../utils/validation';
+import { getUserIdFromMd, getUsernameFromMd } from './utils';
 import CanvasCleaner from './CanvasCleaner';
 import socketEvents from '../socket/socketEvents';
 import { RegUser } from '../data/sql';
@@ -46,6 +47,7 @@ import {
 } from './Image';
 import rollbackCanvasArea from './rollback';
 import { LoginLog } from '../data/sql';
+import logModerationCommands from './discord-webhook';
 
 /**
  * Execute IP based actions (banning, whitelist, etc.)
@@ -210,11 +212,33 @@ export async function executeIDAction(
       }
       const banExpiration = expireTs > 0 ? new Date(expireTs) : null;
       await query('UPDATE Users SET banned = 1, moderator = ?, ban_expiration = ?, ban_reason = ? WHERE id = ?', [muid, banExpiration, reason, userId]);
+
+      logModerationCommands({
+        executorId: muid,
+        executorName: 'User ' + muid,
+        command: action,
+        targetId: id,
+        consequenceLength: Math.floor((expire - new Date()) / 60000),
+        commandDescription: reason,
+        timestamp: new Date()
+      })
+
       return 'Successfully banned user by ID';
     }
     case 'unbanid': {
       const result = await query('UPDATE Users SET banned = 0, ban_expiration = NULL, ban_reason = NULL WHERE id = ?', [userId]);
       if (result.affectedRows > 0) {
+
+        logModerationCommands({
+          executorId: muid,
+          executorName: getUsernameFromMd(muid),
+          command: action,
+          targetId: id,
+          targetName: getUsernameFromMd(id),
+          consequenceLength: expire,
+          timestamp: new Date()
+        })
+
         return 'Successfully unbanned user by ID';
       }
       return 'User is not banned';

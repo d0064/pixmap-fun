@@ -31,7 +31,7 @@ import {
 import { banIP } from '../data/sql/Ban';
 import Ban from '/root/pixelplanet/src/data/sql/Ban.js';
 import { DailyCron } from '../utils/cron';
-import { escapeMd } from './utils';
+import { escapeMd, getUserIdFromMd, getUsernameFromMd } from './utils';
 import ttags from './ttag';
 import { nextEvent, getEventArea, CANVAS_ID } from '../data/redis/Event';
 import { getUserFactionTag } from '../routes/api/faction';
@@ -53,35 +53,6 @@ import moment from 'moment';
 import canvases from './canvases';
 import logModerationCommands from './discord-webhook';
 // import { franc } from 'franc'
-
-// Gets the userid from the Markdown Ping in the message
-function getUserFromMd(mdUserLink) {
-  let mdUser = mdUserLink.trim();
-  if (mdUser[0] === '@') {
-    mdUser = mdUser.substring(1);
-    if (mdUser[0] === '[' && mdUser[mdUser.length - 1] === ')') {
-      // if mdUser ping, select Id
-      mdUser = mdUser.substring(
-        mdUser.lastIndexOf('(') + 1, mdUser.length - 1,
-      ).trim();
-    }
-  }
-  return mdUser;
-}
-
-// Gets username from the Markdown Pink in the message
-function getUsernameFromMd(mdUserLink) {
-  let mdUser = mdUserLink.trim();
-  if (mdUser[0] === '@') {
-    mdUser = mdUser.substring(1);
-    if (mdUser[0] === '[') {
-      // Trims to what is inbetween the highest "parent" square brackets. This may include nested square brackets
-      // Note: The last index does not need to be subtracted by 1 due to The Fencepost Problem
-      mdUser = mdUser.substring(1, mdUser.lastIndexOf(']')).trim();
-    }
-  }
-  return mdUser;
-}
 
 export class ChatProvider {
   constructor() {
@@ -577,7 +548,7 @@ export class ChatProvider {
         const timeMin = Number(args.slice(-1));
         if (args.length < 2 || Number.isNaN(timeMin)) {
           return this.mute(
-            getUserFromMd(args.join(' ')),
+            await getUserIdFromMd(args.join(' ')),
             {
               printChannel: channelId,
               initiator,
@@ -585,7 +556,7 @@ export class ChatProvider {
           );
         }
         return this.mute(
-          getUserFromMd(args.slice(0, -1).join(' ')),
+          await getUserIdFromMd(args.slice(0, -1).join(' ')),
           {
             printChannel: channelId,
             initiator,
@@ -596,7 +567,7 @@ export class ChatProvider {
 
       case 'unmute':
         return this.unmute(
-          getUserFromMd(args.join(' ')),
+          await getUserIdFromMd(args.join(' ')),
           {
             printChannel: channelId,
             initiator,
@@ -1320,8 +1291,8 @@ export class ChatProvider {
     mute(id, timeMin);
 
     logModerationCommands({
-      executorId: getUserFromMd(initiator),
-      executorName: getUsernameFromMd(initiator),
+      executorId: await getUserIdFromMd(initiator),
+      executorName: await getUsernameFromMd(initiator),
       command: 'mute',
       targetId: id,
       targetName: name,
@@ -1377,8 +1348,8 @@ export class ChatProvider {
     }
 
     logModerationCommands({
-      executorId: getUserFromMd(initiator),
-      executorName: getUsernameFromMd(initiator),
+      executorId: await getUserIdFromMd(initiator),
+      executorName: await getUsernameFromMd(initiator),
       command: 'unmute',
       targetId: id,
       targetName: name,
