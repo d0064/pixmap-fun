@@ -47,7 +47,7 @@ import {
 import rollbackCanvasArea from './rollback';
 import { LoginLog } from '../data/sql';
 
-/*
+/**
  * Execute IP based actions (banning, whitelist, etc.)
  * @param action what to do with the ip
  * @param ip already sanitized ip
@@ -78,7 +78,7 @@ export async function executeIPAction(action, ips, logger = null) {
   return out;
 }
 
-/*
+/**
  * Execute IID based actions
  * @param action what to do with the iid
  * @param iid already sanitized iid
@@ -224,7 +224,7 @@ export async function executeIDAction(
   }
 }
 
-/*
+/**
  * Execute Image based actions (upload, protect, etc.)
  * @param action what to do with the image
  * @param file imagefile
@@ -305,7 +305,7 @@ export async function executeImageAction(
   }
 }
 
-/*
+/**
  * register responses on socket for Watch Actions
  */
 socketEvents.onReq('watch', (action, ...args) => {
@@ -325,7 +325,7 @@ socketEvents.onReq('watch', (action, ...args) => {
   return null;
 });
 
-/*
+/**
  * Check who placed on a canvas area
  * @param action if every pixel or summary should be returned
  * @param ulcoor coords of upper-left corner in X_Y format
@@ -426,7 +426,7 @@ export async function executeWatchAction(
   return { info: 'Invalid action given' };
 }
 
-/*
+/**
  * Execute actions for cleaning/filtering canvas
  * @param action what to do
  * @param ulcoor coords of upper-left corner in X_Y format
@@ -501,7 +501,7 @@ export async function executeCleanerAction(
   return [200, report];
 }
 
-/*
+/**
  * Execute actions for protecting areas
  * @param action what to do
  * @param ulcoor coords of upper-left corner in X_Y format
@@ -571,7 +571,7 @@ export async function executeProtAction(
   ];
 }
 
-/*
+/**
  * Execute rollback
  * @param date in format YYYYMMdd
  * @param ulcoor coords of upper-left corner in X_Y format
@@ -638,7 +638,7 @@ export async function executeRollback(
   ];
 }
 
-/*
+/**
  * Get list of mods
  * @return [[id1, name2], [id2, name2], ...] list
  */
