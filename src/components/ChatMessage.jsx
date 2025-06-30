@@ -37,6 +37,11 @@ function ChatMessage({
     className += ' redtext';
   }
 
+  // Only show faction tag if it's a non-empty, non-whitespace string
+  const hasFactionTag = Boolean(
+    typeof factionTag === 'string' && factionTag.trim().length > 0
+  );
+
   const pArray = parseParagraph(msg, {
     preserveFormatting: true,
     handleCanvasLinks: true,
@@ -55,7 +60,7 @@ function ChatMessage({
                 title={country}
                 src={`/cf/${country}.gif`}
               />
-              {factionTag && (
+              {hasFactionTag && (
                 <span
                   className="faction-tag"
                   style={{
