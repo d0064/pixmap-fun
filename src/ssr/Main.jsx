@@ -65,7 +65,7 @@ function generateMainPage(req) {
       </head>
       <body>
         <div id="app"></div>
-        <script>${bodyScript}</script>
+        <script></script>
         <script>window.addEventListener("load",()=>{setTimeout(()=>{const patterns=["M5.07451 1.82584C5.03267","M288 144a110.94 110.94 0 0 0-31.24 5 55.4 55.4 0 0 1 7.24 27 56 56 0 0 1-56 56 55.4 55.4 0 0 1-27-7.24A111.71 111.71 0 1 0 288 144zm284.52 97.4C518.29 135.59 410.93 64 288 64S57.68 135.64 3.48 241.41a32.35 32.35 0 0 0 0 29.19C57.71 376.41 165.07 448 288 448s230.32-71.64 284.52-177.41a32.35 32.35 0 0 0 0-29.19zM288 400c-98.65 0-189.09-55-237.93-144C98.91 167 189.34 112 288 112s189.09 55 237.93 144C477.1 345 386.66 400 288 400z"];document.querySelectorAll("svg").forEach(s=>{if([...s.querySelectorAll("path")].some(p=>{const d=p.getAttribute("d")||"";return patterns.some(pattern=>d.includes(pattern));})){let t=s;for(let i=0;i<4;i++)t=t.parentElement||t;t.remove()}});},10)});setTimeout(()=>{document.querySelectorAll("div").forEach(e=>{const t=e.textContent.replace(/\u200e/g,"");if(t.includes("LiteDonkey")&&!e.closest(".CHAT,.chat-container,.msg,.modal")&&!e.querySelector(".CHAT,.chat-container,.msg,.modal"))e.remove()});},3000);</script>
         <script></script>
         ${scripts.map((script) => `<script src="${script}"></script>`).join('')}

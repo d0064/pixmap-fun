@@ -461,7 +461,7 @@
     "cli": 2,
     "bcd": 5000,
     "cds": 900000,
-    "ranked": true,
+    "ranked": false,
     "req": 20000,
     "sd": "2020-01-08"
   },
@@ -816,7 +816,7 @@
     "bcd": 7000,
     "pcd": 15000,
     "cds": 1000000,
-    "ranked": true,
+    "ranked": false,
     "req": 5000,
     "sd": "2020-11-09"
   },
@@ -1129,7 +1129,7 @@
     "bcd": 2000,
     "pcd": 2000,
     "cds": 80000,
-    "ranked": true,
+    "ranked": false,
     "sd": "2020-01-07"
   },
   "17": {
@@ -1594,7 +1594,7 @@
     "bcd": 1200,
     "pcd": 1200,
     "cds": 600000,
-    "ranked": true,
+    "ranked": false,
     "sd": "2024-05-07"
   },
   "19": {
@@ -1882,7 +1882,7 @@
     "pcd": 5000,
     "cds": 60000,
     "req": 0,
-    "ranked": true,
+    "ranked": false,
     "sd": "2020-01-07"
   },
   "21": {
