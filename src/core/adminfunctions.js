@@ -192,6 +192,7 @@ export async function executeIDAction(
   reason,
   expire,
   muid,
+  muname,
   logger = null,
 ) {
   const userId = parseInt(id, 10);
@@ -212,12 +213,16 @@ export async function executeIDAction(
       }
       const banExpiration = expireTs > 0 ? new Date(expireTs) : null;
       await query('UPDATE Users SET banned = 1, moderator = ?, ban_expiration = ?, ban_reason = ? WHERE id = ?', [muid, banExpiration, reason, userId]);
+      
+      const userResult = await query('SELECT name FROM Users WHERE id = ?', [userId]);
+      const userName = userResult[0].name;
 
       logModerationCommands({
         executorId: muid,
-        executorName: 'User ' + muid,
+        executorName: muname,
         command: action,
         targetId: id,
+        targetName: userName ? userName : 'Unknown Name',
         consequenceLength: expire, // Math.floor((expire - new Date()) / 60000),
         commandDescription: reason,
         timestamp: new Date()
@@ -229,11 +234,15 @@ export async function executeIDAction(
       const result = await query('UPDATE Users SET banned = 0, ban_expiration = NULL, ban_reason = NULL WHERE id = ?', [userId]);
       if (result.affectedRows > 0) {
 
+        const userResult = await query('SELECT name FROM Users WHERE id = ?', [userId]);
+        const userName = userResult[0].name;
+
         logModerationCommands({
           executorId: muid,
-          executorName: 'User ' + muid,
+          executorName: muname,
           command: action,
           targetId: id,
+          targetName: userName ? userName : 'Unknown Name',
           consequenceLength: expire,
           timestamp: new Date()
         })
@@ -261,6 +270,8 @@ export async function executeImageAction(
   coords,
   canvasid,
   logger = null,
+  modId,
+  modName,
 ) {
   if (!coords) {
     return [403, 'Coordinates not defined'];
@@ -316,6 +327,17 @@ export async function executeImageAction(
       info.width, info.height,
       wipe, protect,
     );
+
+    logModerationCommands({
+      executorId: modId,
+      executorName: modName,
+      targetId: canvas.ident,
+      coordinates: coords,
+      command: action,
+      commandDescription: `${info.width},${info.height},${pxlCount}`,
+      commandFile: file.buffer,
+      timestamp: new Date()
+    });
 
     // eslint-disable-next-line max-len
     if (logger) logger(`loaded image with *${pxlCount}*pxls to  #${canvas.ident},${x},${y},16 (+*${x}*+\\_+*${y}*+ - +*${x + info.width - 1}*+\\_+*${y + info.height - 1}*+)`);

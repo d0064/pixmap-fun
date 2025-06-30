@@ -581,6 +581,7 @@ router.post('/', upload.single('image'), async (req, res, next) => {
           reason,
           time,
           req.user.id,
+          req.user.regUser.name,
           bLogger,
         );
       } else {
@@ -620,17 +621,9 @@ router.post('/', upload.single('image'), async (req, res, next) => {
         coords,
         canvasid,
         aLogger,
+        req.user.id,
+        req.user.regUser.name,
       );
-      console.log(`Image action: ${imageaction}, coords: ${coords}, canvasid: ${canvasid}`);
-      logModerationCommands({
-        executorId: req.user.id,
-        executorName: req.user.regUser.name,
-        targetId: canvasid,
-        action: imageaction,
-        coordinates: coords,
-        command: imageaction,
-        timestamp: new Date()
-      })
       res.status(ret).send(msg);
       return;
     }
