@@ -160,11 +160,11 @@ class SocketServer {
       ws.user = user;
       ws.chunkCnt = 0;
 
-      // Check if user or IP is blacklisted using blacklistManager
+      // Check if user or IP is blacklisted
       blacklistManager.isBlacklisted(user.id, ip).then(isBlacklisted => {
         if (isBlacklisted) {
-          logger.warn(`Blocked blacklisted user ${user.id} (${ip})`);
-          ws.close(1008, 'You have been detected for using Litedonkey, You wont be able to appeal');
+          logger.warn(`Blacklisted user ${user.name} / ${user.id} tried to connect`);
+          ws.close(1008, 'Your country is blacklisted');
           return;
         }
 
@@ -359,25 +359,19 @@ class SocketServer {
       return;
     }
 
-    // Check IP connection limit, but skip for user id 1 (unlimited user)
-    if (user.id !== 1 && ipCounter.get(ip) > 50) {
-      SocketServer.onRateLimitTrigger(ip, HOUR, 'too many connections');
-      socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
-      socket.destroy();
+    // Check IP connection limit
+    if (ipCounter.get(ip) > 50) {
+      logger.warn(`User ${user.name} / ${user.id} tried to use more than 50 connections`);
+      ws.close(1008, 'Too many connections');
       return;
     }
     ipCounter.add(ip);
 
-    // Check if user or IP is blacklisted, but skip for user id 1
+    // Check if user or IP is blacklisted
     const isBlacklisted = await blacklistManager.isBlacklisted(user.id, ip);
-    if (isBlacklisted && user.id !== 1) {
-      const banHtml = blacklistManager.getBanPage();
-      socket.write('HTTP/1.1 403 Forbidden\r\n');
-      socket.write('Content-Type: text/html\r\n');
-      socket.write(`Content-Length: ${banHtml.length}\r\n`);
-      socket.write('\r\n');
-      socket.write(banHtml);
-      socket.destroy();
+    if (isBlacklisted) {
+      logger.warn(`Blacklisted user ${user.name} / ${user.id} tried to connect`);
+      ws.close(1008, 'Your country is blacklisted');
       return;
     }
 
@@ -741,19 +735,17 @@ class SocketServer {
       const { ip } = ws.user;
       const opcode = buffer[0];
 
-      // rate limit - skip for user id 1 (unlimited user)
-      if (ws.user.id !== 1) {
-        let limiterDeltaTime = 200;
-        let reason = 'socket spam';
-        if (opcode === REG_CHUNK_OP) {
-          limiterDeltaTime = 40;
-          reason = 'register chunk spam';
-        } else if (opcode === DEREG_CHUNK_OP) {
-          limiterDeltaTime = 10;
-          reason = 'deregister chunk spam';
-        }
-        // Note: actual rate limiting implementation would go here if enabled
+      // rate limit
+      let limiterDeltaTime = 200;
+      let reason = 'socket spam';
+      if (opcode === REG_CHUNK_OP) {
+        limiterDeltaTime = 40;
+        reason = 'register chunk spam';
+      } else if (opcode === DEREG_CHUNK_OP) {
+        limiterDeltaTime = 10;
+        reason = 'deregister chunk spam';
       }
+      // Note: actual rate limiting implementation would go here if enabled
 
       switch (opcode) {
         case PIXEL_UPDATE_OP: {
@@ -839,10 +831,10 @@ class SocketServer {
   }
 
   pushChunk(chunkid, ws) {
-    // Skip chunk limit for user id 1 (unlimited user)
-    if (ws.user.id !== 1 && ws.chunkCnt === 20000) {
-      const { ip } = ws.user;
-      SocketServer.onRateLimitTrigger(ip, HOUR, 'too much subscribed');
+    if (ws.chunkCnt === 20000) {
+      logger.warn(
+        `User ${ws.user.name} / ${ws.user.id} tried to subscribe to more than 20000 chunks`,
+      );
       return;
     }
     ws.chunkCnt += 1;

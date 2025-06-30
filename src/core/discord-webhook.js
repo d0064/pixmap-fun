@@ -5,6 +5,7 @@
 
 // Import lines
 import { DISCORD_HOOK_MLOG } from '../core/config';
+import canvases from './canvases';
 const axios = require('axios');
 const { EmbedBuilder } = require('discord.js');
 
@@ -22,8 +23,9 @@ function capitalizeFirstLetter(string) {
  * @param {string} executorId - The ID of the user who executed the command
  * @param {string} executorName - The name of the user who executed the command
  * @param {string} command - The command that was executed
- * @param {string} [targetName] - The name of the target user (Optional)
- * @param {string} [targetId] - The ID of the target user (Optional)
+ * @param {string} [targetName] - The name of the target user/canvas (Optional)
+ * @param {string} [targetId] - The ID of the target user/canvas (Optional)
+ * @param {string} [coordinates] - The coordinates affected by the command (Optional)
  * @param {string} [consequenceLength] - The length of time the command will have an effect (Optional)
  * @param {string} [commandDescription] - Any comment provided by the executor of the command (Optional)
  * @param {number} [timestamp] - The time the command was executed (Optional)
@@ -33,7 +35,8 @@ export default async function logModerationCommands({
   executorName = '', // The common name of the user who executed the command
   command = '', // The command that was ran by the executor
   targetName = '', // (Optional) The common name of the target user
-  targetId = '', // (Optional) The ID of the target user
+  targetId = '', // (Optional) The ID of the target. This can be a user ID, or canvas ID
+  coordinates = '', // (Optional) The affected coordinates
   consequenceLength = '', // (Optional) The length of TIME the command will have an effect. Unit varies be command
   commandDescription = '', // (Optional) Any comment provided by the executor. E.g. a reason for a ban
   timestamp = '' // (Optional) The time the command was executed
@@ -67,6 +70,7 @@ export default async function logModerationCommands({
     // TODO: Eventually move this to where logModerationCommands() is called
     switch (command) {
       case 'mute':
+        if (consequenceLength < 1439) {return;} // Does not log mutes shorter than 1 day
         color = '#eb5d05'; // Orange color for mutes
         message = `**${targetName}** (${targetId}) was muted by **${executorName}** (${executorId}) for **${consequenceLength ? consequenceLength + ' minutes' : 'forever'}**.\nThe mute will end ${consequenceLength ? '<t:' + Math.floor(parseInt((timestamp)/1000) + (parseInt(consequenceLength)*60)) + ':R>' : '**never**'}.`;
         break;
@@ -76,11 +80,18 @@ export default async function logModerationCommands({
         break;
       case 'banid':
         color = '#cf0000'; // Red color for bans
-        message = `**User ${targetId}** was banned by **User ${executorId}** for **${consequenceLength ? consequenceLength + ' minutes' : 'forever'}**.` + (commandDescription ? `\n**User ${targetId}** was banned because: ${commandDescription}` : `No reason was provided.`) + `\nThe ban will end ${consequenceLength ? '<t:' + ((parseInt(consequenceLength)*60) + parseInt(timestamp/1000)) + ':R>' : '**never**'}.`;
+        console.log(`consequenceLength: ${consequenceLength}`);
+        message = `**User ${targetId}** was banned by **User ${executorId}** for **${parseInt(consequenceLength) ? Math.floor((consequenceLength - new Date()) / 60000) + ' minutes' : 'forever'}**.` + (commandDescription ? `\n**User ${targetId}** was banned because: ${commandDescription}` : `No reason was provided.`) + `\nThe ban will end ${parseInt(consequenceLength) ? '<t:' + ((parseInt(Math.floor((consequenceLength - new Date()) / 1000))) + parseInt(timestamp/1000)) + ':R>' : '**never**'}.`;
         break;
       case 'unbanid':
-        color = '#cf0000'; // Green color for unbans
+        color = '#02fa23'; // Green color for unbans
         message = `**User ${targetId}** was unbanned by **User ${executorId}**` + (commandDescription ? ` for the reason: ${commandDescription}` : `.`);
+        break;
+      case 'build':
+        command = 'Image Upload (Build)';
+        color = '#69a832'; // Vomit color for image uploads
+        const canvasId = canvases[targetId]; // Get the canvas name from the canvas ID
+        message = `**${executorName}** (${executerId}) uploaded an image to the **${canvasId}** canvas.\nhttps://pixmap.fun/${canvasId},${coordinates.substring(0, coordinates.indexOf('_'))},${coordinates.substring(coordinates.indexOf('_') + 1)}`;
         break;
     }
 

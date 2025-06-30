@@ -33,6 +33,7 @@ import ipIntelligence from '../../core/IPIntelligence';
 import userCorrelation from '../../core/UserCorrelation';
 import { getIIDofIP, getIPofIID } from '../../data/sql/IPInfo';
 import { usersocket as socketServer } from '../../server';
+import logModerationCommands from '../../core/discord-webhook';
 
 const router = express.Router();
 
@@ -620,6 +621,16 @@ router.post('/', upload.single('image'), async (req, res, next) => {
         canvasid,
         aLogger,
       );
+      console.log(`Image action: ${imageaction}, coords: ${coords}, canvasid: ${canvasid}`);
+      logModerationCommands({
+        executorId: req.user.id,
+        executorName: req.user.regUser.name,
+        targetId: canvasid,
+        action: imageaction,
+        coordinates: coords,
+        command: imageaction,
+        timestamp: new Date()
+      })
       res.status(ret).send(msg);
       return;
     }

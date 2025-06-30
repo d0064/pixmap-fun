@@ -218,7 +218,7 @@ export async function executeIDAction(
         executorName: 'User ' + muid,
         command: action,
         targetId: id,
-        consequenceLength: Math.floor((expire - new Date()) / 60000),
+        consequenceLength: expire, // Math.floor((expire - new Date()) / 60000),
         commandDescription: reason,
         timestamp: new Date()
       })
@@ -231,10 +231,9 @@ export async function executeIDAction(
 
         logModerationCommands({
           executorId: muid,
-          executorName: getUsernameFromMd(muid),
+          executorName: 'User ' + muid,
           command: action,
           targetId: id,
-          targetName: getUsernameFromMd(id),
           consequenceLength: expire,
           timestamp: new Date()
         })
@@ -319,7 +318,7 @@ export async function executeImageAction(
     );
 
     // eslint-disable-next-line max-len
-    if (logger) logger(`loaded image wth *${pxlCount}*pxls to  #${canvas.ident},${x},${y},16 (+*${x}*+\\_+*${y}*+ - +*${x + info.width - 1}*+\\_+*${y + info.height - 1}*+)`);
+    if (logger) logger(`loaded image with *${pxlCount}*pxls to  #${canvas.ident},${x},${y},16 (+*${x}*+\\_+*${y}*+ - +*${x + info.width - 1}*+\\_+*${y + info.height - 1}*+)`);
     return [
       200,
       `Successfully loaded image wth ${pxlCount}pxls to ${x}/${y}`,

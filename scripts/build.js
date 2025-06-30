@@ -144,8 +144,10 @@ function validateLangs(langs) {
   for (const lang of langs) {
     const langFiles = [`${lang}.po`, `ssr-${lang}.po`];
     for (const langFile of langFiles) {
-      process.stdout.clearLine(0);
-      process.stdout.cursorTo(0);
+      if (process.stdout.clearLine) {
+        process.stdout.clearLine(0);
+        process.stdout.cursorTo(0);
+      }
       process.stdout.write(`i18n/${langFile} `);
       const filePath = path.join(langDir, langFile);
       if (!fs.existsSync(filePath)) {
@@ -158,8 +160,11 @@ function validateLangs(langs) {
       }
     }
   }
-  process.stdout.clearLine(0);
-  process.stdout.cursorTo(0);
+  if (process.stdout.clearLine) {
+    process.stdout.clearLine(0);
+    process.stdout.cursorTo(0);
+  }
+  console.log(''); // Add newline
   return brokenLangs;
 }
 
@@ -337,8 +342,8 @@ async function build() {
   }
 
   if (doBuildClient) {
-    // Build all client languages in parallel with a concurrency limit of 4
-    const concurrency = 4;
+    // Build all client languages in parallel with higher concurrency for faster builds
+    const concurrency = Math.min(8, avlangs.length); // Use up to 8 parallel builds
     let active = 0;
     let idx = 0;
     const results = [];
@@ -357,10 +362,6 @@ async function build() {
         readonly: false,
         clean: isFirst,
       }));
-      console.log('-----------------------------');
-      console.log(`Minify CSS assets after building ${lang}...`);
-      console.log('-----------------------------');
-      await minifyCss();
       active--;
       await runNext();
     }
@@ -369,6 +370,13 @@ async function build() {
       runners.push(runNext());
     }
     await Promise.all(runners);
+    
+    // Minify CSS once at the end instead of after each language
+    console.log('-----------------------------');
+    console.log(`Minify CSS assets...`);
+    console.log('-----------------------------');
+    await minifyCss();
+    
     if (doBuildServer) {
       /*
        * server copies files into ./dist/public

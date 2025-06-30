@@ -84,12 +84,12 @@ export default async function drawByOffsets(
         const startTime = Date.now();
 
         const isBanned = await isUserBanned(user.id);
-        if (isBanned && userId !== 1) {
+        if (isBanned) {
             throw new Error(18);
         }
 
         // Skip simultaneous request check for user id 1 (unlimited user)
-        if (curReqIPs.has(ip) && user.id !== 1) {
+        if (curReqIPs.has(ip)) {
             // already setting a pixel somewhere
             logger.warn(
                 `Got simultaneous requests from ${user.ip}`,
@@ -105,7 +105,7 @@ export default async function drawByOffsets(
         }
 
         // Check if user has unverified email, but skip for user id 1
-        if (user.regUser && USE_MAILER && !user.regUser.mailVerified && userId !== 1) {
+        if (user.regUser && USE_MAILER && !user.regUser.mailVerified) {
             throw new Error(17);
         }
 
@@ -135,9 +135,7 @@ export default async function drawByOffsets(
         const req = (isAdmin) ? null : canvas.req;
         const clrIgnore = canvas.cli || 0;
         
-        // Special case: give user id 1 unlimited cooldown (no rate limiting)
-        const isUnlimitedUser = (user.id === 1);
-        let factor = (isAdmin || isUnlimitedUser || (user.userlvl > 0 && pixels[0][1] < clrIgnore))
+        let factor = (isAdmin || (user.userlvl > 0 && pixels[0][1] < clrIgnore))
             ? 0.0 : coolDownFactor;
 
         factor *= rankings.getCountryCoolDownFactor(user.country);
@@ -177,7 +175,7 @@ export default async function drawByOffsets(
             }
 
             /* 3D Canvas Minecraft Avatars */
-            if (canvas.v && realI === 19 && realJ >= 17 && realJ < 20 && !isAdmin && userId !== 1) {
+            if (canvas.v && realI === 19 && realJ >= 17 && realJ < 20 && !isAdmin) {
                 // protected pixel
                 throw new Error(8);
             }
@@ -215,21 +213,18 @@ export default async function drawByOffsets(
         );
 
         if (needProxycheck) {
-            // Skip proxy check for user id 1 (unlimited user)
-            if (userId !== 1) {
-                const pc = await isIPAllowed(ip, true);
-                if (pc.status > 0) {
-                    pxlCnt = 0;
-                    switch (pc.status) {
-                        case 1:
-                            throw new Error(11);
-                        case 2:
-                            throw new Error(14);
-                        case 3:
-                            throw new Error(15);
-                        default:
-                            // nothing
-                    }
+            const pc = await isIPAllowed(ip, true);
+            if (pc.status > 0) {
+                pxlCnt = 0;
+                switch (pc.status) {
+                    case 1:
+                        throw new Error(11);
+                    case 2:
+                        throw new Error(14);
+                    case 3:
+                        throw new Error(15);
+                    default:
+                        // nothing
                 }
             }
         }
