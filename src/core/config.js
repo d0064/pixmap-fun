@@ -98,4 +98,8 @@ export const CAPTCHA_TIMEOUT = parseInt(process.env.CAPTCHA_TIMEOUT, 10) || 120;
 
 export const SESSION_SECRET = process.env.SESSION_SECRET || 'dummy';
 
+/** Discord Webhook for **Moderation** Logging */
 export const DISCORD_HOOK_MLOG = process.env.DISCORD_HOOK_MLOG || false;
+
+/** Discord Webhook for **Server** Logging */
+export const DISCORD_HOOK_SLOG = process.env.DISCORD_HOOK_SLOG || false;

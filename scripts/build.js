@@ -298,6 +298,15 @@ function buildServer() {
 
 async function build() {
   const st = Date.now();
+
+  (async () => {
+    const discordWebhook = await import('../../core/discord-webhook.js');
+    await discordWebhook.logServerCommands({
+      command: 'build',
+      timestamp: st
+    });
+  })
+
   // cleanup old files
   cleanUpBeforeBuild(doBuildServer, doBuildClient);
 

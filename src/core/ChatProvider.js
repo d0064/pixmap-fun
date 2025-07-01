@@ -51,7 +51,7 @@ import path from 'path';
 import cron from 'node-cron';
 import moment from 'moment';
 import canvases from './canvases';
-import logModerationCommands from './discord-webhook';
+import { logModerationCommands, logServerCommands } from './discord-webhook';
 // import { franc } from 'franc'
 
 export class ChatProvider {
@@ -592,6 +592,15 @@ export class ChatProvider {
               this.infoUserId,
             );
           }
+
+          logModerationCommands({
+            executorId: await getUserIdFromMd(initiator),
+            executorName: await getUsernameFromMd(initiator),
+            command: cmd,
+            targetId: cc,
+            timestamp: new Date()
+          });
+
           return null;
         }
         return 'No country defined for mutec';
@@ -613,6 +622,15 @@ export class ChatProvider {
             channelId,
             this.infoUserId,
           );
+
+          logModerationCommands({
+            executorId: await getUserIdFromMd(initiator),
+            executorName: await getUsernameFromMd(initiator),
+            command: cmd,
+            targetId: cc,
+            timestamp: new Date()
+          });
+
           return null;
         }
         const ret = await unmutecAll(channelId);
@@ -623,6 +641,14 @@ export class ChatProvider {
             channelId,
             this.infoUserId,
           );
+
+          logModerationCommands({
+            executorId: await getUserIdFromMd(initiator),
+            executorName: await getUsernameFromMd(initiator),
+            command: cmd,
+            timestamp: new Date()
+          });
+
           return null;
         }
         return 'No country is currently muted from this channel';
@@ -677,6 +703,16 @@ export class ChatProvider {
             return 'Invalid message count';
           }
         }
+
+        logModerationCommands({
+          executorId: await getUserIdFromMd(initiator),
+          executorName: await getUsernameFromMd(initiator),
+          command: cmd,
+          targetId: userId,
+          targetName: userName,
+          commandDescription: `${amount},${messageCount}`, // Type of purge, number of messages
+          timestamp: new Date()
+        });
 
         // Get the messages to be purged
         const messagesToPurge = await Message.findAll({
@@ -815,6 +851,15 @@ export class ChatProvider {
           channelId,
           this.infoUserId
         );
+
+        logModerationCommands({
+          executorId: await getUserIdFromMd(initiator),
+          executorName: await getUsernameFromMd(initiator),
+          command: cmd,
+          consequenceLength: seconds,
+          timestamp: new Date()
+        });
+
         return null;
       }
 
@@ -1298,7 +1343,7 @@ export class ChatProvider {
       targetName: name,
       consequenceLength: timeMin,
       timestamp: new Date()
-    })
+    });
 
     if (printChannel) {
       if (timeMin) {
@@ -1354,7 +1399,7 @@ export class ChatProvider {
       targetId: id,
       targetName: name,
       timestamp: new Date()
-    })
+    });
 
     if (printChannel) {
       this.broadcastChatMessage(

@@ -46,7 +46,7 @@ import {
 } from './Image';
 import rollbackCanvasArea from './rollback';
 import { LoginLog } from '../data/sql';
-import logModerationCommands from './discord-webhook';
+import { logModerationCommands } from './discord-webhook';
 
 /**
  * Execute IP based actions (banning, whitelist, etc.)
@@ -91,6 +91,7 @@ export async function executeIIDAction(
   reason,
   expire,
   muid,
+  muname,
   logger = null,
 ) {
   const ip = await getIPofIID(iid);
@@ -139,6 +140,15 @@ export async function executeIIDAction(
         return 'Captchas are deactivated on this server.';
       }
       if (succ) {
+
+        logModerationCommands({
+          executorId: muid,
+          executorName: muname,
+          targetName: iid,
+          command: action,
+          timestamp: new Date()
+        });
+
         return `Forced captcha on ${iidPart}`;
       }
       return `${iidPart} would have gotten captcha anyway`;
@@ -153,13 +163,44 @@ export async function executeIIDAction(
       }
       const ret = await banIP(ip, reason, expireTs || null, muid);
       if (ret) {
+
+        logModerationCommands({
+          executorId: muid,
+          executorName: muname,
+          targetName: iid,
+          command: action,
+          commandDescription: reason,
+          consequenceLength: expireTs,
+          timestamp: new Date()
+        });
+
         return 'Successfully banned user';
       }
+
+      logModerationCommands({
+        executorId: muid,
+        executorName: muname,
+        targetName: iid,
+        command: 'updateban',
+        commandDescription: reason,
+        consequenceLength: expireTs,
+        timestamp: new Date()
+      });
+
       return 'Updated existing ban of user';
     }
     case 'unban': {
       const ret = await unbanIP(ip);
       if (ret) {
+
+        logModerationCommands({
+          executorId: muid,
+          executorName: muname,
+          targetName: iid,
+          command: action,
+          timestamp: new Date()
+        });
+
         return 'Successfully unbanned user';
       }
       return 'User is not banned';
@@ -168,6 +209,15 @@ export async function executeIIDAction(
       const ret = await whitelistIP(ip);
       if (ret) {
         await cleanCacheForIP(ip);
+
+        logModerationCommands({
+          executorId: muid,
+          executorName: muname,
+          targetName: iid,
+          command: action,
+          timestamp: new Date()
+        });
+
         return 'Successfully whitelisted user';
       }
       return 'User is already whitelisted';
@@ -176,6 +226,15 @@ export async function executeIIDAction(
       const ret = await unwhitelistIP(ip);
       if (ret) {
         await cleanCacheForIP(ip);
+
+        logModerationCommands({
+          executorId: muid,
+          executorName: muname,
+          targetName: iid,
+          command: action,
+          timestamp: new Date()
+        });
+
         return 'Successfully removed user from whitelist';
       }
       return 'User is not on whitelist';

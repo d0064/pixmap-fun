@@ -1,10 +1,20 @@
 /** Made by SwingTheVine :3
  * This file contains the functions required to send messages into Discord channels.
  * This is done using a Discord Webhook(s).
+ * The functions work similar to a POST API endpoint.
+ * For example, when you make a POST request, you pass in the needed information, and the API backend handles the rest.
+ * These functions work in a similar manner.
+ * @example
+ * logModerationCommands({
+ *  executorId: req.user.id,
+ *  executorName: req.user.name,
+ *  command: 'mute',
+ *  timestamp: new Date()
+ * }); // Logs a mute action
 */
 
 // Import lines
-import { DISCORD_HOOK_MLOG } from '../core/config';
+import { DISCORD_HOOK_MLOG, DISCORD_HOOK_SLOG } from '../core/config';
 import canvases from './canvases';
 const axios = require('axios');
 const FormData = require('form-data');
@@ -13,21 +23,24 @@ const { createCanvas } = require('canvas');
 
 /** Capitalizes the first letter of a string
  * @param {string} string - The string to capitalize
- * @return {string} The string with the first letter capitalized
+ * @returns {string} The string with the first letter capitalized
  * @example
  * console.log(capitalizeFirstLetter('hello')); // 'Hello'
 */ 
 function capitalizeFirstLetter(string) {
-  return string.charAt(0).toUpperCase() + string.slice(1);
+  return string // Calls the string (and returns a string later)
+  .charAt(0) // Trims the string to just the first character
+  .toUpperCase() // Converts the first character to uppercase
+  + string.slice(1); // Appends the original string (excluding the first character)
 }
 
-/** Creates the image for the ReplaceColor
+/** Creates an image for the ReplaceColor Canvas Cleaner log
  * @param {*} sourceColorRGB Source Color RGB Array
  * @param {*} targetColorRGB Target Color RGB Array
  * @param {Number} canvasSize Size of the image in pixels. The image is a square
- * @returns PNG Buffer
+ * @returns PNG Buffer as a Buffer
  * @example
- * const pngBuffer = imageCreate_ReplaceColor([0,0,0], [255,255,255], 100);
+ * const pngBuffer = imageCreate_ReplaceColor([0,0,0], [255,255,255], 100); // '<Buffer 3f 01 3c ...'
  */
 function imageCreate_ReplaceColor(sourceColorRGB, targetColorRGB, canvasSize) {
   const colorCanvas = createCanvas(canvasSize, canvasSize); // Creates the (square) canvas
@@ -79,6 +92,22 @@ const Colors = {
   GRAY: '#636363'
 }
 
+/** Converts a country code to a unicode flag.
+ * This is done by converting each character in the country code into its corrosponding regional indicator
+ * @param {string} code - The country code to convert
+ * @returns Unicode flag as a string
+ * @example
+ * console.log(countryCodeToFlag('us')); // '🇺🇸'
+ */
+function countryCodeToFlag(code) {
+  if (code == 'xx') {return '🛡️'}; // Custom flag for moderators
+  return code // Call the code (later returns as a string)
+  .toUpperCase() // Convert the code to uppercase
+  .split('') // Split each character in the code into its own index
+  .map(char => String.fromCodePoint(char.charCodeAt(0) + 0x1F1E6 - 0x41)) // Converts the latin script character into a regional indicator
+  .join(''); // Un-splits each character in the code into a string
+}
+
 /** Logs moderations commands to a Discord channel using a Webhook.
  * All parameters default to empty strings!
  * @param {string} executorId - The ID of the user who executed the command
@@ -91,8 +120,15 @@ const Colors = {
  * @param {string} [commandDescription] - Any comment provided by the executor of the command. This can be a reason for executing the command, or data (Optional)
  * @param {*} [commandFile] - Any related file buffer (Optional)
  * @param {number} [timestamp] - The time the command was executed (Optional)
+ * @example
+ * logModerationCommands({
+ *  executorId: req.user.id,
+ *  executorName: req.user.name,
+ *  command: 'mute',
+ *  timestamp: new Date()
+ * }); // Logs a mute action
  */
-export default async function logModerationCommands({
+export async function logModerationCommands({
   executorId = '', executorName = '',
   command = '',
   targetName = '', targetId = '',
@@ -138,29 +174,83 @@ export default async function logModerationCommands({
       case 'mute':
         if (consequenceLength && (consequenceLength < 1439)) {return;} // Does not log mutes shorter than 1 day, but ensures that infinite mutes (0) are logged
         color = Colors.ORANGE;
-        message = `**${targetName}** (${targetId}) was muted by **${executorName}** (${executorId}) for **${consequenceLength ? consequenceLength + ' minutes' : 'forever'}**.\nThe mute will end ${consequenceLength ? '<t:' + Math.floor(parseInt((timestamp)/1000) + (parseInt(consequenceLength)*60)) + ':R>' : '**never**'}.`;
+        message = `**${targetName}** (${targetId}) was muted by **${executorName}** (${executorId}) for **${consequenceLength ? `${consequenceLength} minutes` : `forever`}**.\nThe mute will end ${consequenceLength ? `<t:${Math.floor(parseInt((timestamp)/1000) + (parseInt(consequenceLength)*60))}:R>` : `**never**`}.`;
+        break;
+
+      case 'mutec':
+        color = Colors.ORANGE;
+        message = `Country **${targetId}** was muted by **${executorName}** (${executorId}).`;
+        command = `Mute Country ${countryCodeToFlag(targetId)}`; // Custom command name + flag
         break;
       
       case 'unmute':
         color = Colors.GREEN;
         message = `**${targetName}** (${targetId}) was unmuted by **${executorName}** (${executorId}).`;
         break;
-      
+
+      case 'unmutec':
+        // Note: targetId is falsey when all countries are unmuted (because no country was specified in the command)
+        color = Colors.GREEN;
+        message = `${targetId ? `Country **${targetId}** has` : `**All countries** have`} been unmuted by **${executorName}** (${executorId}).`;
+        command = `Unmute Countr${targetId ? `y ${countryCodeToFlag(targetId)}` : `ies`}`; // Custom command name + flag
+        break;
+
+      case 'ban':
+        color = Colors.RED;
+        message = `**${targetName}** was banned by **${executorName}** (${executorId}) for **${parseInt(consequenceLength) ? `${Math.floor((consequenceLength - new Date()) / 60000)} minutes` : `forever`}**.\n${commandDescription ? `**${targetName}** was banned because: ${commandDescription}` : `No reason was provided.`}\nThe ban will end ${parseInt(consequenceLength) ? `<t:${(parseInt(Math.floor((consequenceLength - new Date()) / 1000))) + parseInt(timestamp/1000)}:R>` : `**never**`}.`;
+        break;
+
       case 'banid':
         color = Colors.RED;
-        message = `**${targetName}** (${targetId}) was banned by **${executorName}** (${executorId}) for **${parseInt(consequenceLength) ? Math.floor((consequenceLength - new Date()) / 60000) + ' minutes' : 'forever'}**.` + (commandDescription ? `\n**${targetName}** (${targetId}) was banned because: ${commandDescription}` : `No reason was provided.`) + `\nThe ban will end ${parseInt(consequenceLength) ? '<t:' + ((parseInt(Math.floor((consequenceLength - new Date()) / 1000))) + parseInt(timestamp/1000)) + ':R>' : '**never**'}.`;
+        message = `**${targetName}** (${targetId}) was banned by **${executorName}** (${executorId}) for **${parseInt(consequenceLength) ? `${Math.floor((consequenceLength - new Date()) / 60000)} minutes` : `forever`}**.\n${commandDescription ? `**${targetName}** (${targetId}) was banned because: ${commandDescription}` : `No reason was provided.`}\nThe ban will end ${parseInt(consequenceLength) ? `<t:${(parseInt(Math.floor((consequenceLength - new Date()) / 1000))) + parseInt(timestamp/1000)}:R>` : `**never**`}.`;
         break;
-      
+
+      case 'updateban':
+        color = Colors.YELLOW;
+        message = `The ban of **${targetName}** has been updated.\nBan Length: **${parseInt(consequenceLength) ? Math.floor((consequenceLength - new Date()) / 60000) + ' minutes' : 'forever'}**.\n${commandDescription ? `**${targetName}** was banned because: ${commandDescription}` : `No reason was provided.`}\nThe ban will end ${parseInt(consequenceLength) ? `<t:${(parseInt(Math.floor((consequenceLength - new Date()) / 1000))) + parseInt(timestamp/1000)}:R>` : `**never**`}.`;
+        command = `Update Ban`; // Custom command name
+        break;
+
+      case 'unban':
+        color = Colors.GREEN;
+        message = `**${targetName}** was unbanned by **${executorName}** (${executorId})`;
+        break;
+
       case 'unbanid':
         color = Colors.GREEN;
-        message = `**${targetName}** (${targetId}) was unbanned by **${executorName}** (${executorId})` + (commandDescription ? ` for the reason: ${commandDescription}` : `.`);
+        message = `**${targetName}** (${targetId}) was unbanned by **${executorName}** (${executorId})${commandDescription ? ` for the reason: ${commandDescription}` : `.`}`;
         break;
-      
+
+      case 'purge': { // THIS CASE IS BLOCK-SCOPED!!! All variables declared in here are local
+        color = Colors.PINK;
+        const [purgeType, purgeCount] = commandDescription.split(','); // Retrieve data from commandDescription
+        message = `**${executorName}** (${executorId}) has purged ${purgeType == 'all' ? `**all ${purgeCount}**` : `${purgeType}`} message${purgeCount == '1' ? `` : `s`} from **${targetName}** (${targetId}).`;
+        break;
+      }
+
+      case 'chatcd':
+        color = Colors.ORANGE;
+        message = `**${executorName}** (${executorId}) set chat cooldown to **${consequenceLength} second${consequenceLength == '1' ? `` : `s`}**.`;
+        command = `Chat Cooldown`; // Custom command name
+        break;
+
+      case 'givecaptcha':
+        color = Colors.YELLOW;
+        message = `**${executorName}** (${executorId}) has forced a CAPTCHA on **${targetName}**`;
+        command = `Give CAPTCHA`; // Custom command name
+        break;
+
+      case 'whitelist': // "Falls" into the next case below
+      case 'unwhitelist':
+        color = command == 'whitelist' ? Colors.GREEN : Colors.RED;
+        message = `**${executorName}** (${executorId}) has ${command == 'whitelist' ? `` : `un`}whitelisted **${targetName}**`;
+        break;
+
       case 'build': // "Falls" into the next case below
       case 'protect': // "Falls" into the next case below
       case 'wipe': { // THIS CASE IS BLOCK-SCOPED!!! All variables declared in here are local
         const flavor = command === 'build' ? 'non-virgin pixels' : command === 'protect' ? 'non-virgin protected pixels' : 'virgin pixels'; // Text that discriminates between the three image upload options
-        command = `Image Upload (${capitalizeFirstLetter(command)})`; // Format command name
+        command = `Image Upload (${capitalizeFirstLetter(command)})`; // Custom command name
         color = Colors.LIME;
         const [width, height] = commandDescription.split(','); // Retrieve data from commandDescription
         const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
@@ -173,7 +263,7 @@ export default async function logModerationCommands({
       case 'unprotect': { // THIS CASE IS BLOCK-SCOPED!!! All variables declared in here are local
         color = command == 'unprotect' ? Colors.GREEN : Colors.ORANGE; // Unprotect is green, otherwise orange.
         const isProtect = command != 'unprotect'; // (BOOLEAN) True if anything other than "unprotect"
-        command = command == 'unprotect' ? 'Pixel Unprotect' : command; // Format command name
+        command = command == 'unprotect' ? 'Pixel Unprotect' : command; // Custom command name
         const [width, height] = commandDescription.split(','); // Retrieve data from commandDescription
         const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
         const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
@@ -191,7 +281,7 @@ export default async function logModerationCommands({
         const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
         const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
         message = `**${executorName}** (${executorId}) has activated the **${command}** canvas cleaner on the **${targetId}** canvas.\n The canvas cleaner is running between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**).\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n[Link to top left corner](https://pixmap.fun/#${targetId},${x},${y},16) ----- [Link to center](https://pixmap.fun/#${targetId},${x + Math.round(width/2)},${y + Math.round(height/2)},16)`;
-        command = `Canvas Cleaner (${capitalizeFirstLetter(command)})`; // Format command name
+        command = `Canvas Cleaner (${capitalizeFirstLetter(command)})`; // Custom command name
         break;
       }
 
@@ -263,17 +353,73 @@ export default async function logModerationCommands({
     .then(res => console.log('Sent Webhook message successfully:', res.data))
     .catch(err => console.error('Error sending webhook:', err.response?.data || err.message));
 
-    /* OLD Pre-File Upload version that will work without form-data, but can not upload files
-    // Send the Webhook message
-    const response = await axios.post(DISCORD_HOOK_MLOG, { embeds: [modLogEmbed], files: [commandFile] });
-    
-    if (response.status === 204) {
-      console.log(`Logged moderation command executed by ${executorName} (${executorId})`);
-    } else {
-      console.log(`Failed to send Webhook message. Status code: ${response.status}`);
-      console.log(response.data);
-    }*/
   } catch (error) {
     console.error(`Error occured while logging a moderation command: ${error.message}\n${error.stack}`);
+  }
+}
+
+/** Logs server commands/status to a Discord channel using a Webhook.
+ * All parameters default to empty strings!
+ * @param {string} command - The command/status that triggered this function
+ */
+export async function logServerCommands({
+  command = '',
+  timestamp = ''
+} = {}) {
+
+  // If the secret of "Discord Webhook Server Log" is NOT a populated string...
+  // Note: NOT string, NOR empty string
+  if (!(typeof DISCORD_HOOK_SLOG === 'string') && !(DISCORD_HOOK_SLOG.length > 0)) {
+    console.warn(`logServerCommands() was called, but the Webhook secret is empty or missing!`);
+    return; // Kills itself
+  }
+
+  // Fail silently if any required parameters were not passed in
+  if (command === '') {
+    console.error(`logServerCommands() was called, but the "command" is not defined!`);
+    return; // Kills itself
+  }
+
+  try {
+
+    let color = Colors.BLACK; // Default color for the embed
+    let message = `A server command was executed/triggered. We do not know what the command/trigger was...`; // Default message
+
+    // Different messages based on the command executed
+    // TODO: Eventually move this to where logModerationCommands() is called
+    switch (command) {
+      case 'build':
+        color = Colors.WHITE;
+        message = `The server is building!`;
+        break;
+    }
+
+    // Constructs the embed
+    const serverLogEmbed = new EmbedBuilder()
+    .setColor(color)
+    .setTitle(capitalizeFirstLetter(command))
+    .setDescription(message + (timestamp ? `\nThis occured at <t:${Math.floor(timestamp / 1000)}:f>.` : `We do not know when this occured.`))
+    .setImage(commandFile ? 'attachment://image.png' : null);
+
+    const form = new FormData(); // Creates a new FormData object for the request
+
+    // Appends a file structure to the FormData only if commandFile has a Buffer
+    // https://discordjs.guide/popular-topics/embeds.html#attaching-images
+    if (commandFile) {form.append('file', Buffer.from(commandFile), 'image.png');}
+
+    // Appends the JSON payload (of the embed) to the FormData
+    form.append('payload_json', JSON.stringify({
+      embeds: [modLogEmbed.toJSON()]
+    }));
+
+    // POSTs the FormData to the Discord Webhook
+    axios.post(DISCORD_HOOK_SLOG, form, {
+      headers: form.getHeaders(),
+    })
+    .then(res => console.log('Sent Webhook message successfully:', res.data))
+    .catch(err => console.error('Error sending webhook:', err.response?.data || err.message));
+
+  } catch (error) {
+    console.error(`Error occured while logging a server command: ${error.message}\n${error.stack}`);
   }
 }

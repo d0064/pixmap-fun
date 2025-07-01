@@ -2,7 +2,7 @@ import express from 'express';
 import { Announcement } from '../../data/sql';
 import socketEvents from '../../socket/socketEvents';
 import { ADMIN_IDS } from '../../core/config';
-import logModerationCommands from '../../core/discord-webhook';
+import { logModerationCommands } from '../../core/discord-webhook';
 
 const router = express.Router();
 

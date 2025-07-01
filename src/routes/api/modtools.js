@@ -33,7 +33,7 @@ import ipIntelligence from '../../core/IPIntelligence';
 import userCorrelation from '../../core/UserCorrelation';
 import { getIIDofIP, getIPofIID } from '../../data/sql/IPInfo';
 import { usersocket as socketServer } from '../../server';
-import logModerationCommands from '../../core/discord-webhook';
+import { logModerationCommands } from '../../core/discord-webhook';
 
 const router = express.Router();
 
@@ -611,6 +611,7 @@ router.post('/', upload.single('image'), async (req, res, next) => {
           reason,
           time,
           req.user.id,
+          req.user.regUser.name,
           bLogger,
         );
       }

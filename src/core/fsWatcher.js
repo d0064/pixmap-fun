@@ -24,23 +24,29 @@ class FsWatcher {
     this.initialize();
   }
 
+  
   initialize() {
     const watchPath = this.#path;
-    fs.watch(watchPath, (eventType, filename) => {
-      if (filename && this.filetypes.length) {
-        const ext = filename.split('.').pop();
-        if (!this.filetypes.includes(ext)) {
-          return;
+    try {
+      fs.watch(watchPath, (eventType, filename) => {
+        if (filename && this.filetypes.length) {
+          const ext = filename.split('.').pop();
+          if (!this.filetypes.includes(ext)) {
+            return;
+          }
         }
-      }
-      if (this.#timeout) {
-        clearTimeout(this.#timeout);
-      }
-      this.#timeout = setTimeout(() => {
-        logger.info('ASSET CHANGE, detected change in asset files');
-        this.#listeners.forEach((cb) => cb(eventType, filename));
-      }, this.delay);
-    });
+        if (this.#timeout) {
+          clearTimeout(this.#timeout);
+        }
+        this.#timeout = setTimeout(() => {
+          logger.info('ASSET CHANGE, detected change in asset files');
+          this.#listeners.forEach((cb) => cb(eventType, filename));
+        }, this.delay);
+      });
+    } catch (exception) {
+      console.error(`Error in /root/pixelplanet/src/core/fsWatcher.js`);
+    }
+    
   }
 
   onChange(cb) {
