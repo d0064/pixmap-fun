@@ -668,6 +668,108 @@ const Factions = () => {
           )}
         </div>
       </div>
+      
+      {showEditModal && (
+        <div className="faction.modal">
+          <div className="faction.modal-content">
+            <h3>{t`Edit Faction`}</h3>
+            <form onSubmit={handleUpdateFaction}>
+              <div>
+                <label>{t`Name `}</label>
+                <input
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) =>
+                    setFormData({ ...formData, name: e.target.value })
+                  }
+                  required
+                  placeholder={t`Enter faction name`}
+                />
+              </div>
+              <div>
+                <label>{t`Description `}</label>
+                <textarea
+                  value={formData.description}
+                  onChange={(e) =>
+                    setFormData({ ...formData, description: e.target.value })
+                  }
+                  placeholder={t`Enter faction description`}
+                />
+              </div>
+              <div>
+                <label>{t`Faction Tag (2-4 characters)`}</label>
+                <input
+                  type="text"
+                  value={formData.tag}
+                  onChange={(e) => {
+                    const value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                    if (value.length <= 4) {
+                      setFormData({ ...formData, tag: value });
+                    }
+                  }}
+                  maxLength="4"
+                  minLength="2"
+                  placeholder={t`Enter faction tag (e.g., ABC1)`}
+                  style={{ textTransform: 'uppercase' }}
+                />
+                <small>{t`Alphanumeric characters only, 2-4 characters. This will appear in chat as [TAG] before member names.`}</small>
+              </div>
+              <div>
+                <label>{t`Faction Flag`}</label>
+                <div className="file-upload">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileChange}
+                  />
+                  {flagPreview ? (
+                    <div className="preview-container">
+                      <img
+                        src={flagPreview}
+                        alt={t`Flag preview`}
+                        className="preview-image"
+                      />
+                      <button 
+                        type="button" 
+                        className="remove-image-btn"
+                        onClick={() => {
+                          setFlagPreview(null);
+                          setFormData({ ...formData, flag: null });
+                        }}
+                      >
+                        {t`Remove Image`}
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <FaUpload className="file-upload-icon" />
+                      <div className="file-upload-text">
+                        {t`Click or drag an image to upload`}
+                        <div className="file-upload-info">
+                          {t`Max size: 10MB`}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+              <div className="faction.modal-actions">
+                <button type="submit">{t`Update Faction`}</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEditModal(false);
+                    setFlagPreview(null);
+                  }}
+                >
+                  {t`Cancel`}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      
       {showCreateModal && (
         <div className="faction.modal">
           <div className="faction.modal-content">
@@ -797,93 +899,6 @@ const Factions = () => {
           <Doughnut data={chartData.memberDistribution} options={doughnutChartOptions} />
         </div>
       </div>
-
-
-      {showEditModal && (
-        <div className="faction.modal">
-          <div className="faction.modal-content">
-            <h3>{t`Edit Faction`}</h3>
-            <form onSubmit={handleUpdateFaction}>
-              <div>
-                <label>{t`Name`}</label>
-                <input
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) =>
-                    setFormData({ ...formData, name: e.target.value })
-                  }
-                  required
-                  placeholder={t`Enter faction name`}
-                />
-              </div>
-              <div>
-                <label>{t`Description`}</label>
-                <textarea
-                  value={formData.description}
-                  onChange={(e) =>
-                    setFormData({ ...formData, description: e.target.value })
-                  }
-                  placeholder={t`Enter faction description`}
-                />
-              </div>
-              <div>
-                <label>{t`Faction Tag (2-4 characters)`}</label>
-                <input
-                  type="text"
-                  value={formData.tag}
-                  onChange={(e) => {
-                    const value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-                    if (value.length <= 4) {
-                      setFormData({ ...formData, tag: value });
-                    }
-                  }}
-                  maxLength="4"
-                  minLength="2"
-                  placeholder={t`Enter faction tag (e.g., ABC1)`}
-                  style={{ textTransform: 'uppercase' }}
-                />
-                <small>{t`Alphanumeric characters only, 2-4 characters. This will appear in chat as [TAG] before member names.`}</small>
-              </div>
-              <div>
-                <label>{t`Faction Flag`}</label>
-                <div className="file-upload">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileChange}
-                  />
-                  {flagPreview ? (
-                    <img
-                      src={flagPreview}
-                      alt={t`Flag preview`}
-                      className="preview-image"
-                    />
-                  ) : (
-                    <>
-                      <FaUpload className="file-upload-icon" />
-                      <div className="file-upload-text">
-                        {t`Click or drag an image to upload`}
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
-              <div className="faction.modal-actions">
-                <button type="submit">{t`Update Faction`}</button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowEditModal(false);
-                    setFlagPreview(null);
-                  }}
-                >
-                  {t`Cancel`}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {showTransferModal && selectedMember && (
         <div className="faction.modal">
