@@ -8,7 +8,6 @@ import { DISCORD_HOOK_MLOG } from '../core/config';
 import canvases from './canvases';
 const axios = require('axios');
 const FormData = require('form-data');
-const fs = require('fs');
 const { EmbedBuilder } = require('discord.js');
 const { createCanvas } = require('canvas');
 
@@ -131,6 +130,11 @@ export default async function logModerationCommands({
     // Different messages based on the command executed
     // TODO: Eventually move this to where logModerationCommands() is called
     switch (command) {
+      case 'forbidden':
+        color = Colors.RED;
+        message = `**${executorName}**${commandDescription === 'userlvl' ? ` (${executorId}) ` : ` `}tried to access the Moderator Tools, but they ${commandDescription === 'userlvl' ? 'are don\'t have permission' : 'are not logged in'}!`;
+        break;
+
       case 'mute':
         if (consequenceLength && (consequenceLength < 1439)) {return;} // Does not log mutes shorter than 1 day, but ensures that infinite mutes (0) are logged
         color = Colors.ORANGE;
@@ -159,8 +163,8 @@ export default async function logModerationCommands({
         command = `Image Upload (${capitalizeFirstLetter(command)})`; // Format command name
         color = Colors.LIME;
         const [width, height] = commandDescription.split(','); // Retrieve data from commandDescription
-        const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Image top left X coordinate
-        const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Image top left Y coordinate
+        const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
+        const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
         message = `**${executorName}** (${executorId}) uploaded (with ${flavor}) an image to the **${targetId}** canvas.\nThe image has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n[Link to top left corner](https://pixmap.fun/#${targetId},${x},${y},16) ----- [Link to center](https://pixmap.fun/#${targetId},${x + Math.round(width/2)},${y + Math.round(height/2)},16)`;
         break;
       }
@@ -171,8 +175,8 @@ export default async function logModerationCommands({
         const isProtect = command != 'unprotect'; // (BOOLEAN) True if anything other than "unprotect"
         command = command == 'unprotect' ? 'Pixel Unprotect' : command; // Format command name
         const [width, height] = commandDescription.split(','); // Retrieve data from commandDescription
-        const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Image top left X coordinate
-        const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Image top left Y coordinate
+        const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
+        const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
         message = `**${executorName}** (${executorId}) has ${command.substring(command.indexOf(' ') + 1).toLowerCase()}ed an area on the **${targetId}** canvas between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**).\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n[Link to top left corner](https://pixmap.fun/#${targetId},${x},${y},16) ----- [Link to center](https://pixmap.fun/#${targetId},${x + Math.round(width/2)},${y + Math.round(height/2)},16)`;
         break;
       }
@@ -184,8 +188,8 @@ export default async function logModerationCommands({
       case 'makeblank': { // THIS CASE IS BLOCK-SCOPED!!! All variables declared in here are local
         color = Colors.BLUE_LIGHT;
         const [width, height] = commandDescription.split(','); // Retrieve data from commandDescription. Ignores all data after the first two CSV
-        const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Image top left X coordinate
-        const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Image top left Y coordinate
+        const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
+        const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
         message = `**${executorName}** (${executorId}) has activated the **${command}** canvas cleaner on the **${targetId}** canvas.\n The canvas cleaner is running between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**).\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n[Link to top left corner](https://pixmap.fun/#${targetId},${x},${y},16) ----- [Link to center](https://pixmap.fun/#${targetId},${x + Math.round(width/2)},${y + Math.round(height/2)},16)`;
         command = `Canvas Cleaner (${capitalizeFirstLetter(command)})`; // Format command name
         break;
@@ -196,13 +200,42 @@ export default async function logModerationCommands({
         const [width, height, sourceColor, targetColor] = commandDescription.split(','); // Retrieve data from commandDescription
         const sourceColorRGB = canvases[targetId].colors[sourceColor]; // Source Color Array RGB
         const targetColorRGB = canvases[targetId].colors[targetColor]; // Target Color Array RGB
-        const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Image top left X coordinate
-        const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Image top left Y coordinate
+        const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
+        const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
         message = `**${executorName}** (${executorId}) replaced the RGB color **${sourceColorRGB}** (#${sourceColor}) with **${targetColorRGB}** (#${targetColor}) between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**) on the **${canvases[targetId].ident}** canvas.\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n[Link to top left corner](https://pixmap.fun/#${targetId},${x},${y},16) ----- [Link to center](https://pixmap.fun/#${targetId},${x + Math.round(width/2)},${y + Math.round(height/2)},16)`;
         command = `Canvas Cleaner (Replace Color)`;  // Custom command name
         commandFile = imageCreate_ReplaceColor(sourceColorRGB, targetColorRGB, 100); // Creates the image for "Replace Color"
         break;
       }
+
+      case 'rollback': { // THIS IS BLOCK-SCOPED!!! All variables declared in here are local
+        color = Colors.RED;
+        const [width, height, date, time] = commandDescription.split(','); // Retrieve data from commandDescription
+        const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
+        const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
+        message = `**${executorName}** (${executorId}) rolledback the area between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**) on the **${canvases[targetId].ident}** canvas.\nThe area was rolledback to ${date} -- ${time}\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n[Link to top left corner](https://pixmap.fun/#${targetId},${x},${y},16) ----- [Link to center](https://pixmap.fun/#${targetId},${x + Math.round(width/2)},${y + Math.round(height/2)},16)`;
+        break;
+      }
+
+      case 'makemod':
+        color = Colors.PURPLE;
+        message = `**${executorName}** (${executorId}) has made **${targetName}** (${targetId}) a moderator.`;
+        command = `Make Moderator`; // Custom command name
+        break;
+
+      case 'revmod':
+        color = Colors.RED;
+        message = `**${executorName}** (${executorId}) has removed moderator permissions from **${targetName}** (${targetId})!`;
+        command = `Remove Moderator`; // Custom command name
+        break;
+      
+      case 'popup': // "Falls" into the next case below
+      case 'banner':
+        color = Colors.YELLOW;
+        message = `**${executorName}** (${executorId}) has made an announcement.\nMessage: ${commandDescription}`;
+        command = `Announcement (${capitalizeFirstLetter(command)})`;
+        break;
+      
     }
 
     // Constructs the embed
@@ -227,7 +260,7 @@ export default async function logModerationCommands({
     axios.post(DISCORD_HOOK_MLOG, form, {
       headers: form.getHeaders(),
     })
-    .then(res => console.log('Sent successfully:', res.data))
+    .then(res => console.log('Sent Webhook message successfully:', res.data))
     .catch(err => console.error('Error sending webhook:', err.response?.data || err.message));
 
     /* OLD Pre-File Upload version that will work without form-data, but can not upload files
@@ -241,6 +274,6 @@ export default async function logModerationCommands({
       console.log(response.data);
     }*/
   } catch (error) {
-    console.error(`Error occured while logging a moderation command: ${error.message}`);
+    console.error(`Error occured while logging a moderation command: ${error.message}\n${error.stack}`);
   }
 }

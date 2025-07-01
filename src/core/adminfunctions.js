@@ -11,7 +11,6 @@ import { query } from '../data/sql/database';
 
 import isIPAllowed from './isAllowed';
 import { validateCoorRange } from '../utils/validation';
-import { getUserIdFromMd, getUsernameFromMd } from './utils';
 import CanvasCleaner from './CanvasCleaner';
 import socketEvents from '../socket/socketEvents';
 import { RegUser } from '../data/sql';
@@ -658,6 +657,8 @@ export async function executeRollback(
   logger = null,
   isAdmin = false,
   time = null,
+  modId,
+  modName,
 ) {
   if (!canvasid) {
     return [403, 'canvasid not defined'];
@@ -698,6 +699,17 @@ export async function executeRollback(
     date,
     time,
   );
+
+  logModerationCommands({
+    executorId: modId,
+    executorName: modName,
+    targetId: canvasid,
+    coordinates: `${x}_${y}`,
+    command: 'rollback',
+    commandDescription: `${width},${height},${date},${time}`, // Width, Height, Date, Time
+    timestamp: new Date()
+  });
+
   if (logger) {
     logger(
       `rolled back to *${date}*${time ? ` at *${time}*` : ''} for *${width}*x*${height}* area at  #${canvas.ident},${x},${y},16 with *${pxlCount}*pxls (+*${x}*+\\_+*${y}*+ - +*${u}*+\\_+*${v}*+)`,
@@ -722,7 +734,7 @@ export async function getModList() {
   return mods.map((mod) => [mod.id, mod.name]);
 }
 
-export async function removeMod(userId) {
+export async function removeMod(userId, modId, modName) {
   if (Number.isNaN(userId)) {
     throw new Error('Invalid userId');
   }
@@ -739,13 +751,23 @@ export async function removeMod(userId) {
     await user.update({
       isMod: false,
     });
+
+    logModerationCommands({
+      executorId: modId,
+      executorName: modName,
+      targetName: user.name,
+      targetId: user.id,
+      command: 'revmod',
+      timestamp: new Date()
+    });
+
     return `Moderation rights removed from user ${userId}`;
   } catch {
     throw new Error('Couldn\'t remove Mod from user');
   }
 }
 
-export async function makeMod(name) {
+export async function makeMod(name, modId, modName) {
   if (!name) {
     throw new Error('No username given');
   }
@@ -766,6 +788,16 @@ export async function makeMod(name) {
     await user.update({
       isMod: true,
     });
+
+    logModerationCommands({
+      executorId: modId,
+      executorName: modName,
+      targetName: user.name,
+      targetId: user.id,
+      command: 'makemod',
+      timestamp: new Date()
+    });
+
     return [user.id, user.name];
   } catch {
     throw new Error('Couldn\'t remove Mod from user');

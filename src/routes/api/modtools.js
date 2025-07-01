@@ -58,6 +58,16 @@ router.use(async (req, res, next) => {
     logger.warn(
       `MODTOOLS: ${ip} tried to access modtools without login`,
     );
+
+    const iid = await getIIDofIP(ip);
+    logModerationCommands({
+      executorId: 'N/A',
+      executorName: iid,
+      command: 'forbidden',
+      commandDescription: 'login',
+      timestamp: new Date()
+    });
+
     const { t } = req.ttag;
     res.status(403).send(t`You are not logged in`);
     return;
@@ -70,6 +80,16 @@ router.use(async (req, res, next) => {
     logger.warn(
       `MODTOOLS: ${ip} / ${req.user.id} tried to access modtools`,
     );
+
+    const iid = await getIIDofIP(ip);
+    logModerationCommands({
+      executorId: req.user.id,
+      executorName: iid,
+      command: 'forbidden',
+      commandDescription: 'userlvl',
+      timestamp: new Date()
+    });
+
     const { t } = req.ttag;
     res.status(403).send(t`You are not allowed to access this page`);
     return;
@@ -658,6 +678,8 @@ router.post('/', upload.single('image'), async (req, res, next) => {
         aLogger,
         (req.user.userlvl === 1),
         rollbacktime,
+        req.user.id,
+        req.user.regUser.name,
       );
       res.status(ret).send(msg);
       return;
@@ -710,7 +732,11 @@ router.post('/', upload.single('image'), async (req, res, next) => {
     }
     
     if (req.body.makemod) {
-      const ret = await makeMod(req.body.makemod);
+      const ret = await makeMod(
+        req.body.makemod,
+        req.user.id,
+        req.user.regUser.name,
+      );
       res.status(200);
       res.json(ret);
       return;
@@ -760,12 +786,12 @@ router.post('/', async (req, res, next) => {
       return;
     }
     if (req.body.remmod) {
-      const ret = await removeMod(req.body.remmod);
+      const ret = await removeMod(req.body.remmod, req.user.id, req.user.regUser.name);
       res.status(200).send(ret);
       return;
     }
     if (req.body.makemod) {
-      const ret = await makeMod(req.body.makemod);
+      const ret = await makeMod(req.body.makemod, req.user.id, req.user.regUser.name);
       res.status(200);
       res.json(ret);
       return;

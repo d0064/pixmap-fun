@@ -2,6 +2,7 @@ import express from 'express';
 import { Announcement } from '../../data/sql';
 import socketEvents from '../../socket/socketEvents';
 import { ADMIN_IDS } from '../../core/config';
+import logModerationCommands from '../../core/discord-webhook';
 
 const router = express.Router();
 
@@ -28,6 +29,15 @@ router.post('/', async (req, res) => {
       type: announcement.type,
       createdAt: announcement.createdAt,
     });
+
+    logModerationCommands({
+      executorId: req.user.id,
+      executorName: req.user.name,
+      command: type,
+      commandDescription: message,
+      timestamp: new Date()
+    })
+
     return res.json({ success: true, announcement });
   } catch (err) {
     return res.status(500).json({ error: err.message });
