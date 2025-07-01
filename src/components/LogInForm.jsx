@@ -57,13 +57,6 @@ const LogInForm = () => {
     // Prevent double‐submitting
     if (submitting) return;
 
-    // Run client‐side validation first
-    const valErrors = validate(nameoremail, password);
-    if (valErrors.length > 0) {
-      setErrors(valErrors);
-      return;
-    }
-
     // If validation passed, send the login request
     setSubmitting(true);
     setErrors([]);
