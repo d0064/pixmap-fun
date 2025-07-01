@@ -609,6 +609,8 @@ router.post('/', upload.single('image'), async (req, res, next) => {
         aLogger,
         sourcecolor,
         targetcolor,
+        req.user.id,
+        req.user.regUser.name,
       );
       res.status(ret).send(msg);
       return;
@@ -637,6 +639,8 @@ router.post('/', upload.single('image'), async (req, res, next) => {
         brcoor,
         canvasid,
         aLogger,
+        req.user.id,
+        req.user.regUser.name,
       );
       res.status(ret).send(msg);
       return;

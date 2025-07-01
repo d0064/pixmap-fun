@@ -5,17 +5,79 @@
 
 // Import lines
 import { DISCORD_HOOK_MLOG } from '../core/config';
+import canvases from './canvases';
 const axios = require('axios');
 const FormData = require('form-data');
+const fs = require('fs');
 const { EmbedBuilder } = require('discord.js');
+const { createCanvas } = require('canvas');
 
 /** Capitalizes the first letter of a string
  * @param {string} string - The string to capitalize
  * @return {string} The string with the first letter capitalized
- * @example 'foobar' -> 'Foobar'
+ * @example
+ * console.log(capitalizeFirstLetter('hello')); // 'Hello'
 */ 
 function capitalizeFirstLetter(string) {
   return string.charAt(0).toUpperCase() + string.slice(1);
+}
+
+/** Creates the image for the ReplaceColor
+ * @param {*} sourceColorRGB Source Color RGB Array
+ * @param {*} targetColorRGB Target Color RGB Array
+ * @param {Number} canvasSize Size of the image in pixels. The image is a square
+ * @returns PNG Buffer
+ * @example
+ * const pngBuffer = imageCreate_ReplaceColor([0,0,0], [255,255,255], 100);
+ */
+function imageCreate_ReplaceColor(sourceColorRGB, targetColorRGB, canvasSize) {
+  const colorCanvas = createCanvas(canvasSize, canvasSize); // Creates the (square) canvas
+  const colorCtx = colorCanvas.getContext('2d'); // Declares that the canvas is 2d
+  colorCtx.font = `${canvasSize*0.2}px Arial`; // Font height is 20% of canvas size
+  colorCtx.textAlign = 'center'; // Text X anchor is the center, as opposed to the left of the text
+  colorCtx.textBaseline = 'middle'; // Text Y anchor is the middle, as opposed to the bottom of the text
+
+  // Source Color Background
+  colorCtx.fillStyle = `rgb(${sourceColorRGB[0]}, ${sourceColorRGB[1]}, ${sourceColorRGB[2]})`;
+  colorCtx.fillRect(0, 0, canvasSize, canvasSize/2);
+
+  // Target Color Background
+  colorCtx.fillStyle = `rgb(${targetColorRGB[0]}, ${targetColorRGB[1]}, ${targetColorRGB[2]})`;
+  colorCtx.fillRect(0, canvasSize/2, canvasSize, canvasSize/2); // Bottom half
+  
+  // Source Color Text
+  colorCtx.fillStyle = ((299*sourceColorRGB[0] + 587*sourceColorRGB[1] + 114*sourceColorRGB[2])/1000 > 128) ? Colors.BLACK : Colors.WHITE; // Chooses black or white, whichever contrasts better
+  colorCtx.fillText('Before', canvasSize/2, canvasSize/4);
+
+  // Target Color Text
+  colorCtx.fillStyle = ((299*targetColorRGB[0] + 587*targetColorRGB[1] + 114*targetColorRGB[2])/1000 > 128) ? Colors.BLACK : Colors.WHITE; // Chooses black or white, whichever contrasts better
+  colorCtx.fillText('After', canvasSize/2, canvasSize*0.75);
+
+  return colorCanvas.toBuffer('image/png'); // Returns a PNG Buffer
+}
+
+/** Custom colors for the Discord embed
+ * 
+ * **Key**: Color common name
+ * 
+ * **Value**: Color hexadecimal code
+ * @type {Object<string, string>}
+ * @example
+ * console.log(Colors.RED); // '#cf0000'
+ */
+const Colors = {
+  RED: '#cf0000',
+  ORANGE: '#eb5d05',
+  YELLOW: '#e8e40c',
+  GREEN: '#02fa23',
+  BLUE_LIGHT: '#07ddf5',
+  BLUE_DARK: '#0f07f5',
+  PURPLE: '#9a07f5',
+  PINK: '#f507cd',
+  LIME: '#87a832',
+  BLACK: '#000000',
+  WHITE: '#ffffff',
+  GRAY: '#636363'
 }
 
 /** Logs moderations commands to a Discord channel using a Webhook.
@@ -63,7 +125,7 @@ export default async function logModerationCommands({
 
   try {
 
-    let color = '#000000'; // Default color for the embed
+    let color = Colors.BLACK; // Default color for the embed
     let message = `A moderation command was executed by **${executorName}** (${executorId}). We do not know what the command was...`; // Default message
 
     // Different messages based on the command executed
@@ -71,29 +133,76 @@ export default async function logModerationCommands({
     switch (command) {
       case 'mute':
         if (consequenceLength && (consequenceLength < 1439)) {return;} // Does not log mutes shorter than 1 day, but ensures that infinite mutes (0) are logged
-        color = '#eb5d05'; // Orange color for mutes
+        color = Colors.ORANGE;
         message = `**${targetName}** (${targetId}) was muted by **${executorName}** (${executorId}) for **${consequenceLength ? consequenceLength + ' minutes' : 'forever'}**.\nThe mute will end ${consequenceLength ? '<t:' + Math.floor(parseInt((timestamp)/1000) + (parseInt(consequenceLength)*60)) + ':R>' : '**never**'}.`;
         break;
+      
       case 'unmute':
-        color = '#02fa23'; // Green color for unmuting
+        color = Colors.GREEN;
         message = `**${targetName}** (${targetId}) was unmuted by **${executorName}** (${executorId}).`;
         break;
+      
       case 'banid':
-        color = '#cf0000'; // Red color for bans
+        color = Colors.RED;
         message = `**${targetName}** (${targetId}) was banned by **${executorName}** (${executorId}) for **${parseInt(consequenceLength) ? Math.floor((consequenceLength - new Date()) / 60000) + ' minutes' : 'forever'}**.` + (commandDescription ? `\n**${targetName}** (${targetId}) was banned because: ${commandDescription}` : `No reason was provided.`) + `\nThe ban will end ${parseInt(consequenceLength) ? '<t:' + ((parseInt(Math.floor((consequenceLength - new Date()) / 1000))) + parseInt(timestamp/1000)) + ':R>' : '**never**'}.`;
         break;
+      
       case 'unbanid':
-        color = '#02fa23'; // Green color for unbans
+        color = Colors.GREEN;
         message = `**${targetName}** (${targetId}) was unbanned by **${executorName}** (${executorId})` + (commandDescription ? ` for the reason: ${commandDescription}` : `.`);
         break;
-      case 'build':
-        command = 'Image Upload (Build)'; // Change command name
-        color = '#69a832'; // Vomit color for image uploads
-        const [width, height, totalPixels] = commandDescription.split(','); // Retrieve data from commandDescription
+      
+      case 'build': // "Falls" into the next case below
+      case 'protect': // "Falls" into the next case below
+      case 'wipe': { // THIS CASE IS BLOCK-SCOPED!!! All variables declared in here are local
+        const flavor = command === 'build' ? 'non-virgin pixels' : command === 'protect' ? 'non-virgin protected pixels' : 'virgin pixels'; // Text that discriminates between the three image upload options
+        command = `Image Upload (${capitalizeFirstLetter(command)})`; // Format command name
+        color = Colors.LIME;
+        const [width, height] = commandDescription.split(','); // Retrieve data from commandDescription
         const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Image top left X coordinate
         const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Image top left Y coordinate
-        message = `**${executorName}** (${executorId}) uploaded an image to the **${targetId}** canvas.\nThe image has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n[Link to top left corner](https://pixmap.fun/#${targetId},${x},${y},16) ----- [Link to center](https://pixmap.fun/#${targetId},${x + Math.round(width/2)},${y + Math.round(height/2)},16)`;
+        message = `**${executorName}** (${executorId}) uploaded (with ${flavor}) an image to the **${targetId}** canvas.\nThe image has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n[Link to top left corner](https://pixmap.fun/#${targetId},${x},${y},16) ----- [Link to center](https://pixmap.fun/#${targetId},${x + Math.round(width/2)},${y + Math.round(height/2)},16)`;
         break;
+      }
+      
+      case 'Pixel Protect': // "Falls" into the next case below
+      case 'unprotect': { // THIS CASE IS BLOCK-SCOPED!!! All variables declared in here are local
+        color = command == 'unprotect' ? Colors.GREEN : Colors.ORANGE; // Unprotect is green, otherwise orange.
+        const isProtect = command != 'unprotect'; // (BOOLEAN) True if anything other than "unprotect"
+        command = command == 'unprotect' ? 'Pixel Unprotect' : command; // Format command name
+        const [width, height] = commandDescription.split(','); // Retrieve data from commandDescription
+        const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Image top left X coordinate
+        const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Image top left Y coordinate
+        message = `**${executorName}** (${executorId}) has ${command.substring(command.indexOf(' ') + 1).toLowerCase()}ed an area on the **${targetId}** canvas between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**).\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n[Link to top left corner](https://pixmap.fun/#${targetId},${x},${y},16) ----- [Link to center](https://pixmap.fun/#${targetId},${x + Math.round(width/2)},${y + Math.round(height/2)},16)`;
+        break;
+      }
+
+      case 'spare': // "Falls" into the next case below
+      case 'spareext': // "Falls" into the next case below
+      case 'spareextu': // "Falls" into the next case below
+      case 'makenull': // "Falls" into the next case below
+      case 'makeblank': { // THIS CASE IS BLOCK-SCOPED!!! All variables declared in here are local
+        color = Colors.BLUE_LIGHT;
+        const [width, height] = commandDescription.split(','); // Retrieve data from commandDescription. Ignores all data after the first two CSV
+        const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Image top left X coordinate
+        const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Image top left Y coordinate
+        message = `**${executorName}** (${executorId}) has activated the **${command}** canvas cleaner on the **${targetId}** canvas.\n The canvas cleaner is running between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**).\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n[Link to top left corner](https://pixmap.fun/#${targetId},${x},${y},16) ----- [Link to center](https://pixmap.fun/#${targetId},${x + Math.round(width/2)},${y + Math.round(height/2)},16)`;
+        command = `Canvas Cleaner (${capitalizeFirstLetter(command)})`; // Format command name
+        break;
+      }
+
+      case 'replacecolor': { // THIS IS BLOCK-SCOPED!!! All variables declared in here are local
+        color = Colors.BLUE_LIGHT;
+        const [width, height, sourceColor, targetColor] = commandDescription.split(','); // Retrieve data from commandDescription
+        const sourceColorRGB = canvases[targetId].colors[sourceColor]; // Source Color Array RGB
+        const targetColorRGB = canvases[targetId].colors[targetColor]; // Target Color Array RGB
+        const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Image top left X coordinate
+        const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Image top left Y coordinate
+        message = `**${executorName}** (${executorId}) replaced the RGB color **${sourceColorRGB}** (#${sourceColor}) with **${targetColorRGB}** (#${targetColor}) between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**) on the **${canvases[targetId].ident}** canvas.\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n[Link to top left corner](https://pixmap.fun/#${targetId},${x},${y},16) ----- [Link to center](https://pixmap.fun/#${targetId},${x + Math.round(width/2)},${y + Math.round(height/2)},16)`;
+        command = `Canvas Cleaner (Replace Color)`;  // Custom command name
+        commandFile = imageCreate_ReplaceColor(sourceColorRGB, targetColorRGB, 100); // Creates the image for "Replace Color"
+        break;
+      }
     }
 
     // Constructs the embed
@@ -106,6 +215,7 @@ export default async function logModerationCommands({
     const form = new FormData(); // Creates a new FormData object for the request
 
     // Appends a file structure to the FormData only if commandFile has a Buffer
+    // https://discordjs.guide/popular-topics/embeds.html#attaching-images
     if (commandFile) {form.append('file', Buffer.from(commandFile), 'image.png');}
 
     // Appends the JSON payload (of the embed) to the FormData

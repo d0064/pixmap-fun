@@ -334,7 +334,7 @@ export async function executeImageAction(
       targetId: canvas.ident,
       coordinates: coords,
       command: action,
-      commandDescription: `${info.width},${info.height},${pxlCount}`,
+      commandDescription: `${info.width},${info.height}`,
       commandFile: file.buffer,
       timestamp: new Date()
     });
@@ -489,6 +489,8 @@ export async function executeCleanerAction(
   logger = null,
   sourceColor = undefined,
   targetColor = undefined,
+  modId,
+  modName
 ) {
   if (!canvasid) {
     return [403, 'canvasid not defined'];
@@ -542,6 +544,17 @@ export async function executeCleanerAction(
   if (action === 'replacecolor') {
     report += ` (replacing color ${sourceColor} with ${targetColor})`;
   }
+
+  logModerationCommands({
+    executorId: modId,
+    executorName: modName,
+    targetId: canvasid,
+    coordinates: `${x}_${y}`,
+    command: action,
+    commandDescription: `${u - x + 1},${v - y + 1},${sourceColor},${targetColor}`, // Width, Height, Source Color, Target Color
+    timestamp: new Date()
+  });
+
   if (logger) logger(report);
   return [200, report];
 }
@@ -560,6 +573,8 @@ export async function executeProtAction(
   brcoor,
   canvasid,
   logger = null,
+  modId,
+  modName
 ) {
   if (!canvasid) {
     return [403, 'canvasid not defined'];
@@ -597,6 +612,17 @@ export async function executeProtAction(
     height,
     protect,
   );
+
+  logModerationCommands({
+    executorId: modId,
+    executorName: modName,
+    targetId: canvas.ident,
+    coordinates: `${x}_${y}`,
+    command: action === 'protect' ? 'Pixel Protect' : 'unprotect', // Renames "protect" to "Pixel Protect"
+    commandDescription: `${width},${height}`,
+    timestamp: new Date()
+  });
+
   if (logger) {
     logger(
       (protect)
