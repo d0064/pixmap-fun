@@ -51,7 +51,7 @@ import path from 'path';
 import cron from 'node-cron';
 import moment from 'moment';
 import canvases from './canvases';
-import { logModerationCommands, logServerCommands } from './discord-webhook';
+import { logModerationCommands, logServerCommands } from './discord-webhook.js';
 // import { franc } from 'franc'
 
 export class ChatProvider {

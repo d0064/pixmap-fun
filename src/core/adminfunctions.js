@@ -46,7 +46,7 @@ import {
 } from './Image';
 import rollbackCanvasArea from './rollback';
 import { LoginLog } from '../data/sql';
-import { logModerationCommands } from './discord-webhook';
+import { logModerationCommands } from './discord-webhook.js';
 
 /**
  * Execute IP based actions (banning, whitelist, etc.)

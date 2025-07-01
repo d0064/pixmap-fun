@@ -15,6 +15,8 @@ const zipDir = require('./zipDirectory');
 const serverConfig = require('../webpack.config.server.js');
 const clientConfig = require('../webpack.config.client.js');
 
+const discordWebhook = require('../src/core/discord-serverWebhook.js');
+
 let langs = 'all';
 let doBuildServer = false;
 let doBuildClient = false;
@@ -265,6 +267,7 @@ function compile(webpackConfig) {
 }
 
 function buildServer() {
+
   console.log('-----------------------------');
   console.log(`Build server...`);
   console.log('-----------------------------');
@@ -298,14 +301,6 @@ function buildServer() {
 
 async function build() {
   const st = Date.now();
-
-  (async () => {
-    const discordWebhook = await import('../../core/discord-webhook.js');
-    await discordWebhook.logServerCommands({
-      command: 'build',
-      timestamp: st
-    });
-  })
 
   // cleanup old files
   cleanUpBeforeBuild(doBuildServer, doBuildClient);
@@ -397,5 +392,10 @@ async function build() {
   cleanUpAfterBuild(doBuildServer, doBuildClient);
   console.log(`Finished building in ${(Date.now() - st) / 1000}s`);
 }
+
+discordWebhook.logServerCommands({
+  command: 'build',
+  timestamp: new Date()
+});
 
 build();

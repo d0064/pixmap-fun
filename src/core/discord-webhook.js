@@ -361,9 +361,12 @@ export async function logModerationCommands({
 /** Logs server commands/status to a Discord channel using a Webhook.
  * All parameters default to empty strings!
  * @param {string} command - The command/status that triggered this function
+ * @param {*} [commandFile] - Any related image as a Buffer. Preferably a PNG Buffer
+ * @param {string} [timestamp] - The time the command/status triggered
  */
 export async function logServerCommands({
   command = '',
+  commandFile = null,
   timestamp = ''
 } = {}) {
 
@@ -409,7 +412,7 @@ export async function logServerCommands({
 
     // Appends the JSON payload (of the embed) to the FormData
     form.append('payload_json', JSON.stringify({
-      embeds: [modLogEmbed.toJSON()]
+      embeds: [serverLogEmbed.toJSON()]
     }));
 
     // POSTs the FormData to the Discord Webhook
