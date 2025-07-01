@@ -1606,71 +1606,70 @@ table td span {
 }
 
 .no-factions {
-  text-align: center;
-  padding: 4rem 2rem;
-  background: transparent;
-  border-radius: 16px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  text-align:center;
+  padding:4rem 2rem;
+  background:0 0;
+  border-radius:16px;
+  box-shadow:0 4px 20px rgba(0,0,0,.2);
+  border:1px solid rgba(0,0,0,.1)
 }
 
 .no-factions h3 {
-  font-size: 1.8rem;
-  color: #fff;
-  margin: 1rem 0;
-  text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+  font-size:1.8rem;
+  color:#fff;
+  margin:1rem 0;
+  text-shadow:0 0 10px rgba(0,0,0,.3)
 }
 
 .no-factions p {
-  color: rgba(255, 255, 255, 0.8);
-  margin-bottom: 2rem;
+  color:rgba(0,0,0,.8);
+  margin-bottom:2rem
 }
 
 .file-upload {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  padding: 2rem;
-  border: 2px dashed rgba(255, 255, 255, 0.2);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
-  cursor: pointer;
-  transition: all 0.3s ease;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:1rem;
+  padding:2rem;
+  border:2px dashed rgba(0,0,0,.2);
+  border-radius:12px;
+  background:rgba(0,0,0,.05);
+  cursor:pointer;
+  transition:all .3s ease
 }
 
 .file-upload:hover {
-  border-color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.1);
+  border-color:rgba(0,0,0,.4);
+  background:rgba(0,0,0,.1)
 }
-
-.file-upload input[type="file"] {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  top: 0;
-  left: 0;
-  opacity: 0;
-  cursor: pointer;
+.file-upload input[type=file] {
+  position:absolute;
+  width:100%;
+  height:100%;
+  top:0;
+  left:0;
+  opacity:0;
+  cursor:pointer
 }
 
 .file-upload-icon {
-  font-size: 2rem;
-  color: rgba(255, 255, 255, 0.6);
+  font-size:2rem;
+  color:rgba(0,0,0,.6)
 }
 
 .file-upload-text {
-  color: rgba(255, 255, 255, 0.8);
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  color:rgba(0,0,0,.8);
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  gap:.5rem
 }
 
 .file-upload-info {
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.6);
+  font-size:.8rem;
+  color:rgba(0,0,0,.6)
 }
 
 .preview-container {

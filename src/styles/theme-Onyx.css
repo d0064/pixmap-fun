@@ -18,6 +18,42 @@ a:hover, .modallink:hover {
     border-color: #d5d5d5
 }
 
+.no-factions {
+  box-shadow: 0 4px 20px rgba(255,255,255,.2);
+  border: 1px solid rgba(255,255,255,.1);
+}
+
+.no-factions h3 {
+  color: #fff;
+  text-shadow: 0 0 10px rgba(255,255,255,.3);
+}
+
+.no-factions p {
+  color: rgba(255,255,255,.8);
+}
+
+.file-upload {
+  border: 2px dashed rgba(255,255,255,.2);
+  background: rgba(255,255,255,.05);
+}
+
+.file-upload:hover {
+  border-color: rgba(255,255,255,.4);
+  background: rgba(255,255,255,.1);
+}
+
+.file-upload-icon {
+  color: rgba(255,255,255,.6);
+}
+
+.file-upload-text {
+  color: rgba(255,255,255,.8);
+}
+
+.file-upload-info {
+  color: rgba(255,255,255,.6);
+}
+
 .tab-list-item {
     color: #e2e2e2
 }
