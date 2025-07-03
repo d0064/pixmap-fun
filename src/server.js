@@ -19,6 +19,7 @@ import rpgEvent from './core/RpgEvent';
 import canvasCleaner from './core/CanvasCleaner';
 import userRoutes from './routes/user';
 import idbaninfo from './routes/api/idbaninfo';
+import { generalRateLimit } from './middleware/rateLimitMiddleware';
 
 import socketEvents from './socket/socketEvents';
 import SocketServer from './socket/SocketServer';
@@ -34,6 +35,9 @@ import { Announcement } from './data/sql';
 
 const app = express();
 app.disable('x-powered-by');
+
+// Trust proxy - needed for rate limiting behind reverse proxy (nginx)
+app.set('trust proxy', true);
 
 // Call Garbage Collector every 30 seconds
 setInterval(forceGC, 10 * 60 * SECOND);
@@ -84,9 +88,15 @@ app.use(compression({
   },
 }));
 
-app.use(routes);
+// Apply general rate limiting to all requests
+app.use(generalRateLimit);
+
+// Mount specific API routes before the main routes to prevent 404 handler from catching them
 app.use('/api/user', userRoutes);
 app.use('/api/idbaninfo', idbaninfo);
+
+// Mount main routes (includes 404 handler at the end)
+app.use(routes);
 
 //
 // ip config

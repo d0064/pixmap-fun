@@ -20,6 +20,8 @@ import corsMiddleware from '../utils/corsMiddleware';
 import generateGlobePage from '../ssr/Globe';
 import generatePopUpPage from '../ssr/PopUp';
 import generateMainPage from '../ssr/Main';
+import { notFoundRateLimit } from '../middleware/rateLimitMiddleware';
+import notFoundHandler from '../middleware/notFoundHandler';
 
 import AVAILABLE_POPUPS from '../components/windows/popUpAvailable';
 import { MONTH } from '../core/constants';
@@ -181,5 +183,12 @@ router.get('/history', history);
  * serve captcha
  */
 router.get('/captcha.png', captcha);
+
+/*
+ * 404 Handler with Rate Limiting
+ * Must be last - catches all unmatched routes
+ */
+router.use(notFoundRateLimit);
+router.use(notFoundHandler);
 
 export default router;

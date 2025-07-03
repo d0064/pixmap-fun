@@ -7,6 +7,7 @@ import User from '../../data/User';
 import { getIPFromRequest } from '../../utils/ip';
 import { Faction } from '../../data/sql/index.js';
 import { Op } from 'sequelize';
+import { apiRateLimit } from '../../middleware/rateLimitMiddleware';
 
 import me from './me';
 import auth from './auth';
@@ -39,6 +40,9 @@ import announcement from './announcement';
 import { getRankings } from './faction';
 
 const router = express.Router();
+
+// API Rate limiting - applied to all API routes
+router.use(apiRateLimit);
 
 // CORS handling
 router.use((req, res, next) => {
