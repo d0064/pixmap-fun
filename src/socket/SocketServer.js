@@ -7,7 +7,7 @@ import logger from '../core/logger';
 import canvases from '../core/canvases';
 // import MassRateLimiter from '../utils/MassRateLimiter';
 import Counter from '../utils/Counter';
-import { getIPFromRequest, getHostFromRequest } from '../utils/ip';
+import { getIPFromRequest, getHostFromRequest, getIPv6Subnet } from '../utils/ip';
 import {
   REG_CANVAS_OP,
   PIXEL_UPDATE_OP,
@@ -37,6 +37,8 @@ import isIPAllowed from '../core/isAllowed';
 import { HOUR } from '../core/constants';
 import { checkCaptchaSolution } from '../data/redis/captcha';
 import blacklistManager from '../core/blacklistManager';
+import { getInfoToIp, getIIDofIP } from '../data/sql/IPInfo';
+import { LoginLog, RegUser } from '../data/sql';
 
 
 const ipCounter = new Counter();
@@ -313,7 +315,7 @@ class SocketServer {
   async handleUpgrade(request, socket, head) {
     const { headers } = request;
     const ip = getIPFromRequest(request);
-    
+
     // Check for bot patterns
     if (this.isBot(headers, ip)) {
       logger.warn(`Blocked bot connection from ${ip}`);
@@ -379,6 +381,43 @@ class SocketServer {
     this.wss.handleUpgrade(request, socket, head, (ws) => {
       this.wss.emit('connection', ws, request);
     });
+    
+    // loginlog
+    try {
+      const rawIp = ip;
+      const ipSubnet = getIPv6Subnet(rawIp);
+      let info = await getInfoToIp(ipSubnet);
+      if (!info) {
+        try { await getInfoToIp(ipSubnet); } catch { }
+        info = await getInfoToIp(ipSubnet);
+      }
+      const country = info?.country?.toLowerCase() || 'xx';
+
+      const iid = await getIIDofIP(rawIp);
+      if (iid) {
+        const already = await LoginLog.findOne({
+          where: { userId: ws.user.id, iid },
+        });
+        if (!already) {
+          await LoginLog.create({
+            userId: ws.user.id,
+            country,
+            iid,
+          });
+          if (country !== 'xx') {
+            await RegUser.update(
+              { flag: country },
+              { where: { id: ws.user.id } }
+            );
+          }
+          logger.info(`LoginLog: user=${ws.user.id} country=${country} iid=${iid}`);
+        }
+      } else {
+        logger.warn(`Cannot resolve IID for IP ${rawIp}`);
+      }
+    } catch (err) {
+      logger.error(`SocketServer LoginLog error: ${err.message}`);
+    }
   }
 
   /**

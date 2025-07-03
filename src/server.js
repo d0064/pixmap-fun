@@ -91,6 +91,21 @@ app.use(compression({
 // Apply general rate limiting to all requests
 app.use(generalRateLimit);
 
+// Serve static assets (CSS, JS, source maps, etc.)
+app.use('/assets', express.static(path.join(process.cwd(), 'dist/assets'), {
+  maxAge: 12 * 60 * 60 * 1000, // 12 hours
+}));
+
+// Serve faction flags as static files
+app.use('/factions', express.static(path.join(process.cwd(), 'public', 'factions'), {
+  maxAge: 12 * 60 * 60 * 1000, // 12 hours
+}));
+
+// Serve public avatars
+app.use('/public/avatars', express.static(path.join(process.cwd(), 'dist/avatars'), {
+  maxAge: 12 * 60 * 60 * 1000, // 12 hours
+}));
+
 // Mount specific API routes before the main routes to prevent 404 handler from catching them
 app.use('/api/user', userRoutes);
 app.use('/api/idbaninfo', idbaninfo);
