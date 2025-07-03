@@ -360,6 +360,40 @@ class SocketServer {
       socket.destroy();
       return;
     }
+    
+    // loginlog
+    try {
+      const rawIp = ip;
+      const ipSubnet = getIPv6Subnet(rawIp);
+      let info = await getInfoToIp(ipSubnet);
+      if (!info) {
+        try { await getInfoToIp(ipSubnet); } catch { }
+        info = await getInfoToIp(ipSubnet);
+      }
+      const country = info?.country?.toLowerCase() || 'xx';
+
+      const iid = await getIIDofIP(rawIp);
+      if (iid) {
+        const already = await LoginLog.findOne({
+          where: { userId: user.id, iid },
+        });
+        if (!already) {
+          await LoginLog.create({ userId: user.id, country, iid });
+          if (country !== 'xx') {
+            await RegUser.update(
+              { flag: country },
+              { where: { id: user.id } }
+            );
+          }
+          logger.info(`LoginLog: user=${user.id} country=${country} iid=${iid}`);
+        }
+
+      } else {
+        logger.warn(`Cannot resolve IID for IP ${rawIp}`);
+      }
+    } catch (err) {
+      logger.error(`SocketServer LoginLog error: ${err.message}`);
+    }
 
     // Check IP connection limit
     if (ipCounter.get(ip) > 50) {
@@ -381,43 +415,6 @@ class SocketServer {
     this.wss.handleUpgrade(request, socket, head, (ws) => {
       this.wss.emit('connection', ws, request);
     });
-    
-    // loginlog
-    try {
-      const rawIp = ip;
-      const ipSubnet = getIPv6Subnet(rawIp);
-      let info = await getInfoToIp(ipSubnet);
-      if (!info) {
-        try { await getInfoToIp(ipSubnet); } catch { }
-        info = await getInfoToIp(ipSubnet);
-      }
-      const country = info?.country?.toLowerCase() || 'xx';
-
-      const iid = await getIIDofIP(rawIp);
-      if (iid) {
-        const already = await LoginLog.findOne({
-          where: { userId: ws.user.id, iid },
-        });
-        if (!already) {
-          await LoginLog.create({
-            userId: ws.user.id,
-            country,
-            iid,
-          });
-          if (country !== 'xx') {
-            await RegUser.update(
-              { flag: country },
-              { where: { id: ws.user.id } }
-            );
-          }
-          logger.info(`LoginLog: user=${ws.user.id} country=${country} iid=${iid}`);
-        }
-      } else {
-        logger.warn(`Cannot resolve IID for IP ${rawIp}`);
-      }
-    } catch (err) {
-      logger.error(`SocketServer LoginLog error: ${err.message}`);
-    }
   }
 
   /**
