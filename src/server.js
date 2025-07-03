@@ -108,7 +108,6 @@ app.use('/public/avatars', express.static(path.join(process.cwd(), 'dist/avatars
 
 // Mount specific API routes before the main routes to prevent 404 handler from catching them
 app.use('/api/user', userRoutes);
-app.use('/api/idbaninfo', idbaninfo);
 
 // Mount main routes (includes 404 handler at the end)
 app.use(routes);
