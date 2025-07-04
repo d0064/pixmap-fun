@@ -863,6 +863,9 @@ export class ChatProvider {
         return null;
       }
 
+      case 'help':
+        return `/help  -- This message ---------- /mute <user> (time)  -- Mute user (0 = forever) ---------- /unmute <user>  -- Unmute user ---------- /mutec <code>  -- Mute country ---------- /unmutec (code) -- Unmute country (no code = all) ---------- /listmc  -- List muted countries ---------- /purge <userid> <amount|all>  -- Purge chat ---------- /autoban <phrase>  -- Bans those who say the phrase ---------- /reason <user>  -- View ban reason ---------- /chatcd <seconds>  -- Set chat cooldown (0 = no) -------------------- <required> (optional)`;
+
       default:
         return `Couldn't parse command ${cmd}`;
     }
