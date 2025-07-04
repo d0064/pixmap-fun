@@ -193,8 +193,16 @@ class Renderer2D extends Renderer {
       scale = clamp(view[2], minScale, MAX_SCALE);
       if (origin) {
         let scalediff = this.viewscale;
+        // Store the new viewscale before clamping for legacy zoom
+        const newViewscale = scale;
         // clamp to 1.0 (only when origin is given, so not on phones)
-        this.viewscale = (scale > 0.85 && scale < 1.20) ? 1.0 : scale;
+        // but only if we're not in legacy zoom mode to avoid sudden jumps
+        const { legacyZoom } = state.gui;
+        if (!legacyZoom) {
+          this.viewscale = (scale > 0.85 && scale < 1.20) ? 1.0 : scale;
+        } else {
+          this.viewscale = newViewscale;
+        }
         // make sure that origin is at the same place on the screen
         scalediff /= this.viewscale;
         const [px, py] = origin;

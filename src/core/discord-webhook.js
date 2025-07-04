@@ -14,7 +14,7 @@
 */
 
 // Import lines
-import { DISCORD_HOOK_MLOG, DISCORD_HOOK_SLOG } from '../core/config';
+import { DISCORD_HOOK_MLOG, DISCORD_HOOK_SLOG, DISCORD_LOGGING_ENABLED } from '../core/config';
 import canvases from './canvases';
 const fs = require('fs');
 const axios = require('axios');
@@ -257,6 +257,9 @@ export async function logModerationCommands({
   commandFile = null,
   timestamp = ''
 } = {}) {
+
+  // Do not log if the user has disabled logging
+  if (!!DISCORD_LOGGING_ENABLED) {return;}
 
   // If the secret of "Discord Webhook Moderation Log" is NOT a populated string...
   // Note: NOT string, NOR empty string

@@ -5,6 +5,7 @@ const fs = require('fs');
 
 const ecosystem = fs.readFileSync('/root/pixelplanet/deployment/example-ecosystem.yml', 'utf-8');
 const DISCORD_HOOK_SLOG = ecosystem.match(/DISCORD_HOOK_SLOG:\s*'([^']+)'/)[1];
+const DISCORD_LOGGING_ENABLED = ecosystem.match(/DISCORD_LOGGING_ENABLED:\s*'([^']+)'/)[1];
 
 /** Custom colors for the Discord embed
  * 
@@ -54,6 +55,11 @@ async function logServerCommands({
   commandFile = null,
   timestamp = ''
 } = {}) {
+
+  // If the logging toggle value is NOT a string NOR 'true'...
+  if (!(typeof DISCORD_LOGGING_ENABLED === 'string') && !(DISCORD_LOGGING_ENABLED == 'true')) {
+    return; // The user has disabled logging. Kills itself
+  }
 
   // If the secret of "Discord Webhook Server Log" is NOT a populated string...
   // Note: NOT string, NOR empty string
