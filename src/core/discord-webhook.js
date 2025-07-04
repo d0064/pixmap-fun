@@ -259,7 +259,7 @@ export async function logModerationCommands({
 } = {}) {
 
   // Do not log if the user has disabled logging
-  if (!!DISCORD_LOGGING_ENABLED) {return;}
+  if (DISCORD_LOGGING_ENABLED == 'false' || DISCORD_LOGGING_ENABLED == '') {return;}
 
   // If the secret of "Discord Webhook Moderation Log" is NOT a populated string...
   // Note: NOT string, NOR empty string

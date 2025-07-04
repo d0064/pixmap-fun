@@ -3,9 +3,11 @@ const FormData = require('form-data');
 const { EmbedBuilder } = require('discord.js');
 const fs = require('fs');
 
-const ecosystem = fs.readFileSync('/root/pixelplanet/deployment/example-ecosystem.yml', 'utf-8');
-const DISCORD_HOOK_SLOG = ecosystem.match(/DISCORD_HOOK_SLOG:\s*'([^']+)'/)[1];
-const DISCORD_LOGGING_ENABLED = ecosystem.match(/DISCORD_LOGGING_ENABLED:\s*'([^']+)'/)[1];
+const ecosystem = fs.readFileSync('/root/pixelplanet/deployment/example-ecosystem.yml', 'utf-8'); // Retrieve ecosystem
+let DISCORD_HOOK_SLOG = ecosystem.match(/DISCORD_HOOK_SLOG:\s*'([^']+)'/); // Find all matches for this value
+DISCORD_HOOK_SLOG = DISCORD_HOOK_SLOG ? DISCORD_HOOK_SLOG[1] : false; // Assign the value, or assign false if nothing was found
+let DISCORD_LOGGING_ENABLED = ecosystem.match(/DISCORD_LOGGING_ENABLED:\s*'([^']+)'/); // Find all matches for this value
+DISCORD_LOGGING_ENABLED = DISCORD_LOGGING_ENABLED ? DISCORD_LOGGING_ENABLED[1] : ''; // Assign the value, or assign '' if nothing was found
 
 /** Custom colors for the Discord embed
  * 
@@ -55,9 +57,10 @@ async function logServerCommands({
   commandFile = null,
   timestamp = ''
 } = {}) {
-
+  
   // If the logging toggle value is NOT a string NOR 'true'...
-  if (!(typeof DISCORD_LOGGING_ENABLED === 'string') && !(DISCORD_LOGGING_ENABLED == 'true')) {
+  if (!(typeof DISCORD_LOGGING_ENABLED === 'string') || (DISCORD_LOGGING_ENABLED == 'false')) {
+    console.log(`Server Logging is currently: DISABLED\nThis will not be reported.`)
     return; // The user has disabled logging. Kills itself
   }
 
