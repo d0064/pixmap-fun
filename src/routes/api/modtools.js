@@ -10,7 +10,7 @@ import WebSocket from 'ws';
 
 import CanvasCleaner from '../../core/CanvasCleaner';
 import chatProvider from '../../core/ChatProvider';
-import { getIPFromRequest } from '../../utils/ip';
+import { getIPFromRequest, maskIPForModerators } from '../../utils/ip';
 import { escapeMd } from '../../core/utils';
 import logger, { modtoolsLogger } from '../../core/logger';
 import {
@@ -130,11 +130,13 @@ router.post('/', upload.single('image'), async (req, res, next) => {
         return;
       }
 
+      const isAdmin = req.user.userlvl === 1;
       let count;
       switch (type) {
         case 'ip':
           count = socketServer.getConnectionsByIP(value);
-          res.status(200).send(`IP ${value} has ${count} active connections`);
+          const maskedInputIP = maskIPForModerators(value, isAdmin);
+          res.status(200).send(`IP ${maskedInputIP} has ${count} active connections`);
           break;
         
         case 'id':
@@ -171,7 +173,8 @@ router.post('/', upload.single('image'), async (req, res, next) => {
             return;
           }
           count = socketServer.getConnectionsByIP(ip);
-          res.status(200).send(`IID ${value} (IP: ${ip}) has ${count} active connections`);
+          const maskedIP = maskIPForModerators(ip, isAdmin);
+          res.status(200).send(`IID ${value} (IP: ${maskedIP}) has ${count} active connections`);
           break;
         
         default:
