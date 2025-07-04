@@ -203,6 +203,30 @@ function storageOverride(path = '', line = '', content = '') {
   fs.writeFileSync(logFile, logFileLines.join('\n'), 'utf8'); // Un-splits the file, and overrides the file
 }
 
+/** Handles the formatting for a link to an area on the canvas.
+ * @param {string} targetCanvas - The canvas to link to. This *should* be the letter version. I.e. 'd'
+ * @param {string} x - The top left X coordinate of the area
+ * @param {string} y - The top left Y coordinate of the area
+ * @param {string} width - The width of the area
+ * @param {string} height - The height of the area
+ * @param {string} [zoom='16'] - The zoom for the link. Default is '16' (Optional)
+ * @returns Formatted string with link to top left corner and center of area
+ * @example
+ * // Markdown makes all examples look like this -> "Link to top left corner ----- Link to center"
+ * console.log('d', '0', '14', '100', '200'); // "[Link to top left corner](https://pixmap.fun/#d,0,14,16) ----- [Link to center](https://pixmap.fun/#d,50,107,16)"
+ * @example
+ * console.log('d', '0', '14', '100', '200', '64'); // "[Link to top left corner](https://pixmap.fun/#d,0,14,64) ----- [Link to center](https://pixmap.fun/#d,50,107,64)"
+ */
+function linkToCanvas(targetCanvas = '', x = '', y = '', width = '', height = '', zoom = '16') {
+  
+  // Throws error if any required parameters were not passed in
+  if (targetCanvas === '' || x === '' || y === '' || width === '' || height === '') {
+    throw new Error(`linkToCanvas() in /pixelplanet/src/core/discord-webhook.js was called, but ${targetCanvas === '' ? `targetCanvas` : x === '' ? `x` : y === '' ? `y` : width === '' ? `width` : `height`} is not defined!`);
+  }
+
+  return `[Link to top left corner](https://pixmap.fun/#${targetCanvas},${x},${y},${zoom}) ----- [Link to center](https://pixmap.fun/#${targetCanvas},${x + Math.round(width/2)},${y + Math.round(height/2)},${zoom})`;
+}
+
 /** Logs moderations commands to a Discord channel using a Webhook.
  * All parameters default to empty strings!
  * @param {string} executorId - The ID of the user who executed the command
@@ -261,6 +285,8 @@ export async function logModerationCommands({
     // Different messages based on the command executed
     // TODO: Eventually move this to where logModerationCommands() is called
     switch (command) {
+
+      // ---------- FORBIDDEN ----------
       case 'forbidden': { // THIS CASE IS BLOCK-SCOPED!!! All variables declared in here are local
         color = Colors.RED;
 
@@ -277,25 +303,24 @@ export async function logModerationCommands({
         message = `**${executorName}**${commandDescription === 'userlvl' ? ` (${executorId}) ` : ` `}tried to access the Moderator Tools, but they ${commandDescription === 'userlvl' ? 'are don\'t have permission' : 'are not logged in'}!`;
         break;
       }
-        
-
+      
+      // ---------- MUTE ----------
       case 'mute':
         if (consequenceLength && (consequenceLength < 1439)) {return;} // Does not log mutes shorter than 1 day, but ensures that infinite mutes (0) are logged
         color = Colors.ORANGE;
         message = `**${targetName}** (${targetId}) was muted by **${executorName}** (${executorId}) for **${consequenceLength ? `${consequenceLength} minutes` : `forever`}**.\nThe mute will end ${consequenceLength ? `<t:${Math.floor(parseInt((timestamp)/1000) + (parseInt(consequenceLength)*60))}:R>` : `**never**`}.`;
         break;
-
       case 'mutec':
         color = Colors.ORANGE;
         message = `Country **${targetId}** was muted by **${executorName}** (${executorId}).`;
         command = `Mute Country ${countryCodeToFlag(targetId)}`; // Custom command name + flag
         break;
       
+      // ---------- UNMUTE ----------
       case 'unmute':
         color = Colors.GREEN;
         message = `**${targetName}** (${targetId}) was unmuted by **${executorName}** (${executorId}).`;
         break;
-
       case 'unmutec':
         // Note: targetId is falsey when all countries are unmuted (because no country was specified in the command)
         color = Colors.GREEN;
@@ -303,57 +328,59 @@ export async function logModerationCommands({
         command = `Unmute Countr${targetId ? `y ${countryCodeToFlag(targetId)}` : `ies`}`; // Custom command name + flag
         break;
 
+      // ---------- BAN ----------
       case 'ban':
         color = Colors.RED;
         message = `**${targetName}** was banned by **${executorName}** (${executorId}) for **${parseInt(consequenceLength) ? `${Math.floor((consequenceLength - new Date()) / 60000)} minutes` : `forever`}**.\n${commandDescription ? `**${targetName}** was banned because: ${commandDescription}` : `No reason was provided.`}\nThe ban will end ${parseInt(consequenceLength) ? `<t:${(parseInt(Math.floor((consequenceLength - new Date()) / 1000))) + parseInt(timestamp/1000)}:R>` : `**never**`}.`;
         break;
-
       case 'banid':
         color = Colors.RED;
         message = `**${targetName}** (${targetId}) was banned by **${executorName}** (${executorId}) for **${parseInt(consequenceLength) ? `${Math.floor((consequenceLength - new Date()) / 60000)} minutes` : `forever`}**.\n${commandDescription ? `**${targetName}** (${targetId}) was banned because: ${commandDescription}` : `No reason was provided.`}\nThe ban will end ${parseInt(consequenceLength) ? `<t:${(parseInt(Math.floor((consequenceLength - new Date()) / 1000))) + parseInt(timestamp/1000)}:R>` : `**never**`}.`;
         break;
-
       case 'updateban':
         color = Colors.YELLOW;
         message = `The ban of **${targetName}** has been updated.\nBan Length: **${parseInt(consequenceLength) ? Math.floor((consequenceLength - new Date()) / 60000) + ' minutes' : 'forever'}**.\n${commandDescription ? `**${targetName}** was banned because: ${commandDescription}` : `No reason was provided.`}\nThe ban will end ${parseInt(consequenceLength) ? `<t:${(parseInt(Math.floor((consequenceLength - new Date()) / 1000))) + parseInt(timestamp/1000)}:R>` : `**never**`}.`;
         command = `Update Ban`; // Custom command name
         break;
 
+      // ---------- UNBAN ----------
       case 'unban':
         color = Colors.GREEN;
         message = `**${targetName}** was unbanned by **${executorName}** (${executorId})`;
         break;
-
       case 'unbanid':
         color = Colors.GREEN;
         message = `**${targetName}** (${targetId}) was unbanned by **${executorName}** (${executorId})${commandDescription ? ` for the reason: ${commandDescription}` : `.`}`;
         break;
 
+      // ---------- CHAT MANIPULATION ----------
       case 'purge': { // THIS CASE IS BLOCK-SCOPED!!! All variables declared in here are local
         color = Colors.PINK;
         const [purgeType, purgeCount] = commandDescription.split(','); // Retrieve data from commandDescription
         message = `**${executorName}** (${executorId}) has purged ${purgeType == 'all' ? `**all ${purgeCount}**` : `${purgeType}`} message${purgeCount == '1' ? `` : `s`} from **${targetName}** (${targetId}).`;
         break;
       }
-
       case 'chatcd':
         color = Colors.ORANGE;
         message = `**${executorName}** (${executorId}) set chat cooldown to **${consequenceLength} second${consequenceLength == '1' ? `` : `s`}**.`;
         command = `Chat Cooldown`; // Custom command name
         break;
-
+      
+      // ---------- CAPTCHA ----------
       case 'givecaptcha':
         color = Colors.YELLOW;
         message = `**${executorName}** (${executorId}) has forced a CAPTCHA on **${targetName}**`;
         command = `Give CAPTCHA`; // Custom command name
         break;
 
+      // ---------- (UN)WHITELIST ----------
       case 'whitelist': // "Falls" into the next case below
       case 'unwhitelist':
         color = command == 'whitelist' ? Colors.GREEN : Colors.RED;
         message = `**${executorName}** (${executorId}) has ${command == 'whitelist' ? `` : `un`}whitelisted **${targetName}**`;
         break;
 
+      // ---------- IMAGE UPLOAD ----------
       case 'build': // "Falls" into the next case below
       case 'protect': // "Falls" into the next case below
       case 'wipe': { // THIS CASE IS BLOCK-SCOPED!!! All variables declared in here are local
@@ -363,10 +390,11 @@ export async function logModerationCommands({
         const [width, height] = commandDescription.split(','); // Retrieve data from commandDescription
         const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
         const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
-        message = `**${executorName}** (${executorId}) uploaded (with ${flavor}) an image to the **${targetId}** canvas.\nThe image has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n[Link to top left corner](https://pixmap.fun/#${targetId},${x},${y},16) ----- [Link to center](https://pixmap.fun/#${targetId},${x + Math.round(width/2)},${y + Math.round(height/2)},16)`;
+        message = `**${executorName}** (${executorId}) uploaded (with ${flavor}) an image to the **${targetId}** canvas.\nThe image has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(targetId, x, y, width, height)}`;
         break;
       }
       
+      // ---------- PIXEL PROTECTION ----------
       case 'Pixel Protect': // "Falls" into the next case below
       case 'unprotect': { // THIS CASE IS BLOCK-SCOPED!!! All variables declared in here are local
         color = command == 'unprotect' ? Colors.GREEN : Colors.ORANGE; // Unprotect is green, otherwise orange.
@@ -375,10 +403,11 @@ export async function logModerationCommands({
         const [width, height] = commandDescription.split(','); // Retrieve data from commandDescription
         const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
         const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
-        message = `**${executorName}** (${executorId}) has ${command.substring(command.indexOf(' ') + 1).toLowerCase()}ed an area on the **${targetId}** canvas between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**).\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n[Link to top left corner](https://pixmap.fun/#${targetId},${x},${y},16) ----- [Link to center](https://pixmap.fun/#${targetId},${x + Math.round(width/2)},${y + Math.round(height/2)},16)`;
+        message = `**${executorName}** (${executorId}) has ${command.substring(command.indexOf(' ') + 1).toLowerCase()}ed an area on the **${targetId}** canvas between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**).\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(targetId, x, y, width, height)}`;
         break;
       }
 
+      // ---------- CANVAS CLEANER ----------
       case 'spare': // "Falls" into the next case below
       case 'spareext': // "Falls" into the next case below
       case 'spareextu': // "Falls" into the next case below
@@ -388,11 +417,10 @@ export async function logModerationCommands({
         const [width, height] = commandDescription.split(','); // Retrieve data from commandDescription. Ignores all data after the first two CSV
         const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
         const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
-        message = `**${executorName}** (${executorId}) has activated the **${command}** canvas cleaner on the **${targetId}** canvas.\n The canvas cleaner is running between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**).\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n[Link to top left corner](https://pixmap.fun/#${targetId},${x},${y},16) ----- [Link to center](https://pixmap.fun/#${targetId},${x + Math.round(width/2)},${y + Math.round(height/2)},16)`;
+        message = `**${executorName}** (${executorId}) has activated the **${command}** canvas cleaner on the **${targetId}** canvas.\n The canvas cleaner is running between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**).\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(targetId, x, y, width, height)}`;
         command = `Canvas Cleaner (${capitalizeFirstLetter(command)})`; // Custom command name
         break;
       }
-
       case 'replacecolor': { // THIS IS BLOCK-SCOPED!!! All variables declared in here are local
         color = Colors.BLUE_LIGHT;
         const [width, height, sourceColor, targetColor] = commandDescription.split(','); // Retrieve data from commandDescription
@@ -400,40 +428,42 @@ export async function logModerationCommands({
         const targetColorRGB = canvases[targetId].colors[targetColor]; // Target Color Array RGB
         const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
         const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
-        message = `**${executorName}** (${executorId}) replaced the RGB color **${sourceColorRGB}** (#${sourceColor}) with **${targetColorRGB}** (#${targetColor}) between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**) on the **${canvases[targetId].ident}** canvas.\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n[Link to top left corner](https://pixmap.fun/#${targetId},${x},${y},16) ----- [Link to center](https://pixmap.fun/#${targetId},${x + Math.round(width/2)},${y + Math.round(height/2)},16)`;
+        message = `**${executorName}** (${executorId}) replaced the RGB color **${sourceColorRGB}** (#${sourceColor}) with **${targetColorRGB}** (#${targetColor}) between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**) on the **${canvases[targetId].ident}** canvas.\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(targetId, x, y, width, height)}`;
         command = `Canvas Cleaner (Replace Color)`;  // Custom command name
         commandFile = imageCreate_ReplaceColor(sourceColorRGB, targetColorRGB, 100); // Creates the image for "Replace Color"
         break;
       }
 
+      // ---------- ROLLBACK ----------
       case 'rollback': { // THIS IS BLOCK-SCOPED!!! All variables declared in here are local
         color = Colors.RED;
         const [width, height, date, time] = commandDescription.split(','); // Retrieve data from commandDescription
         const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
         const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
-        message = `**${executorName}** (${executorId}) rolledback the area between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**) on the **${canvases[targetId].ident}** canvas.\nThe area was rolledback to ${date} -- ${time}\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n[Link to top left corner](https://pixmap.fun/#${targetId},${x},${y},16) ----- [Link to center](https://pixmap.fun/#${targetId},${x + Math.round(width/2)},${y + Math.round(height/2)},16)`;
+        const timestamp = Date.UTC(date.slice(0, 4), date.slice(4, 6)-1, date.slice(6, 8), time.slice(0, 2), time.slice(2, 4)) / 1000; // UTC Timestamp in seconds
+        message = `**${executorName}** (${executorId}) rolledback the area between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**) on the **${canvases[targetId].ident}** canvas.\nThe area was rolledback to <t:${timestamp}:f>.\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(canvases[targetId].ident, x, y, width, height)}`;
         break;
       }
 
+      // ---------- MODERATION PERMISSION ----------
       case 'makemod':
         color = Colors.PURPLE;
         message = `**${executorName}** (${executorId}) has made **${targetName}** (${targetId}) a moderator.`;
         command = `Make Moderator`; // Custom command name
         break;
-
       case 'revmod':
         color = Colors.RED;
         message = `**${executorName}** (${executorId}) has removed moderator permissions from **${targetName}** (${targetId})!`;
         command = `Remove Moderator`; // Custom command name
         break;
       
+      // ---------- ANNOUNCEMENT ----------
       case 'popup': // "Falls" into the next case below
       case 'banner':
         color = Colors.YELLOW;
         message = `**${executorName}** (${executorId}) has made an announcement.\nMessage: ${commandDescription}`;
         command = `Announcement (${capitalizeFirstLetter(command)})`;
         break;
-      
     }
 
     // Constructs the embed
