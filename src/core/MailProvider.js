@@ -174,15 +174,13 @@ export class MailProvider {
   }
 
   static async verify(email, code) {
-    // Normalize email before code check and user update
-    const normalizedEmail = normalizeEmail(email);
-    const ret = await checkCode(normalizedEmail, code);
+    const ret = await checkCode(email, code);
     if (!ret) {
       return false;
     }
-    const reguser = await RegUser.findOne({ where: { email: normalizedEmail } });
+    const reguser = await RegUser.findOne({ where: { email: email } });
     if (!reguser) {
-      logger.error(`${normalizedEmail} does not exist in database`);
+      logger.error(`${email} does not exist in database`);
       return false;
     }
     await reguser.update({
