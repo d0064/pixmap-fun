@@ -216,7 +216,7 @@ export default async function generateCaptcha({
 
       const metrics = textCtx.measureText(letter); // Width of character
       log(metrics.width, 'info', enableLogs);
-      console.dir(metrics, { depth: null });
+      //console.dir(metrics, { depth: null });
 
       const offsetLetterWidth = metrics.width * 0.3;
       //console.log(offsetLetterWidth);
