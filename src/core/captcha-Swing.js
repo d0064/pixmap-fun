@@ -5,7 +5,7 @@ const { registerFont, createCanvas } = require('canvas');
 const fs = require('fs');
 const path = require('path');
 const fontkit = require('fontkit');
-import { buffer } from 'stream/consumers';
+import { buffer, text } from 'stream/consumers';
 import logger from '../core/logger';
 
 function getColors(textHueDeviation) {
@@ -32,15 +32,42 @@ function log(message, logType, enableLogs) {
 
   if (!enableLogs) return; // Terminate self if logging is disabled
 
+  const now = new Date();
+
   // Log based on type with fallback to info
   switch ((logType || '').toLowerCase()) {
     case 'error':
-      logger.error(message);
+      logger.error(`${now} -- ${message}`);
       break;
     default:
-      logger.info(message);
+      logger.info(`${now} -- ${message}`);
       break;
   }
+}
+
+// Rotates a point by the angle
+function rotatePoint(px, py, angle) {
+  return {
+    x: px * Math.cos(angle) - py * Math.sin(angle),
+    y: px * Math.sin(angle) + py * Math.cos(angle)
+  };
+}
+
+function isAreaEmpty(ctx, x, y, width, height, enableLogs) {
+  const imageData = ctx.getImageData(x, y, width, height);
+  const data = imageData.data; // [r, g, b, a, r, g, b, a, ...]
+
+  log(`Checking (${x}, ${y}) to (${x + width}, ${y + height})...`, 'info', enableLogs);
+
+  for (let i = 3; i < data.length; i += 4) {
+    if (data[i] !== 0) {
+      log(`Text was found between (${x}, ${y}) to (${x + width}, ${y + height})`, 'info', enableLogs);
+      return false; // Found a non-transparent pixel
+    }
+  }
+
+  log(`No text was found between (${x}, ${y}) to (${x + width}, ${y + height})`, 'info', enableLogs);
+  return true;
 }
 
 /** Generates the captcha image.
@@ -55,6 +82,7 @@ function log(message, logType, enableLogs) {
  * @param {number} [noiseAlpha=0.3] - Alpha value for the noise layer as a decimal percentage. Default is 0.3.
  * @param {number} [textHueDeviation=30] - Hue deviation for the text color from the background as degrees. Default is 30.
  * @param {number} [captchaLength=5+Math.round(Math.random())] - Length of the captcha text. Default is 5 with a 50% chance of being 6.
+ * @param {number} [shapeCount=50] - Number of shapes to generate. Default is 50 shapes.
  * @param {string} [fontFolderDir='./captcha-Swing-Fonts'] - Directory where the fonts are stored. Default is './captcha-Swing-Fonts'.
  * @param {boolean} [enableLogs=false] - Enable logs for debugging. Default is false.
  * @returns {Buffer} Generated captcha as png buffer
@@ -68,6 +96,7 @@ export default async function generateCaptcha({
   noiseAlpha=0.3,
   textHueDeviation=30,
   captchaLength=5+Math.round(Math.random()),
+  shapeCount = 50,
   fontFolderDir='./captcha-Swing-Fonts',
   enableLogs=false} = {}) {
 
@@ -183,10 +212,11 @@ export default async function generateCaptcha({
       textCtx.save(); // Save so we can do save-scumming like Omega Flowey
 
       const offsetDegrees = 5;
-
       const angle = ((Math.random() * (offsetDegrees*2)) - offsetDegrees) * Math.PI / 180; // +-5 degrees
 
       const metrics = textCtx.measureText(letter); // Width of character
+      log(metrics.width, 'info', enableLogs);
+      console.dir(metrics, { depth: null });
 
       const offsetLetterWidth = metrics.width * 0.3;
       //console.log(offsetLetterWidth);
@@ -194,17 +224,113 @@ export default async function generateCaptcha({
       const offsetX = (Math.random() * (offsetLetterWidth*2)) - offsetLetterWidth;
       const offsetY = (Math.random() * (offsetLetterWidth*2)) - offsetLetterWidth;
 
+      // Displaced coords to draw the letter at
+      const displaceX = textX + offsetX;
+      const displaceY = textY + offsetY;
+
+      // Center of the letter
+      const centerX = displaceX + metrics.width / 2;
+      const centerY = displaceY - ((metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2);
+
       // Character specific manipulation
       //textCtx.translate(textX + offsetX + metrics.width/2, textY + offsetY);
 
       textCtx.rotate(angle);
 
       //textCtx.fillStyle = gradientTxt;
-      textCtx.fillText(letter, textX + offsetX + metrics.width/2, textY + offsetY);
+      textCtx.fillText(letter, displaceX, displaceY);
 
       textCtx.restore(); // Save-scum
 
+      /* Shows dots on letters
+      const rotatedCenter = rotatePoint(centerX, centerY, angle);
+      const rotatedDisplace = rotatePoint(displaceX, displaceY, angle);
+      const rotatedCorner = rotatePoint(displaceX + metrics.width, displaceY - metrics.actualBoundingBoxAscent, angle);
+
+      textCtx.beginPath();
+      textCtx.arc(rotatedCenter.x, rotatedCenter.y, 3, 0, Math.PI*2);
+      textCtx.fillStyle = 'red';
+      textCtx.fill();
+      textCtx.beginPath();
+      textCtx.arc(rotatedDisplace.x, rotatedDisplace.y, 3, 0, Math.PI*2);
+      textCtx.fillStyle = 'blue';
+      textCtx.fill();
+      textCtx.beginPath();
+      textCtx.arc(rotatedCorner.x, rotatedCorner.y, 3, 0, Math.PI*2);
+      textCtx.fillStyle = 'green';
+      textCtx.fill();
+      textCtx.fillStyle = gradientTxt;
+      */
+
       textX += metrics.width;
+    }
+
+    // Shape Noise
+    const shapeCanvas = createCanvas(imageSizeX, imageSizeY);
+    const shapeCtx = shapeCanvas.getContext('2d');
+    const shapeSize = Math.min(imageSizeX, imageSizeY) * 0.1;
+    shapeCtx.lineWidth = shapeSize * 0.25;
+    shapeCtx.strokeStyle = gradientTxt;
+
+    // Draw squares
+    for (let i = 0; i < shapeCount; i++) {
+      shapeCtx.save(); // Save state
+
+      let x, y;
+      do {
+        x = Math.random() * imageSizeX;
+        y = Math.random() * imageSizeY;
+      } while (
+        !isAreaEmpty(textCtx, x - (shapeSize*2), y - (shapeSize*2), shapeSize*3, shapeSize*3, enableLogs)
+      );
+
+      // 0/default = square, 1 = circle, 2 = triangle
+      const shapeType = Math.round(Math.random() * 2); // Magic number is the number of shape types minus 1
+      log(shapeType, 'info', enableLogs);
+
+      // Random rotation (0 to 2π radians)
+      const angle = Math.random() * Math.PI * 2;
+
+      shapeCtx.translate(x - (shapeSize / 2), y - (shapeSize / 2));
+      shapeCtx.rotate(angle); // Rotate
+      shapeCtx.translate(-1*(x - (shapeSize / 2)), -1*(y - (shapeSize / 2)));
+
+      //shapeCtx.translate(x, y); // Move to square center`
+      switch (shapeType) {
+        case 1:
+          shapeCtx.beginPath(); // Close any open paths and start a new one
+          shapeCtx.arc(x - (shapeSize / 2), y - (shapeSize / 2), shapeSize / 2, 0, Math.PI*2);
+          shapeCtx.stroke(); // Render the circle
+          break;
+        case 2:
+          shapeCtx.beginPath(); // Close any open paths and start a new one
+          shapeCtx.moveTo(x, y); // Move pen to location and PEN DOWN
+          shapeCtx.lineTo(x - (shapeSize / 2), y + shapeSize); // Draw to second vertex
+          shapeCtx.lineTo(x + (shapeSize / 2), y + shapeSize); // Draw to third vertex
+          shapeCtx.closePath(); // Draw to starting location and close the path
+          shapeCtx.stroke(); // Render the triangle
+          break;
+        default:
+          shapeCtx.strokeRect(x - (shapeSize / 2), y - (shapeSize / 2), shapeSize, shapeSize);
+          break;
+      }
+      
+      shapeCtx.restore(); // Restore state
+
+      /* Shows dots on shapes
+      shapeCtx.beginPath();
+      shapeCtx.arc(x - (shapeSize / 2), y - (shapeSize / 2), 3, 0, Math.PI*2);
+      shapeCtx.fillStyle = 'red';
+      shapeCtx.fill();
+      shapeCtx.beginPath();
+      shapeCtx.arc(x - (shapeSize*2), y + shapeSize, 3, 0, Math.PI*2);
+      shapeCtx.fillStyle = 'blue';
+      shapeCtx.fill();
+      shapeCtx.beginPath();
+      shapeCtx.arc(x + shapeSize, y - (shapeSize*2), 3, 0, Math.PI*2);
+      shapeCtx.fillStyle = 'green';
+      shapeCtx.fill();
+      shapeCtx.fillStyle = gradientTxt;*/
     }
 
 
@@ -237,6 +363,7 @@ export default async function generateCaptcha({
     finalCtx.drawImage(backgroundCanvas, 0, 0); // Draw background
     finalCtx.drawImage(maskBgCanvas, 0, 0); // Draw mask
     finalCtx.drawImage(textCanvas, 0, 0); // Draw text
+    finalCtx.drawImage(shapeCanvas, 0, 0); // Draw shape noise
     finalCtx.drawImage(noiseCanvas, 0, 0); // Draw noise
 
     // Save the final image as PNG
