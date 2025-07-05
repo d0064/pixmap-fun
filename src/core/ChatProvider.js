@@ -106,10 +106,12 @@ export class ChatProvider {
       s -> [s\\$]
       a -> [a\\@]
       e -> [e3]
+      g/b/q/p -> [gbqp]
     */
     this.fullSubstitutions = {
-      '[nm]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[il1!\\|o0])+[g]+[g]*(?:[a\\@]+.*|[e3h]*[rl]+.*|[u]+[r]+.*)*[s\\$e]*(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])*': 'i am dumb', // Nigger
-      '[f]+[a\\@]+[g]+[g]*(?:(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+|[t]+)*[s\$]*': 'Fox', // Faggot
+      '[nm]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[il1!\\|o0])+[gbqp]+[gbqp]*(?:[a\\@]+.*|[e3h]*[rl]+.*|[u]+[r]+.*)*[s\\$e]*(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])*': 'i am dumb', // Nigger
+      '[n]+[e3]+[gbqp]+[gbqp]*[r](?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])[s\\$]*': 'i am dumb', // Negro
+      '[f]+[a\\@]+[gbqp]+[gbqp]*(?:(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+|[t]+)*[s\$]*': 'Fox', // Faggot
       '[c]+[u]+[n]+[t]+[s\\$]*': 'Gorilla', // Cunt
       '[r]+[e3]+[t]+[a\\@]+[r]+[d]+[s\\$]*': 'Duck', // Retard
       '[b]+[a\\@]+[s\\$]+[t]+[a\\@]+[r]+[d]+[s\\$]*': 'Raccoon', // Bastard
@@ -120,10 +122,10 @@ export class ChatProvider {
       '[s\\$]+[il1!\\|]+[u]+[t]+[s\\$]*': 'Hamster', // Slut
       '[t]+[r]+[a\\@]+[n]+[n]*(?:[y]+|[il1!\\|]+[e3]+)[s\\$]*': 'Chameleon', // Tranny
       '[b]+[il1!\\|]+[m]+[b]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[s\\$]*': 'Woodchuck', // Bimbo
-      '[c]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[u]+[g]+[a\\@]+[r]+[s\\$]*': 'Platypus', // Cougar
+      '[c]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[u]+[gbqp]+[a\\@]+[r]+[s\\$]*': 'Platypus', // Cougar
       '[c]+[a\\@]+[n]+[v]+[a\\@]+[s\\$]+[il1!\\|]+[a\\@]+[n]+[d]+(?:[\\.]*[n]+[e3]+[t]+)*': '[DOMAIN #2 BLOCKED]', // canvasland.net
       '[p]+[il1!\\|]+[x]+[e3]+[il1!\\|]+[d]+[a\\@]+[y]+(?:[s\\$]*|[\\.]*[n]+[e3]+[t]+)*': '[DOMAIN #3 BLOCKED]', // pixeldays.fun
-      '[g]+[r]+[a\\@]+[b]+[il1!\\|]+[i]+[f]+[y]+(?:[\\.]*[l]+[i]+[n]+[k]+)*': '[DOMAIN #4 BLOCKED]' // grabify.link
+      '[gbqp]+[r]+[a\\@]+[b]+[il1!\\|]+[i]+[f]+[y]+(?:[\\.]*[l]+[i]+[n]+[k]+)*': '[DOMAIN #4 BLOCKED]' // grabify.link
     }
     this.fillerFullSubstitutions = '[~\`!@#\\$%\\^&\\*\\(\\)_\\+-=\\[\\]\\|\\{};:,\\.\\/<>\\?\"\']*'; // Filler text b.e't-w~e`e|n characters
     this.regExToAddFillerToFullSubstitutions = /([\]\)][\+\*]*)(?=[\[\(])(?!$)/g; // Matches "]" or ")" followed by 0 or more "+" or "*" followed by 1 "[" or "("
