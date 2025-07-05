@@ -283,7 +283,7 @@ export async function logModerationCommands({
   try {
 
     let color = Colors.BLACK; // Default color for the embed
-    let message = `A moderation command was executed by **${executorName}** (${executorId}). We do not know what the command was...`; // Default message
+    let message = `A moderation command was executed by **\`${executorName}\`** (${executorId}). We do not know what the command was...`; // Default message
 
     // Different messages based on the command executed
     // TODO: Eventually move this to where logModerationCommands() is called
@@ -303,7 +303,7 @@ export async function logModerationCommands({
           storageOverride(logFile, '1', executorName); // Overrides the IID in the storage file
         }
 
-        message = `**${executorName}**${commandDescription === 'userlvl' ? ` (${executorId}) ` : ` `}tried to access the Moderator Tools, but they ${commandDescription === 'userlvl' ? 'are don\'t have permission' : 'are not logged in'}!`;
+        message = `**\`${executorName}\`**${commandDescription === 'userlvl' ? ` (${executorId}) ` : ` `}tried to access the Moderator Tools, but they ${commandDescription === 'userlvl' ? 'are don\'t have permission' : 'are not logged in'}!`;
         break;
       }
       
@@ -311,68 +311,68 @@ export async function logModerationCommands({
       case 'mute':
         if (consequenceLength && (consequenceLength < 1439)) {return;} // Does not log mutes shorter than 1 day, but ensures that infinite mutes (0) are logged
         color = Colors.ORANGE;
-        message = `**${targetName}** (${targetId}) was muted by **${executorName}** (${executorId}) for **${consequenceLength ? `${consequenceLength} minutes` : `forever`}**.\nThe mute will end ${consequenceLength ? `<t:${Math.floor(parseInt((timestamp)/1000) + (parseInt(consequenceLength)*60))}:R>` : `**never**`}.`;
+        message = `**\`${targetName}\`** (${targetId}) was muted by **\`${executorName}\`** (${executorId}) for **${consequenceLength ? `${consequenceLength} minutes` : `forever`}**.\nThe mute will end ${consequenceLength ? `<t:${Math.floor(parseInt((timestamp)/1000) + (parseInt(consequenceLength)*60))}:R>` : `**never**`}.`;
         break;
       case 'mutec':
         color = Colors.ORANGE;
-        message = `Country **${targetId}** was muted by **${executorName}** (${executorId}).`;
+        message = `Country **${targetId}** was muted by **\`${executorName}\`** (${executorId}).`;
         command = `Mute Country ${countryCodeToFlag(targetId)}`; // Custom command name + flag
         break;
       
       // ---------- UNMUTE ----------
       case 'unmute':
         color = Colors.GREEN;
-        message = `**${targetName}** (${targetId}) was unmuted by **${executorName}** (${executorId}).`;
+        message = `**\`${targetName}\`** (${targetId}) was unmuted by **\`${executorName}\`** (${executorId}).`;
         break;
       case 'unmutec':
         // Note: targetId is falsey when all countries are unmuted (because no country was specified in the command)
         color = Colors.GREEN;
-        message = `${targetId ? `Country **${targetId}** has` : `**All countries** have`} been unmuted by **${executorName}** (${executorId}).`;
+        message = `${targetId ? `Country **${targetId}** has` : `**All countries** have`} been unmuted by **\`${executorName}\`** (${executorId}).`;
         command = `Unmute Countr${targetId ? `y ${countryCodeToFlag(targetId)}` : `ies`}`; // Custom command name + flag
         break;
 
       // ---------- BAN ----------
       case 'ban':
         color = Colors.RED;
-        message = `**${targetName}** was banned by **${executorName}** (${executorId}) for **${parseInt(consequenceLength) ? `${Math.floor((consequenceLength - new Date()) / 60000)} minutes` : `forever`}**.\n${commandDescription ? `**${targetName}** was banned because: ${commandDescription}` : `No reason was provided.`}\nThe ban will end ${parseInt(consequenceLength) ? `<t:${(parseInt(Math.floor((consequenceLength - new Date()) / 1000))) + parseInt(timestamp/1000)}:R>` : `**never**`}.`;
+        message = `**\`${targetName}\`** was banned by **\`${executorName}\`** (${executorId}) for **${parseInt(consequenceLength) ? `${Math.floor((consequenceLength - new Date()) / 60000)} minutes` : `forever`}**.\n${commandDescription ? `**\`${targetName}\`** was banned because: ${commandDescription}` : `No reason was provided.`}\nThe ban will end ${parseInt(consequenceLength) ? `<t:${(parseInt(Math.floor((consequenceLength - new Date()) / 1000))) + parseInt(timestamp/1000)}:R>` : `**never**`}.`;
         break;
       case 'banid':
         color = Colors.RED;
-        message = `**${targetName}** (${targetId}) was banned by **${executorName}** (${executorId}) for **${parseInt(consequenceLength) ? `${Math.floor((consequenceLength - new Date()) / 60000)} minutes` : `forever`}**.\n${commandDescription ? `**${targetName}** (${targetId}) was banned because: ${commandDescription}` : `No reason was provided.`}\nThe ban will end ${parseInt(consequenceLength) ? `<t:${(parseInt(Math.floor((consequenceLength - new Date()) / 1000))) + parseInt(timestamp/1000)}:R>` : `**never**`}.`;
+        message = `**\`${targetName}\`** (${targetId}) was banned by **\`${executorName}\`** (${executorId}) for **${parseInt(consequenceLength) ? `${Math.floor((consequenceLength - new Date()) / 60000)} minutes` : `forever`}**.\n${commandDescription ? `**\`${targetName}\`** (${targetId}) was banned because: ${commandDescription}` : `No reason was provided.`}\nThe ban will end ${parseInt(consequenceLength) ? `<t:${(parseInt(Math.floor((consequenceLength - new Date()) / 1000))) + parseInt(timestamp/1000)}:R>` : `**never**`}.`;
         break;
       case 'updateban':
         color = Colors.YELLOW;
-        message = `The ban of **${targetName}** has been updated.\nBan Length: **${parseInt(consequenceLength) ? Math.floor((consequenceLength - new Date()) / 60000) + ' minutes' : 'forever'}**.\n${commandDescription ? `**${targetName}** was banned because: ${commandDescription}` : `No reason was provided.`}\nThe ban will end ${parseInt(consequenceLength) ? `<t:${(parseInt(Math.floor((consequenceLength - new Date()) / 1000))) + parseInt(timestamp/1000)}:R>` : `**never**`}.`;
+        message = `The ban of **\`${targetName}\`** has been updated.\nBan Length: **${parseInt(consequenceLength) ? Math.floor((consequenceLength - new Date()) / 60000) + ' minutes' : 'forever'}**.\n${commandDescription ? `**\`${targetName}\`** was banned because: ${commandDescription}` : `No reason was provided.`}\nThe ban will end ${parseInt(consequenceLength) ? `<t:${(parseInt(Math.floor((consequenceLength - new Date()) / 1000))) + parseInt(timestamp/1000)}:R>` : `**never**`}.`;
         command = `Update Ban`; // Custom command name
         break;
 
       // ---------- UNBAN ----------
       case 'unban':
         color = Colors.GREEN;
-        message = `**${targetName}** was unbanned by **${executorName}** (${executorId})`;
+        message = `**\`${targetName}\`** was unbanned by **\`${executorName}\`** (${executorId})`;
         break;
       case 'unbanid':
         color = Colors.GREEN;
-        message = `**${targetName}** (${targetId}) was unbanned by **${executorName}** (${executorId})${commandDescription ? ` for the reason: ${commandDescription}` : `.`}`;
+        message = `**\`${targetName}\`** (${targetId}) was unbanned by **\`${executorName}\`** (${executorId})${commandDescription ? ` for the reason: ${commandDescription}` : `.`}`;
         break;
 
       // ---------- CHAT MANIPULATION ----------
       case 'purge': { // THIS CASE IS BLOCK-SCOPED!!! All variables declared in here are local
         color = Colors.PINK;
         const [purgeType, purgeCount] = commandDescription.split(','); // Retrieve data from commandDescription
-        message = `**${executorName}** (${executorId}) has purged ${purgeType == 'all' ? `**all ${purgeCount}**` : `${purgeType}`} message${purgeCount == '1' ? `` : `s`} from **${targetName}** (${targetId}).`;
+        message = `**\`${executorName}\`** (${executorId}) has purged ${purgeType == 'all' ? `**all ${purgeCount}**` : `${purgeType}`} message${purgeCount == '1' ? `` : `s`} from **\`${targetName}\`** (${targetId}).`;
         break;
       }
       case 'chatcd':
         color = Colors.ORANGE;
-        message = `**${executorName}** (${executorId}) set chat cooldown to **${consequenceLength} second${consequenceLength == '1' ? `` : `s`}**.`;
+        message = `**\`${executorName}\`** (${executorId}) set chat cooldown to **${consequenceLength} second${consequenceLength == '1' ? `` : `s`}**.`;
         command = `Chat Cooldown`; // Custom command name
         break;
       
       // ---------- CAPTCHA ----------
       case 'givecaptcha':
         color = Colors.YELLOW;
-        message = `**${executorName}** (${executorId}) has forced a CAPTCHA on **${targetName}**`;
+        message = `**\`${executorName}\`** (${executorId}) has forced a CAPTCHA on **\`${targetName}\`**`;
         command = `Give CAPTCHA`; // Custom command name
         break;
 
@@ -380,7 +380,7 @@ export async function logModerationCommands({
       case 'whitelist': // "Falls" into the next case below
       case 'unwhitelist':
         color = command == 'whitelist' ? Colors.GREEN : Colors.RED;
-        message = `**${executorName}** (${executorId}) has ${command == 'whitelist' ? `` : `un`}whitelisted **${targetName}**`;
+        message = `**\`${executorName}\`** (${executorId}) has ${command == 'whitelist' ? `` : `un`}whitelisted **\`${targetName}\`**`;
         break;
 
       // ---------- IMAGE UPLOAD ----------
@@ -393,7 +393,7 @@ export async function logModerationCommands({
         const [width, height] = commandDescription.split(','); // Retrieve data from commandDescription
         const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
         const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
-        message = `**${executorName}** (${executorId}) uploaded (with ${flavor}) an image to the **${targetId}** canvas.\nThe image has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(targetId, x, y, width, height)}`;
+        message = `**\`${executorName}\`** (${executorId}) uploaded (with ${flavor}) an image to the **${targetId}** canvas.\nThe image has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(targetId, x, y, width, height)}`;
         break;
       }
       
@@ -406,7 +406,7 @@ export async function logModerationCommands({
         const [width, height] = commandDescription.split(','); // Retrieve data from commandDescription
         const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
         const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
-        message = `**${executorName}** (${executorId}) has ${command.substring(command.indexOf(' ') + 1).toLowerCase()}ed an area on the **${targetId}** canvas between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**).\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(targetId, x, y, width, height)}`;
+        message = `**\`${executorName}\`** (${executorId}) has ${command.substring(command.indexOf(' ') + 1).toLowerCase()}ed an area on the **${targetId}** canvas between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**).\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(targetId, x, y, width, height)}`;
         break;
       }
 
@@ -420,7 +420,7 @@ export async function logModerationCommands({
         const [width, height] = commandDescription.split(','); // Retrieve data from commandDescription. Ignores all data after the first two CSV
         const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
         const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
-        message = `**${executorName}** (${executorId}) has activated the **${command}** canvas cleaner on the **${targetId}** canvas.\n The canvas cleaner is running between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**).\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(targetId, x, y, width, height)}`;
+        message = `**\`${executorName}\`** (${executorId}) has activated the **${command}** canvas cleaner on the **${targetId}** canvas.\n The canvas cleaner is running between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**).\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(targetId, x, y, width, height)}`;
         command = `Canvas Cleaner (${capitalizeFirstLetter(command)})`; // Custom command name
         break;
       }
@@ -431,7 +431,7 @@ export async function logModerationCommands({
         const targetColorRGB = canvases[targetId].colors[targetColor]; // Target Color Array RGB
         const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
         const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
-        message = `**${executorName}** (${executorId}) replaced the RGB color **${sourceColorRGB}** (#${sourceColor}) with **${targetColorRGB}** (#${targetColor}) between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**) on the **${canvases[targetId].ident}** canvas.\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(targetId, x, y, width, height)}`;
+        message = `**\`${executorName}\`** (${executorId}) replaced the RGB color **${sourceColorRGB}** (#${sourceColor}) with **${targetColorRGB}** (#${targetColor}) between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**) on the **${canvases[targetId].ident}** canvas.\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(targetId, x, y, width, height)}`;
         command = `Canvas Cleaner (Replace Color)`;  // Custom command name
         commandFile = imageCreate_ReplaceColor(sourceColorRGB, targetColorRGB, 100); // Creates the image for "Replace Color"
         break;
@@ -444,19 +444,19 @@ export async function logModerationCommands({
         const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
         const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
         const timestamp = Date.UTC(date.slice(0, 4), date.slice(4, 6)-1, date.slice(6, 8), time.slice(0, 2), time.slice(2, 4)) / 1000; // UTC Timestamp in seconds
-        message = `**${executorName}** (${executorId}) rolledback the area between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**) on the **${canvases[targetId].ident}** canvas.\nThe area was rolledback to <t:${timestamp}:f>.\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(canvases[targetId].ident, x, y, width, height)}`;
+        message = `**\`${executorName}\`** (${executorId}) rolledback the area between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**) on the **${canvases[targetId].ident}** canvas.\nThe area was rolledback to <t:${timestamp}:f>.\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(canvases[targetId].ident, x, y, width, height)}`;
         break;
       }
 
       // ---------- MODERATION PERMISSION ----------
       case 'makemod':
         color = Colors.PURPLE;
-        message = `**${executorName}** (${executorId}) has made **${targetName}** (${targetId}) a moderator.`;
+        message = `**\`${executorName}\`** (${executorId}) has made **\`${targetName}\`** (${targetId}) a moderator.`;
         command = `Make Moderator`; // Custom command name
         break;
       case 'revmod':
         color = Colors.RED;
-        message = `**${executorName}** (${executorId}) has removed moderator permissions from **${targetName}** (${targetId})!`;
+        message = `**\`${executorName}\`** (${executorId}) has removed moderator permissions from **\`${targetName}\`** (${targetId})!`;
         command = `Remove Moderator`; // Custom command name
         break;
       
@@ -464,7 +464,7 @@ export async function logModerationCommands({
       case 'popup': // "Falls" into the next case below
       case 'banner':
         color = Colors.YELLOW;
-        message = `**${executorName}** (${executorId}) has made an announcement.\nMessage: ${commandDescription}`;
+        message = `**\`${executorName}\`** (${executorId}) has made an announcement.\nMessage: ${commandDescription}`;
         command = `Announcement (${capitalizeFirstLetter(command)})`;
         break;
     }
@@ -473,7 +473,7 @@ export async function logModerationCommands({
     const modLogEmbed = new EmbedBuilder()
     .setColor(color)
     .setTitle(capitalizeFirstLetter(command))
-    .setDescription(message + (timestamp ? `\n**${executorName}** sent this command at <t:${Math.floor(timestamp / 1000)}:f>.` : `We do not know when **${executorName}** sent this command.`))
+    .setDescription(message + (timestamp ? `\n**\`${executorName}\`** sent this command at <t:${Math.floor(timestamp / 1000)}:f>.` : `We do not know when **\`${executorName}\`** sent this command.`))
     .setImage(commandFile ? 'attachment://image.png' : null);
 
     const form = new FormData(); // Creates a new FormData object for the request
