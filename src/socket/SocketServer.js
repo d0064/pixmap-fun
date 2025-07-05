@@ -291,6 +291,20 @@ class SocketServer {
       });
     });
 
+    socketEvents.on('canvasConfigUpdate', ({ canvasId, config }) => {
+      // Broadcast canvas configuration update to all connected clients
+      const data = JSON.stringify({ 
+        type: 'canvasConfigUpdate', 
+        canvasId, 
+        config 
+      });
+      this.wss.clients.forEach((client) => {
+        if (client.readyState === WebSocket.OPEN) {
+          client.send(data);
+        }
+      });
+    });
+
  //   socketEvents.on('rateLimitTrigger', (ip, blockTime) => {
  //     rateLimiter.forceTrigger(ip, blockTime);
  //     const amount = this.killAllWsByUerIp(ip);

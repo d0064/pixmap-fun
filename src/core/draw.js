@@ -11,7 +11,7 @@ import socketEvents from '../socket/socketEvents';
 import rankings from './Ranks';
 import { setPixelByOffset } from './setPixel';
 import isIPAllowed from './isAllowed';
-import canvases from './canvases';
+import { getCanvases } from './canvases';
 import { USE_MAILER } from './config';  // Add this import
 import { query } from '../data/sql/database'; // Import the database query function
 
@@ -98,7 +98,7 @@ export default async function drawByOffsets(
         }
         curReqIPs.set(ip, startTime);
 
-        const canvas = canvases[canvasId];
+        const canvas = getCanvases()[canvasId];
         if (!canvas || canvas.ed) {
             // canvas doesn't exist or is expired
             throw new Error(1);

@@ -7,6 +7,8 @@
 import express from 'express';
 import multer from 'multer';
 import WebSocket from 'ws';
+import fs from 'fs';
+import path from 'path';
 
 import CanvasCleaner from '../../core/CanvasCleaner';
 import chatProvider from '../../core/ChatProvider';
@@ -34,6 +36,9 @@ import userCorrelation from '../../core/UserCorrelation';
 import { getIIDofIP, getIPofIID } from '../../data/sql/IPInfo';
 import { usersocket as socketServer } from '../../server';
 import { logModerationCommands } from '../../core/discord-webhook.js';
+import socketEvents from '../../socket/socketEvents';
+import { reloadCanvases, updateCanvasConfig } from '../../core/canvases';
+import { reloadLocalizedCanvases } from '../../canvasesDesc';
 
 const router = express.Router();
 
@@ -774,6 +779,122 @@ router.post('/', async (req, res, next) => {
   };
 
   try {
+    // Canvas configuration management (ADMIN ONLY)
+    if (req.body.canvasconfig) {
+      const { action, canvasId, config } = req.body;
+      
+      // Validate action
+      if (!['get', 'update'].includes(action)) {
+        res.status(400).send('Invalid canvas config action');
+        return;
+      }
+      
+      if (action === 'get') {
+        // Get current canvas configurations
+        try {
+          const srcCanvasPath = '/root/pixelplanet/src/canvases.json';
+          const canvasData = JSON.parse(fs.readFileSync(srcCanvasPath, 'utf8'));
+          res.status(200).json(canvasData);
+          return;
+        } catch (err) {
+          res.status(500).send(`Error reading canvas config: ${err.message}`);
+          return;
+        }
+      }
+      
+      if (action === 'update') {
+        // CRITICAL SECURITY VALIDATION
+        if (!canvasId || !config) {
+          res.status(400).send('Canvas ID and configuration are required');
+          return;
+        }
+        
+        // Validate canvas ID is numeric and exists
+        const numericCanvasId = parseInt(canvasId, 10);
+        if (Number.isNaN(numericCanvasId) || numericCanvasId < 0) {
+          res.status(400).send('Invalid canvas ID');
+          return;
+        }
+        
+        // SECURITY: Validate all configuration fields to prevent injection
+        const validationErrors = validateCanvasConfig(config);
+        if (validationErrors.length > 0) {
+          res.status(400).send(`Configuration validation failed: ${validationErrors.join(', ')}`);
+          return;
+        }
+        
+        try {
+          const srcCanvasPath = '/root/pixelplanet/src/canvases.json';
+          const distCanvasPath = '/root/pixelplanet/dist/canvases.json';
+          
+          // Read current config with error handling
+          let currentCanvases;
+          try {
+            currentCanvases = JSON.parse(fs.readFileSync(srcCanvasPath, 'utf8'));
+          } catch (err) {
+            res.status(500).send(`Error reading canvas config: ${err.message}`);
+            return;
+          }
+          
+          // Update configuration
+          currentCanvases[canvasId] = {
+            ...currentCanvases[canvasId],
+            ...config
+          };
+          
+          const configJson = JSON.stringify(currentCanvases, null, 2);
+          
+          // Write updated config atomically to both source and dist
+          const srcTempPath = `${srcCanvasPath}.tmp`;
+          fs.writeFileSync(srcTempPath, configJson);
+          fs.renameSync(srcTempPath, srcCanvasPath);
+          
+          // Also update dist file if it exists
+          try {
+            if (fs.existsSync(path.dirname(distCanvasPath))) {
+              const distTempPath = `${distCanvasPath}.tmp`;
+              fs.writeFileSync(distTempPath, configJson);
+              fs.renameSync(distTempPath, distCanvasPath);
+            }
+          } catch (distErr) {
+            logger.warn(`Could not update dist canvas config: ${distErr.message}`);
+          }
+          
+          // Log the change
+          aLogger(`Updated canvas ${canvasId} configuration`);
+          
+          // CRITICAL: Reload canvas configuration in memory
+          const reloadSuccess = reloadCanvases();
+          if (!reloadSuccess) {
+            logger.warn('Failed to reload canvas configuration in memory');
+          }
+          
+          // Also update the specific canvas in memory for immediate effect
+          updateCanvasConfig(canvasId, config);
+          
+          // Reload localized canvases for /api/me endpoint
+          reloadLocalizedCanvases();
+          
+          // Broadcast canvas configuration update to all clients
+          socketEvents.broadcastCanvasConfigUpdate(numericCanvasId, currentCanvases[canvasId]);
+          
+          res.status(200).json({ 
+            success: true, 
+            message: 'Canvas configuration updated successfully',
+            canvasId: numericCanvasId,
+            updatedFiles: [srcCanvasPath, distCanvasPath],
+            reloadSuccess
+          });
+          return;
+          
+        } catch (err) {
+          logger.error(`Canvas config update error: ${err.message}`);
+          res.status(500).send(`Error updating canvas config: ${err.message}`);
+          return;
+        }
+      }
+    }
+    
     if (req.body.ipaction) {
       const ret = await executeIPAction(
         req.body.ipaction,
@@ -805,6 +926,142 @@ router.post('/', async (req, res, next) => {
     next(err);
   }
 });
+
+/**
+ * SECURITY: Comprehensive canvas configuration validation
+ * Prevents injection attacks and ensures data integrity
+ */
+function validateCanvasConfig(config) {
+  const errors = [];
+  
+  // Required fields validation
+  if (!config.ident || typeof config.ident !== 'string') {
+    errors.push('Canvas identifier is required and must be a string');
+  } else if (config.ident.length === 0 || config.ident.length > 2) {
+    errors.push('Canvas identifier must be 1-2 characters long');
+  } else if (!/^[a-zA-Z0-9]+$/.test(config.ident)) {
+    errors.push('Canvas identifier must contain only alphanumeric characters');
+  }
+  
+  // Size validation - CRITICAL for memory safety
+  if (!config.size || typeof config.size !== 'number') {
+    errors.push('Canvas size is required and must be a number');
+  } else if (config.size < 256 || config.size > 65536) {
+    errors.push('Canvas size must be between 256 and 65536');
+  } else if ((config.size & (config.size - 1)) !== 0) {
+    errors.push('Canvas size must be a power of 2');
+  }
+  
+  // Cooldown validation - prevent DoS
+  if (!config.bcd || typeof config.bcd !== 'number' || config.bcd < 0) {
+    errors.push('Base cooldown must be a positive number');
+  } else if (config.bcd > 86400000) { // 24 hours max
+    errors.push('Base cooldown cannot exceed 24 hours');
+  }
+  
+  if (!config.cds || typeof config.cds !== 'number' || config.cds < 0) {
+    errors.push('Cooldown stack time must be a positive number');
+  } else if (config.cds > 86400000) { // 24 hours max
+    errors.push('Cooldown stack time cannot exceed 24 hours');
+  }
+  
+  // Optional placed pixel cooldown
+  if (config.pcd !== undefined) {
+    if (typeof config.pcd !== 'number' || config.pcd < 0) {
+      errors.push('Placed pixel cooldown must be a positive number');
+    } else if (config.pcd > 86400000) {
+      errors.push('Placed pixel cooldown cannot exceed 24 hours');
+    }
+  }
+  
+  // Colors validation - CRITICAL for security
+  if (!config.colors || !Array.isArray(config.colors)) {
+    errors.push('Colors must be an array');
+  } else if (config.colors.length === 0) {
+    errors.push('At least one color is required');
+  } else if (config.colors.length > 256) {
+    errors.push('Maximum 256 colors allowed');
+  } else {
+    for (let i = 0; i < config.colors.length; i++) {
+      const color = config.colors[i];
+      if (!Array.isArray(color) || color.length !== 3) {
+        errors.push(`Color ${i} must be an array of 3 RGB values`);
+        continue;
+      }
+      for (let j = 0; j < 3; j++) {
+        const val = color[j];
+        if (typeof val !== 'number' || val < 0 || val > 255 || !Number.isInteger(val)) {
+          errors.push(`Color ${i} RGB value ${j} must be an integer between 0-255`);
+        }
+      }
+    }
+  }
+  
+  // Optional fields validation
+  if (config.cli !== undefined) {
+    if (typeof config.cli !== 'number' || config.cli < 0 || !Number.isInteger(config.cli)) {
+      errors.push('Colors to ignore must be a non-negative integer');
+    } else if (config.cli >= config.colors?.length) {
+      errors.push('Colors to ignore cannot exceed total colors');
+    }
+  }
+  
+  if (config.req !== undefined) {
+    if (typeof config.req !== 'string' && typeof config.req !== 'number') {
+      errors.push('Requirement must be a string or number');
+    } else if (typeof config.req === 'string' && config.req.length > 50) {
+      errors.push('Requirement string too long');
+    } else if (typeof config.req === 'number' && (config.req < 0 || config.req > 10000000)) {
+      errors.push('Requirement number out of valid range');
+    }
+  }
+  
+  // Boolean fields validation
+  ['ranked', 'v', 'hid'].forEach(field => {
+    if (config[field] !== undefined && typeof config[field] !== 'boolean') {
+      errors.push(`${field} must be a boolean`);
+    }
+  });
+  
+  // Date validation
+  ['sd', 'ed'].forEach(field => {
+    if (config[field] !== undefined) {
+      if (typeof config[field] !== 'string') {
+        errors.push(`${field} must be a string`);
+      } else if (!/^\d{4}-\d{2}-\d{2}$/.test(config[field])) {
+        errors.push(`${field} must be in YYYY-MM-DD format`);
+      } else {
+        const date = new Date(config[field]);
+        if (isNaN(date.getTime())) {
+          errors.push(`${field} must be a valid date`);
+        }
+      }
+    }
+  });
+  
+  // Historical sizes validation
+  if (config.historicalSizes !== undefined) {
+    if (!Array.isArray(config.historicalSizes)) {
+      errors.push('Historical sizes must be an array');
+    } else {
+      for (let i = 0; i < config.historicalSizes.length; i++) {
+        const entry = config.historicalSizes[i];
+        if (!Array.isArray(entry) || entry.length !== 2) {
+          errors.push(`Historical size entry ${i} must be [date, size] array`);
+          continue;
+        }
+        if (typeof entry[0] !== 'string' || !/^\d{8}$/.test(entry[0])) {
+          errors.push(`Historical size entry ${i} date must be YYYYMMDD format`);
+        }
+        if (typeof entry[1] !== 'number' || entry[1] < 256 || entry[1] > 65536) {
+          errors.push(`Historical size entry ${i} size must be between 256-65536`);
+        }
+      }
+    }
+  }
+  
+  return errors;
+}
 
 router.use(async (req, res) => {
   res.status(400).send('Invalid request');

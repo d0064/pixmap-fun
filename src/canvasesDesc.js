@@ -6,13 +6,13 @@
  */
 
 import assetWatcher from './core/fsWatcher';
-import canvases from './core/canvases';
+import { getCanvases } from './core/canvases';
 import ttag from './core/ttag';
 
 
 /* eslint-disable max-len */
 
-function getCanvases(t) {
+function getCanvasesWithTitles(t) {
   /*
    * add descriptions and titles of canvases here
    * Use the t tag and right `backquotes`
@@ -54,16 +54,16 @@ function getCanvases(t) {
    */
 
   const localizedCanvases = {};
-  const canvasKeys = Object.keys(canvases);
+  const canvasKeys = Object.keys(getCanvases());
 
   for (let i = 0; i < canvasKeys.length; i += 1) {
     const key = canvasKeys[i];
-    localizedCanvases[key] = { ...canvases[key] };
+    localizedCanvases[key] = { ...getCanvases()[key] };
     localizedCanvases[key].desc = canvasDesc[key]
-      || canvases[key].desc
+      || getCanvases()[key].desc
       || `Canvas ${key}`;
     localizedCanvases[key].title = canvasTitles[key]
-      || canvases[key].title
+      || getCanvases()[key].title
       || `Canvas ${key}`;
   }
 
@@ -74,7 +74,7 @@ function translateCanvases() {
   const parsedCanvases = {};
   const langs = Object.keys(ttag);
   langs.forEach((lang) => {
-    parsedCanvases[lang] = getCanvases(ttag[lang].t);
+    parsedCanvases[lang] = getCanvasesWithTitles(ttag[lang].t);
   });
   return parsedCanvases;
 }
@@ -84,6 +84,15 @@ let lCanvases = translateCanvases();
 assetWatcher.onChange(() => {
   lCanvases = translateCanvases();
 });
+
+/**
+ * Reload localized canvases when canvas configuration is updated
+ * Called from admin tools after canvas config changes
+ */
+export function reloadLocalizedCanvases() {
+  lCanvases = translateCanvases();
+  console.log('Localized canvases reloaded successfully');
+}
 
 export default function getLocalizedCanvases(lang = 'en') {
   return lCanvases[lang] || lCanvases.en;

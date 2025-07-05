@@ -35,6 +35,7 @@ import {
   fetchMe,
 } from '../store/actions/thunks';
 import { shardHost } from '../store/actions/fetch';
+import { pAlert } from '../store/actions';
 
 class SocketClient {
   store = null;
@@ -260,16 +261,29 @@ class SocketClient {
         const json = JSON.parse(message);
         if (json.type === 'announcement') {
           // Only show for connected users, only on event
-          const { message: msg, username, announceType, createdAt } = json;
+          const {
+            message: msg,
+            username,
+            announceType,
+            createdAt,
+          } = json;
           let title = 'Announcement';
           if (username) title += ` from ${username}`;
           let btn = 'Close';
-          this.store.dispatch(require('../store/actions').pAlert(
+          this.store.dispatch(pAlert(
             title,
             msg,
             announceType === 'popup' ? 'info' : 'info',
-            btn
+            btn,
           ));
+          return;
+        }
+        
+        if (json.type === 'canvasConfigUpdate') {
+          // Handle canvas configuration update
+          console.log('Canvas configuration updated, reloading user data...');
+          // Reload user data to get updated canvas configurations
+          this.store.dispatch(fetchMe());
           return;
         }
       }

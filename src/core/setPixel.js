@@ -8,7 +8,7 @@ import {
   getOffsetOfPixel,
 } from './utils';
 import pixelCache from './PixelCache';
-import canvases from './canvases';
+import { getCanvases } from './canvases';
 
 
 /**
@@ -47,7 +47,7 @@ export function setPixelByCoords(
   y,
   z = null,
 ) {
-  const canvasSize = canvases[canvasId].size;
+  const canvasSize = getCanvases()[canvasId].size;
   const [i, j] = getChunkOfPixel(canvasSize, x, y, z);
   const offset = getOffsetOfPixel(canvasSize, x, y, z);
   setPixelByOffset(canvasId, color, i, j, offset);

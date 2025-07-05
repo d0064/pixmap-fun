@@ -287,6 +287,15 @@ class SocketEvents extends EventEmitter {
   broadcastAnnouncement(message, username) {
     this.emit('announcement', { message, username });
   }
+
+  /*
+   * broadcast canvas configuration update to all users
+   * @param canvasId canvas identifier
+   * @param config updated canvas configuration
+   */
+  broadcastCanvasConfigUpdate(canvasId, config) {
+    this.emit('canvasConfigUpdate', { canvasId, config });
+  }
 }
 
 export default SocketEvents;
