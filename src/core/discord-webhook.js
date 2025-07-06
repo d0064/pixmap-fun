@@ -491,79 +491,10 @@ export async function logModerationCommands({
     axios.post(DISCORD_HOOK_MLOG, form, {
       headers: form.getHeaders(),
     })
-    .then(res => console.log('Sent Webhook message successfully:', res.data))
+    .then(res => console.log('Sent Webhook message successfully:', res?.data?.embeds?.[0]?.title ?? 'in the #mod-logs channel'))
     .catch(err => console.error('Error sending webhook:', err.response?.data || err.message));
 
   } catch (error) {
     console.error(`Error occured while logging a moderation command: ${error.message}\n${error.stack}`);
-  }
-}
-
-/** Logs server commands/status to a Discord channel using a Webhook.
- * All parameters default to empty strings!
- * @param {string} command - The command/status that triggered this function
- * @param {*} [commandFile] - Any related image as a Buffer. Preferably a PNG Buffer
- * @param {string} [timestamp] - The time the command/status triggered
- */
-export async function logServerCommands({
-  command = '',
-  commandFile = null,
-  timestamp = ''
-} = {}) {
-
-  // If the secret of "Discord Webhook Server Log" is NOT a populated string...
-  // Note: NOT string, NOR empty string
-  if (!(typeof DISCORD_HOOK_SLOG === 'string') && !(DISCORD_HOOK_SLOG.length > 0)) {
-    console.warn(`logServerCommands() was called, but the Webhook secret is empty or missing!`);
-    return; // Kills itself
-  }
-
-  // Fail silently if any required parameters were not passed in
-  if (command === '') {
-    console.error(`logServerCommands() was called, but the "command" is not defined!`);
-    return; // Kills itself
-  }
-
-  try {
-
-    let color = Colors.BLACK; // Default color for the embed
-    let message = `A server command was executed/triggered. We do not know what the command/trigger was...`; // Default message
-
-    // Different messages based on the command executed
-    // TODO: Eventually move this to where logModerationCommands() is called
-    switch (command) {
-      case 'build':
-        color = Colors.WHITE;
-        message = `The server is building!`;
-        break;
-    }
-
-    // Constructs the embed
-    const serverLogEmbed = new EmbedBuilder()
-    .setColor(color)
-    .setTitle(capitalizeFirstLetter(command))
-    .setDescription(message + (timestamp ? `\nThis occured at <t:${Math.floor(timestamp / 1000)}:f>.` : `We do not know when this occured.`))
-    .setImage(commandFile ? 'attachment://image.png' : null);
-
-    const form = new FormData(); // Creates a new FormData object for the request
-
-    // Appends a file structure to the FormData only if commandFile has a Buffer
-    // https://discordjs.guide/popular-topics/embeds.html#attaching-images
-    if (commandFile) {form.append('file', Buffer.from(commandFile), 'image.png');}
-
-    // Appends the JSON payload (of the embed) to the FormData
-    form.append('payload_json', JSON.stringify({
-      embeds: [serverLogEmbed.toJSON()]
-    }));
-
-    // POSTs the FormData to the Discord Webhook
-    axios.post(DISCORD_HOOK_SLOG, form, {
-      headers: form.getHeaders(),
-    })
-    .then(res => console.log('Sent Webhook message successfully:', res.data))
-    .catch(err => console.error('Error sending webhook:', err.response?.data || err.message));
-
-  } catch (error) {
-    console.error(`Error occured while logging a server command: ${error.message}\n${error.stack}`);
   }
 }
