@@ -80,6 +80,7 @@ function isAreaEmpty(ctx, x, y, width, height, enableLogs) {
  * @param {number} [textY=180*0.6] - Y coordinate of the text. Default is 60% of the image height.
  * @param {number} [textCoordDeviation=0.45] - Deviation of the text from the middle of the image as a decimal percentage. Default is 0.45.
  * @param {number} [letterOffScreenMaxLimit=0.33] - Maximum allowed width of a letter being off-screen as a decimal percentage. Default is 0.33.
+ * @param {number} [offsetLetterWidthDeviation=0.3] - Maximum allowed randomized horizontal movement of a letter as a decimal percentage of the letter's width. I.e. '0.3' means the letter can randomly change it's X position by +-30% the width of the letter. Default is 0.3.
  * @param {number} [noiseAlpha=0.3] - Alpha value for the noise layer as a decimal percentage. Default is 0.3.
  * @param {number} [textHueDeviation=30] - Hue deviation for the text color from the background as degrees. Default is 30.
  * @param {number} [captchaLength=5+Math.round(Math.random())] - Length of the captcha text. Default is 5 with a 50% chance of being 6.
@@ -95,12 +96,14 @@ export default async function generateCaptcha({
   textX=300*0.2, textY=180*0.6,
   textCoordDeviation=0.45,
   letterOffScreenMaxLimit=0.33,
+  offsetLetterWidthDeviation=0.3,
   noiseAlpha=0.3,
   textHueDeviation=30,
   captchaLength=5+Math.round(Math.random()),
   shapeCount = 50,
   fontFolderDir='./captcha-Swing-Fonts',
-  enableLogs=false} = {}) {
+  enableLogs=false
+} = {}) {
 
   try {
   
@@ -220,7 +223,7 @@ export default async function generateCaptcha({
       log(metrics.width, 'info', enableLogs);
       //console.dir(metrics, { depth: null });
 
-      const offsetLetterWidth = metrics.width * 0.3;
+      const offsetLetterWidth = metrics.width * offsetLetterWidthDeviation; // The maximum horizontal deviation of the letter. This is a fraction of it's width. E.g. if offsetLetterWidthDeviation = 0.3, the letter can randomize it's X position up to 30% it's width. In other words, the maximum overlap between letters is ~60%
       //console.log(offsetLetterWidth);
 
       let offsetX = (Math.random() * (offsetLetterWidth*2)) - offsetLetterWidth;

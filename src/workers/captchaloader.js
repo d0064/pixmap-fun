@@ -81,6 +81,8 @@ parentPort.on('message', async (msg) => {
             fonts: ["Arial", "Consolas", "Courier New", "Times New Roman"],
             textX: 300*0.2, textY: 180*0.6,
             textCoordDeviation: 0.3,
+            letterOffScreenMaxLimit: 0.33,
+            offsetLetterWidthDeviation: 0.2,
             noiseAlpha: 0.25,
             textHueDeviation: 30,
             captchaLength: 5+Math.round(Math.random()),
