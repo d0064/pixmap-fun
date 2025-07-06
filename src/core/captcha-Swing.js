@@ -79,6 +79,7 @@ function isAreaEmpty(ctx, x, y, width, height, enableLogs) {
  * @param {number} [textX=300*0.2] - X coordinate of the text. Default is 20% of the image width.
  * @param {number} [textY=180*0.6] - Y coordinate of the text. Default is 60% of the image height.
  * @param {number} [textCoordDeviation=0.45] - Deviation of the text from the middle of the image as a decimal percentage. Default is 0.45.
+ * @param {number} [letterOffScreenMaxLimit=0.33] - Maximum allowed width of a letter being off-screen as a decimal percentage. Default is 0.33.
  * @param {number} [noiseAlpha=0.3] - Alpha value for the noise layer as a decimal percentage. Default is 0.3.
  * @param {number} [textHueDeviation=30] - Hue deviation for the text color from the background as degrees. Default is 30.
  * @param {number} [captchaLength=5+Math.round(Math.random())] - Length of the captcha text. Default is 5 with a 50% chance of being 6.
@@ -93,6 +94,7 @@ export default async function generateCaptcha({
   fonts=["Arial", "Consolas", "Courier New", "Times New Roman"],
   textX=300*0.2, textY=180*0.6,
   textCoordDeviation=0.45,
+  letterOffScreenMaxLimit=0.33,
   noiseAlpha=0.3,
   textHueDeviation=30,
   captchaLength=5+Math.round(Math.random()),
@@ -221,8 +223,21 @@ export default async function generateCaptcha({
       const offsetLetterWidth = metrics.width * 0.3;
       //console.log(offsetLetterWidth);
 
-      const offsetX = (Math.random() * (offsetLetterWidth*2)) - offsetLetterWidth;
-      const offsetY = (Math.random() * (offsetLetterWidth*2)) - offsetLetterWidth;
+      let offsetX = (Math.random() * (offsetLetterWidth*2)) - offsetLetterWidth;
+      let offsetY = (Math.random() * (offsetLetterWidth*2)) - offsetLetterWidth;
+
+      const letterOffScreen = (textX + offsetX + metrics.width - imageSizeX) / metrics.width; // Percenatge of the width of the letter that is off-screen
+        
+      if (letterOffScreen > letterOffScreenMaxLimit) {
+        log(`The letter is ${(letterOffScreen*100).toString().slice(0,5)}% out of frame!`, 'info', enableLogs);
+        log(`The letter needs to be shifted ${(letterOffScreen - letterOffScreenMaxLimit)*metrics.width} (${((letterOffScreen - letterOffScreenMaxLimit)*100).toString().slice(0,5)}%)`, 'info', enableLogs);
+        
+        // Forces the letter back into the viewbox/canvas
+        offsetX = -1*((letterOffScreen - letterOffScreenMaxLimit)*metrics.width);
+
+        // Forces the letter to be above or below the previous letter (so they don't "crash" into each other)
+        offsetY += ((textY + offsetY) > (imageSizeY/2)) ? -1*metrics.actualBoundingBoxAscent : metrics.actualBoundingBoxAscent;
+      }
 
       // Displaced coords to draw the letter at
       const displaceX = textX + offsetX;
@@ -242,26 +257,27 @@ export default async function generateCaptcha({
 
       textCtx.restore(); // Save-scum
 
-      /* Shows dots on letters
-      const rotatedCenter = rotatePoint(centerX, centerY, angle);
-      const rotatedDisplace = rotatePoint(displaceX, displaceY, angle);
-      const rotatedCorner = rotatePoint(displaceX + metrics.width, displaceY - metrics.actualBoundingBoxAscent, angle);
+      // Shows dots on letters
+      if (enableLogs) {
+        const rotatedCenter = rotatePoint(centerX, centerY, angle);
+        const rotatedDisplace = rotatePoint(displaceX, displaceY, angle);
+        const rotatedCorner = rotatePoint(displaceX + metrics.width, displaceY - metrics.actualBoundingBoxAscent, angle);
 
-      textCtx.beginPath();
-      textCtx.arc(rotatedCenter.x, rotatedCenter.y, 3, 0, Math.PI*2);
-      textCtx.fillStyle = 'red';
-      textCtx.fill();
-      textCtx.beginPath();
-      textCtx.arc(rotatedDisplace.x, rotatedDisplace.y, 3, 0, Math.PI*2);
-      textCtx.fillStyle = 'blue';
-      textCtx.fill();
-      textCtx.beginPath();
-      textCtx.arc(rotatedCorner.x, rotatedCorner.y, 3, 0, Math.PI*2);
-      textCtx.fillStyle = 'green';
-      textCtx.fill();
-      textCtx.fillStyle = gradientTxt;
-      */
-
+        textCtx.beginPath();
+        textCtx.arc(rotatedCenter.x, rotatedCenter.y, 3, 0, Math.PI*2);
+        textCtx.fillStyle = 'red';
+        textCtx.fill();
+        textCtx.beginPath();
+        textCtx.arc(rotatedDisplace.x, rotatedDisplace.y, 3, 0, Math.PI*2);
+        textCtx.fillStyle = 'blue';
+        textCtx.fill();
+        textCtx.beginPath();
+        textCtx.arc(rotatedCorner.x, rotatedCorner.y, 3, 0, Math.PI*2);
+        textCtx.fillStyle = 'green';
+        textCtx.fill();
+        textCtx.fillStyle = gradientTxt;
+      }
+      
       textX += metrics.width;
     }
 
@@ -317,20 +333,22 @@ export default async function generateCaptcha({
       
       shapeCtx.restore(); // Restore state
 
-      /* Shows dots on shapes
-      shapeCtx.beginPath();
-      shapeCtx.arc(x - (shapeSize / 2), y - (shapeSize / 2), 3, 0, Math.PI*2);
-      shapeCtx.fillStyle = 'red';
-      shapeCtx.fill();
-      shapeCtx.beginPath();
-      shapeCtx.arc(x - (shapeSize*2), y + shapeSize, 3, 0, Math.PI*2);
-      shapeCtx.fillStyle = 'blue';
-      shapeCtx.fill();
-      shapeCtx.beginPath();
-      shapeCtx.arc(x + shapeSize, y - (shapeSize*2), 3, 0, Math.PI*2);
-      shapeCtx.fillStyle = 'green';
-      shapeCtx.fill();
-      shapeCtx.fillStyle = gradientTxt;*/
+      // Shows dots on shapes
+      if (enableLogs) {
+        shapeCtx.beginPath();
+        shapeCtx.arc(x - (shapeSize / 2), y - (shapeSize / 2), 3, 0, Math.PI*2);
+        shapeCtx.fillStyle = 'red';
+        shapeCtx.fill();
+        shapeCtx.beginPath();
+        shapeCtx.arc(x - (shapeSize*2), y + shapeSize, 3, 0, Math.PI*2);
+        shapeCtx.fillStyle = 'blue';
+        shapeCtx.fill();
+        shapeCtx.beginPath();
+        shapeCtx.arc(x + shapeSize, y - (shapeSize*2), 3, 0, Math.PI*2);
+        shapeCtx.fillStyle = 'green';
+        shapeCtx.fill();
+        shapeCtx.fillStyle = gradientTxt;
+      }
     }
 
 
