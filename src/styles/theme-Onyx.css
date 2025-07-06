@@ -278,7 +278,7 @@ li.chatmsg {
 }
 
 /* Changes background of chat messages from moderators that also ping the user */
-.msgcont:has(.ping):has(.chat-mod):not(.chat-author) {
+.msgcont:has(.chat-mod):has(.ping):not(.chat-author) {
     background: linear-gradient(to right, rgba(255, 165, 0, 0.3), rgba(255, 0, 0, 0.3));
 }
 
