@@ -107,6 +107,7 @@ export class ChatProvider {
       a -> [a\\@]
       e -> [e3]
       g/b/q/p -> [gbqp]
+      y/ie -> (?:[y]+|[il1!\\|]+[e3]+)
     */
     this.fullSubstitutions = {
       '[nm]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[il1!\\|o0])+[gbqp]+[gbqp]*(?:[a\\@]+.*|[e3h]*[rl]+.*|[u]+[r]+.*)*[s\\$e]*(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])*': 'i am dumb', // Nigger
@@ -123,6 +124,8 @@ export class ChatProvider {
       '[t]+[r]+[a\\@]+[n]+[n]*(?:[y]+|[il1!\\|]+[e3]+)[s\\$]*': 'Chameleon', // Tranny
       '[b]+[il1!\\|]+[m]+[b]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[s\\$]*': 'Woodchuck', // Bimbo
       '[c]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[u]+[gbqp]+[a\\@]+[r]+[s\\$]*': 'Platypus', // Cougar
+      '[gbqp]+[u]+[s\\$]+[s\\$]*(?:[y]+|[il1!\\|]+[e3]+)[s\\$]*': 'Otter', // Pussy
+      '[c]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[y]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+[t]+[e3]+[s\\$]*': 'Coyote', // Gypsy
       '[c]+[a\\@]+[n]+[v]+[a\\@]+[s\\$]+[il1!\\|]+[a\\@]+[n]+[d]+(?:[\\.]*[n]+[e3]+[t]+)*': '[DOMAIN #2 BLOCKED]', // canvasland.net
       '[p]+[il1!\\|]+[x]+[e3]+[il1!\\|]+[d]+[a\\@]+[y]+(?:[s\\$]*|[\\.]*[n]+[e3]+[t]+)*': '[DOMAIN #3 BLOCKED]', // pixeldays.fun
       '[gbqp]+[r]+[a\\@]+[b]+[il1!\\|]+[i]+[f]+[y]+(?:[\\.]*[l]+[i]+[n]+[k]+)*': '[DOMAIN #4 BLOCKED]' // grabify.link
