@@ -193,6 +193,7 @@ const Chat = () => {
             name="info"
             country="xx"
             msg={t`Start chatting here`}
+            ownName={ownName}
           />
           )
         }
@@ -208,6 +209,7 @@ const Chat = () => {
                 factionTag={message[5]}
                 key={message[6]}
                 openCm={openUserCm}
+                ownName={ownName}
               />
             )))
         }

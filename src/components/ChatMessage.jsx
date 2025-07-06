@@ -10,10 +10,9 @@ import {
 import { selectIsDarkMode } from '../store/selectors/gui';
 import { parseParagraph } from '../core/MarkdownParser';
 
-
-
 function ChatMessage({
   name,
+  ownName,
   uid,
   country,
   msg,
@@ -24,17 +23,27 @@ function ChatMessage({
   const isDarkMode = useSelector(selectIsDarkMode);
   const refEmbed = useRef();
 
-  const isInfo = (name === 'info');
-  const isEvent = (name === 'event');
-  let className = 'msg';
-  if (isInfo) {
+  let className = 'msg'; // This is a message, so add the 'msg' class
+
+  // Add classes based on who sent the message
+  if (name === 'info') {
     className += ' info';
-  } else if (isEvent) {
+  } else if (name === 'event') {
     className += ' event';
-  } else if (msg.charAt(0) === '>') {
+  } else if (name == ownName) {
+    className += ' chat-author';
+  }
+
+  // Add classes based on the first character of the message
+  if (msg.charAt(0) === '>') {
     className += ' greentext';
   } else if (msg.charAt(0) === '<') {
     className += ' redtext';
+  }
+
+  // Add classes based on the country of the message
+  if (country == 'zz') {
+    className += ' chat-mod';
   }
 
   // Only show faction tag if it's a non-empty, non-whitespace string
@@ -52,7 +61,7 @@ function ChatMessage({
     <li className="chatmsg" ref={refEmbed}>
       <div className="msgcont">
         <span className={className}>
-          {(!isInfo && !isEvent) && (
+          {(!className.includes('info') && !className.includes('event')) && (
             <React.Fragment key="name">
               <img
                 className="chatflag"
