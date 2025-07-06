@@ -420,7 +420,7 @@ export async function logModerationCommands({
         const [width, height] = commandDescription.split(','); // Retrieve data from commandDescription. Ignores all data after the first two CSV
         const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
         const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
-        message = `**\`${executorName}\`** (${executorId}) has activated the **${command}** canvas cleaner on the **${targetId}** canvas.\n The canvas cleaner is running between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**).\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(targetId, x, y, width, height)}`;
+        message = `**\`${executorName}\`** (${executorId}) has activated the **${command}** canvas cleaner on the **${canvases[targetId].ident}** canvas.\n The canvas cleaner is running between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**).\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(canvases[targetId].ident, x, y, width, height)}`;
         command = `Canvas Cleaner (${capitalizeFirstLetter(command)})`; // Custom command name
         break;
       }
@@ -431,7 +431,7 @@ export async function logModerationCommands({
         const targetColorRGB = canvases[targetId].colors[targetColor]; // Target Color Array RGB
         const x = parseInt(coordinates.substring(0, coordinates.indexOf('_'))); // Canvas top left X coordinate
         const y = parseInt(coordinates.substring(coordinates.indexOf('_') + 1)); // Canvas top left Y coordinate
-        message = `**\`${executorName}\`** (${executorId}) replaced the RGB color **${sourceColorRGB}** (#${sourceColor}) with **${targetColorRGB}** (#${targetColor}) between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**) on the **${canvases[targetId].ident}** canvas.\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(targetId, x, y, width, height)}`;
+        message = `**\`${executorName}\`** (${executorId}) replaced the RGB color **${sourceColorRGB}** (#${sourceColor}) with **${targetColorRGB}** (#${targetColor}) between (**${x}**, **${y}**) and (**${x + parseInt(width)}**, **${y + parseInt(height)}**) on the **${canvases[targetId].ident}** canvas.\nThe area has a width of **${width}** pixels, a height of **${height}** pixels, and is **${width*height}** total pixels.\n${linkToCanvas(canvases[targetId].ident, x, y, width, height)}`;
         command = `Canvas Cleaner (Replace Color)`;  // Custom command name
         commandFile = imageCreate_ReplaceColor(sourceColorRGB, targetColorRGB, 100); // Creates the image for "Replace Color"
         break;
