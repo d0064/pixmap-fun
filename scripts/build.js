@@ -393,8 +393,15 @@ async function build() {
   console.log(`Finished building in ${(Date.now() - st) / 1000}s`);
 }
 
+// Private log
 discordWebhook.logServerCommands({
   command: 'build',
+  timestamp: new Date()
+});
+
+// Public log
+discordWebhook.logServerCommands({
+  command: 'public-build',
   timestamp: new Date()
 });
 

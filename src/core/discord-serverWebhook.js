@@ -6,6 +6,8 @@ const fs = require('fs');
 const ecosystem = fs.readFileSync('/root/pixelplanet/deployment/example-ecosystem.yml', 'utf-8'); // Retrieve ecosystem
 let DISCORD_HOOK_SLOG = ecosystem.match(/DISCORD_HOOK_SLOG:\s*'([^']+)'/); // Find all matches for this value
 DISCORD_HOOK_SLOG = DISCORD_HOOK_SLOG ? DISCORD_HOOK_SLOG[1] : false; // Assign the value, or assign false if nothing was found
+let DISCORD_HOOK_NOTIFY_ON_RESTART = ecosystem.match(/DISCORD_HOOK_NOTIFY_ON_RESTART:\s*'([^']+)'/); // Find all matches for this value
+DISCORD_HOOK_NOTIFY_ON_RESTART = DISCORD_HOOK_NOTIFY_ON_RESTART ? DISCORD_HOOK_NOTIFY_ON_RESTART[1] : false; // Assign the value, or assign false if nothing was found
 let DISCORD_LOGGING_ENABLED = ecosystem.match(/DISCORD_LOGGING_ENABLED:\s*'([^']+)'/); // Find all matches for this value
 DISCORD_LOGGING_ENABLED = DISCORD_LOGGING_ENABLED ? DISCORD_LOGGING_ENABLED[1] : ''; // Assign the value, or assign '' if nothing was found
 
@@ -89,6 +91,11 @@ async function logServerCommands({
         color = Colors.WHITE;
         message = `The server is building!`;
         break;
+      case 'public-build':
+        color = Colors.GREEN;
+        message = `The server is restarting!`;
+        command = 'restarting';
+        break;
     }
 
     // Constructs the embed
@@ -109,12 +116,27 @@ async function logServerCommands({
       embeds: [serverLogEmbed.toJSON()]
     }));
 
-    // POSTs the FormData to the Discord Webhook
-    axios.post(DISCORD_HOOK_SLOG, form, {
-      headers: form.getHeaders(),
-    })
-    .then(res => console.log('Sent Webhook message successfully:', res.data))
-    .catch(err => console.error('Error sending webhook:', err.response?.data || err.message));
+    command = command == 'restarting' ? 'public-build' : command;
+
+    if (command != 'public-build') {
+      // POSTs the FormData to the Discord Webhook
+      await axios.post(DISCORD_HOOK_SLOG, form, {
+        headers: form.getHeaders(),
+      })
+      .then(res => console.log('Sent Webhook message successfully:', res.data))
+      .catch(err => console.error('Error sending webhook:', err.response?.data || err.message));
+    }
+
+    // If the secret of "Discord Webhook Server Log" is a populated string...
+    if ((command == 'public-build') && (typeof DISCORD_HOOK_NOTIFY_ON_RESTART === 'string') && (DISCORD_HOOK_NOTIFY_ON_RESTART.length > 0)) {
+      
+      // POST to the public notification Webhook
+      await axios.post(DISCORD_HOOK_NOTIFY_ON_RESTART, form, {
+        headers: form.getHeaders(),
+      })
+      .then(res => console.log('Sent Webhook message successfully:', res.data))
+      .catch(err => console.error('Error sending webhook:', err.response?.data || err.message));
+    }
 
   } catch (error) {
     console.error(`Error occured while logging a server command: ${error.message}\n${error.stack}`);
