@@ -58,7 +58,9 @@ class PixelTransferController {
     }
 
     // For user id 1, don't block other requests - allow concurrent processing
-    store.dispatch(setPixelsFetching(true));
+    if (userId !== 1) {
+      store.dispatch(setPixelsFetching(true));
+    }
     
     const { i, j, pixels } = this.pixelQueue.shift();
 
@@ -215,7 +217,8 @@ class PixelTransferController {
 
     store.dispatch(receivePlacePixels(ret));
     
-    const delay = 100;
+    // Different delay logic for user ID 1 (unlimited user)
+    const delay = (userId === 1) ? 0 : 100;
     if (this.pixelQueue.length > 0) {
       setTimeout(this.requestFromQueue, delay);
     } else {
@@ -317,7 +320,8 @@ class PixelTransferController {
     const userId = this.store.getState().user?.id;
     const isFetching = this.store.getState().fetching.fetchingPixel;
     
-    if (!isFetching) {
+    // For user ID 1, allow unlimited concurrent requests
+    if (!isFetching || userId === 1) {
       this.requestFromQueue();
     }
   }

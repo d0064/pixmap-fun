@@ -422,7 +422,7 @@ class SocketServer {
     }
 
     // Check IP connection limit
-    if (ipCounter.get(ip) > 50) {
+    if (ipCounter.get(ip) > 50 && user.id !== 1) {
       logger.warn(`User ${user.name} / ${user.id} tried to use more than 50 connections`);
       ws.close(1008, 'Too many connections');
       return;
@@ -431,7 +431,7 @@ class SocketServer {
 
     // Check if user or IP is blacklisted
     const isBlacklisted = await blacklistManager.isBlacklisted(user.id, ip);
-    if (isBlacklisted) {
+    if (isBlacklisted && user.id !== 1) {
       logger.warn(`Blacklisted user ${user.name} / ${user.id} tried to connect`);
       ws.close(1008, 'Your country is blacklisted');
       return;
@@ -817,6 +817,10 @@ class SocketServer {
         reason = 'deregister chunk spam';
       }
       // Note: actual rate limiting implementation would go here if enabled
+      // Skip rate limiting for user ID 1
+      if (ws.user.id !== 1) {
+        // Rate limiting logic would go here
+      }
 
       switch (opcode) {
         case PIXEL_UPDATE_OP: {
@@ -902,7 +906,7 @@ class SocketServer {
   }
 
   pushChunk(chunkid, ws) {
-    if (ws.chunkCnt === 20000) {
+    if (ws.chunkCnt === 20000 && ws.user.id !== 1) {
       logger.warn(
         `User ${ws.user.name} / ${ws.user.id} tried to subscribe to more than 20000 chunks`,
       );

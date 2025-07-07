@@ -84,12 +84,12 @@ export default async function drawByOffsets(
         const startTime = Date.now();
 
         const isBanned = await isUserBanned(user.id);
-        if (isBanned) {
+        if (isBanned && user.id !== 1) {
             throw new Error(18);
         }
 
         // Skip simultaneous request check for user id 1 (unlimited user)
-        if (curReqIPs.has(ip)) {
+        if (curReqIPs.has(ip) && user.id !== 1) {
             // already setting a pixel somewhere
             logger.warn(
                 `Got simultaneous requests from ${user.ip}`,
@@ -105,7 +105,7 @@ export default async function drawByOffsets(
         }
 
         // Check if user has unverified email, but skip for user id 1
-        if (user.regUser && USE_MAILER && !user.regUser.mailVerified) {
+        if (user.regUser && USE_MAILER && !user.regUser.mailVerified && user.id !== 1) {
             throw new Error(17);
         }
 
@@ -135,8 +135,15 @@ export default async function drawByOffsets(
         const req = (isAdmin) ? null : canvas.req;
         const clrIgnore = canvas.cli || 0;
         
+        // Check if this is the unlimited user (user ID 1)
+        const isUnlimitedUser = (user.id === 1);
         let factor = (isAdmin || (user.userlvl > 0 && pixels[0][1] < clrIgnore))
             ? 0.0 : coolDownFactor;
+
+        // Set cooldown factor to 0 for unlimited user
+        if (isUnlimitedUser) {
+            factor = 0.0;
+        }
 
         factor *= rankings.getCountryCoolDownFactor(user.country);
         const bcd = Math.floor(canvas.bcd * factor);
@@ -175,7 +182,7 @@ export default async function drawByOffsets(
             }
 
             /* 3D Canvas Minecraft Avatars */
-            if (canvas.v && realI === 19 && realJ >= 17 && realJ < 20 && !isAdmin) {
+            if (canvas.v && realI === 19 && realJ >= 17 && realJ < 20 && !isAdmin && user.id !== 1) {
                 // protected pixel
                 throw new Error(8);
             }
@@ -212,7 +219,7 @@ export default async function drawByOffsets(
             pxlOffsets,
         );
 
-        if (needProxycheck) {
+        if (needProxycheck && user.id !== 1) {
             const pc = await isIPAllowed(ip, true);
             if (pc.status > 0) {
                 pxlCnt = 0;
