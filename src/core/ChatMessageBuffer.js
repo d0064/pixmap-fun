@@ -66,13 +66,15 @@ class ChatMessageBuffer {
     if (message.length > 200) {
       return;
     }
-    Message.create({
+    // Create the message in database and get the ID
+    const dbMessage = await Message.create({
       name,
       flag,
       message,
       cid,
       uid,
     });
+    
     Channel.update({
       lastMessage: Sequelize.literal('CURRENT_TIMESTAMP'),
     }, {
@@ -92,6 +94,7 @@ class ChatMessageBuffer {
       flag,
       sendapi,
       factionTag,
+      dbMessage.id, // Pass the database message ID
     );
   }
 
@@ -102,6 +105,7 @@ class ChatMessageBuffer {
     uid,
     flag,
     factionTag = null,
+    messageId = null, // Add messageId parameter
   ) {
     const messages = this.buffer.get(cid);
     if (messages) {
@@ -112,6 +116,7 @@ class ChatMessageBuffer {
         uid,
         Math.round(Date.now() / 1000),
         factionTag,
+        messageId, // Add messageId as the 7th element (index 6)
       ]);
     }
   }
@@ -119,6 +124,7 @@ class ChatMessageBuffer {
   static async getMessagesFromDatabase(cid, limit = 200) {
     const messagesModel = await Message.findAll({
       attributes: [
+        'id',
         'message',
         'uid',
         'name',
@@ -138,6 +144,7 @@ class ChatMessageBuffer {
     while (i > 0) {
       i -= 1;
       const {
+        id,
         message,
         uid,
         name,
@@ -155,6 +162,7 @@ class ChatMessageBuffer {
         uid,
         ts,
         factionTag, // Add faction tag as 6th element
+        id, // Add message ID as 7th element (index 6)
       ]);
     }
     return messages;

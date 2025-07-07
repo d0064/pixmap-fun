@@ -278,8 +278,8 @@ export async function requestChatMessages(cid) {
   );
   // timeout in order to not spam api requests and get rate limited
   if (response.ok) {
-    const { history } = await response.json();
-    return history;
+    const data = await response.json();
+    return data; // Return full response object instead of just history
   }
   return null;
 }

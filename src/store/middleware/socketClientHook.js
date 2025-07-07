@@ -43,6 +43,16 @@ export default (store) => (next) => (action) => {
       break;
     }
 
+    case 's/REQ_CHAT_REACTION': {
+      const {
+        messageId,
+        emoji,
+        channelId,
+      } = action;
+      SocketClient.sendReaction(messageId, emoji, channelId);
+      break;
+    }
+
     case 'RELOAD_URL':
     case 's/SELECT_CANVAS':
     case 's/REC_ME': {

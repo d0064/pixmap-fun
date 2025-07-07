@@ -14,7 +14,7 @@ import {
     getIPofIID,
 } from '../data/sql/IPInfo';
 import {
-  Channel, RegUser, UserChannel, Message,
+  Channel, RegUser, UserChannel, Message, Reaction,
 } from '../data/sql';
 import { findIdByNameOrId } from '../data/sql/RegUser';
 import ChatMessageBuffer from './ChatMessageBuffer';
@@ -68,6 +68,7 @@ export class ChatProvider {
     this.chatMessageBuffer = new ChatMessageBuffer(socketEvents);
     this.clearOldMessages = this.clearOldMessages.bind(this);
     this.channelCooldowns = {}; // Track cooldowns per channel
+    this.userReactionCooldowns = new Map(); // Track reaction rate limiting
 
     // Substitutions. Can be multiple characters
     // First string is the find, second is the replace
@@ -198,6 +199,20 @@ export class ChatProvider {
 
     socketEvents.on('recvChatMessage', async (user, message, channelId) => {
       const errorMsg = await this.sendMessage(user, message, channelId);
+      if (errorMsg) {
+        socketEvents.broadcastSUChatMessage(
+          user.id,
+          'info',
+          errorMsg,
+          channelId,
+          this.infoUserId,
+          'il',
+        );
+      }
+    });
+
+    socketEvents.on('recvChatReaction', async (user, messageId, emoji, channelId) => {
+      const errorMsg = await this.handleReaction(user, messageId, emoji, channelId);
       if (errorMsg) {
         socketEvents.broadcastSUChatMessage(
           user.id,
@@ -729,6 +744,44 @@ export class ChatProvider {
           limit: isPurgeAll ? undefined : messageCount
         });
 
+        // Get message IDs for reaction cleanup
+        const purgedMessageIds = messagesToPurge.map(msg => msg.id);
+
+        // Delete reactions associated with the messages being purged
+        if (purgedMessageIds.length > 0) {
+          const reactionsToDelete = await Reaction.findAll({
+            where: {
+              messageId: purgedMessageIds
+            },
+            include: [
+              {
+                model: RegUser,
+                as: 'user',
+                attributes: ['name']
+              }
+            ]
+          });
+
+          // Broadcast reaction removals to clients before deleting from database
+          for (const reaction of reactionsToDelete) {
+            socketEvents.broadcastChatReaction(
+              reaction.messageId,
+              reaction.emoji,
+              reaction.userId,
+              reaction.user.name,
+              channelId,
+              'remove'
+            );
+          }
+
+          // Delete all reactions for these messages
+          await Reaction.destroy({
+            where: {
+              messageId: purgedMessageIds
+            }
+          });
+        }
+
         // Delete the messages
         await Message.destroy({
           where: {
@@ -770,7 +823,6 @@ export class ChatProvider {
         );
 
         // Force refresh the chat for all users with the purged message IDs
-        const purgedMessageIds = messagesToPurge.map(msg => msg.id);
         socketEvents.broadcastChatRefresh(channelId, purgedMessageIds);
 
         return null;
@@ -1422,6 +1474,104 @@ export class ChatProvider {
     }
     logger.info(`Unmuted user ${userPing}`);
     return null;
+  }
+
+  // Handle chat reactions
+  async handleReaction(user, messageId, emoji, channelId) {
+    try {
+      // Check if user is registered
+      if (!user.isRegistered) {
+        return 'You must be logged in to react to messages';
+      }
+
+      // Check if user has access to the channel
+      if (!this.userHasChannelAccess(user, channelId)) {
+        return 'You do not have access to this channel';
+      }
+
+      // Validate emoji (check if it exists in our emoji folder)
+      const validEmojis = [
+        'check', 'clock', 'cross', 'crown', 'exclamation', 'fire', 'flag',
+        'heart', 'laugh', 'paint', 'pixel', 'planet', 'question', 'shield',
+        'smile', 'star', 'sword', 'thumbsdown', 'thumbsup', 'wink'
+      ];
+      
+      if (!validEmojis.includes(emoji)) {
+        return 'Invalid emoji';
+      }
+
+      // Rate limiting - 3 second cooldown
+      const userId = user.id;
+      const now = Date.now();
+      const lastReaction = this.userReactionCooldowns.get(userId);
+      
+      if (lastReaction && (now - lastReaction) < 3000) {
+        const timeLeft = Math.ceil((3000 - (now - lastReaction)) / 1000);
+        return `Please wait ${timeLeft} second(s) before reacting again`;
+      }
+
+      // Check if message exists and get message details
+      const message = await Message.findByPk(messageId, {
+        include: [
+          {
+            model: RegUser,
+            as: 'user',
+            attributes: ['name']
+          }
+        ]
+      });
+
+      if (!message) {
+        return 'Message not found';
+      }
+
+      // Check if message is in the correct channel
+      if (message.cid !== channelId) {
+        return 'Message not in this channel';
+      }
+
+      // Check if user already reacted with this emoji
+      const existingReaction = await Reaction.findOne({
+        where: {
+          messageId,
+          userId,
+          emoji
+        }
+      });
+
+      let action;
+      if (existingReaction) {
+        // Remove existing reaction
+        await existingReaction.destroy();
+        action = 'remove';
+      } else {
+        // Add new reaction
+        await Reaction.create({
+          messageId,
+          userId,
+          emoji
+        });
+        action = 'add';
+      }
+
+      // Update rate limit
+      this.userReactionCooldowns.set(userId, now);
+
+      // Broadcast reaction to all users in the channel
+      socketEvents.broadcastChatReaction(
+        messageId,
+        emoji,
+        userId,
+        user.name,
+        channelId,
+        action
+      );
+
+      return null; // Success
+    } catch (error) {
+      logger.error(`Error handling reaction: ${error.message}`);
+      return 'Failed to process reaction';
+    }
   }
 }
 

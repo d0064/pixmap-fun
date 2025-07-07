@@ -1,7 +1,9 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
 import { MarkdownParagraph } from './Markdown';
+import MessageReactions from './MessageReactions';
+import EmojiPicker from './EmojiPicker';
 import {
   colorFromText,
   setBrightness,
@@ -19,32 +21,86 @@ function ChatMessage({
   ts,
   openCm,
   factionTag,
+  channelId,
+  messageId,
 }) {
   const isDarkMode = useSelector(selectIsDarkMode);
+  const userId = useSelector((state) => state.user.id);
+  const isRegistered = Boolean(userId); // User is registered if they have an ID
   const refEmbed = useRef();
+  
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [pickerPosition, setPickerPosition] = useState({ x: 0, y: 0 });
+  const [isShiftPressed, setIsShiftPressed] = useState(false);
+  const [isHovering, setIsHovering] = useState(false);
 
-  let className = 'msg'; // This is a message, so add the 'msg' class
+  // Memoize className to prevent re-computation on every render
+  const className = React.useMemo(() => {
+    let cls = 'msg'; // This is a message, so add the 'msg' class
 
-  // Add classes based on who sent the message
-  if (name === 'info') {
-    className += ' info';
-  } else if (name === 'event') {
-    className += ' event';
-  } else if (name == ownName) {
-    className += ' chat-author';
-  }
+    // Add classes based on who sent the message
+    if (name === 'info') {
+      cls += ' info';
+    } else if (name === 'event') {
+      cls += ' event';
+    } else if (name == ownName) {
+      cls += ' chat-author';
+    }
 
-  // Add classes based on the first character of the message
-  if (msg.charAt(0) === '>') {
-    className += ' greentext';
-  } else if (msg.charAt(0) === '<') {
-    className += ' redtext';
-  }
+    // Add classes based on the first character of the message
+    if (msg.charAt(0) === '>') {
+      cls += ' greentext';
+    } else if (msg.charAt(0) === '<') {
+      cls += ' redtext';
+    }
 
-  // Add classes based on the country of the message
-  if (country == 'zz') {
-    className += ' chat-mod';
-  }
+    // Add classes based on the country of the message
+    if (country == 'zz') {
+      cls += ' chat-mod';
+    }
+
+    return cls;
+  }, [name, ownName, msg, country]);
+
+  // Check if this message is eligible for reactions
+  const isEligibleForReactions = React.useMemo(() => {
+    return isRegistered && 
+           messageId && 
+           !className.includes('info') && 
+           !className.includes('event');
+  }, [isRegistered, messageId, className]);
+
+  // Handle keyboard events for Shift detection
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Shift') {
+        setIsShiftPressed(true);
+      }
+    };
+
+    const handleKeyUp = (e) => {
+      if (e.key === 'Shift') {
+        setIsShiftPressed(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, []);
+
+  // Show/hide emoji picker based on Shift+hover state
+  useEffect(() => {
+    if (isEligibleForReactions && isShiftPressed && isHovering) {
+      setShowEmojiPicker(true);
+    } else {
+      setShowEmojiPicker(false);
+    }
+  }, [isEligibleForReactions, isShiftPressed, isHovering]);
 
   // Only show faction tag if it's a non-empty, non-whitespace string
   const hasFactionTag = Boolean(
@@ -57,8 +113,35 @@ function ChatMessage({
     handleMentions: true
   });
 
+  const handleMouseEnter = (e) => {
+    if (!isEligibleForReactions) {
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPickerPosition({
+      x: rect.right - 50,
+      y: rect.top,
+    });
+
+    setIsHovering(true);
+  };
+
+  const handleMouseLeave = () => {
+    setIsHovering(false);
+  };
+
+  const handleEmojiPickerClose = () => {
+    setShowEmojiPicker(false);
+  };
+
   return (
-    <li className="chatmsg" ref={refEmbed}>
+    <li 
+      className="chatmsg" 
+      ref={refEmbed}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
       <div className="msgcont">
         <span className={className}>
           {(!className.includes('info') && !className.includes('event')) && (
@@ -111,6 +194,15 @@ function ChatMessage({
           {getDateTimeString(ts)}
         </span>
       </div>
+      {messageId && <MessageReactions messageId={messageId} channelId={channelId} />}
+      {showEmojiPicker && messageId && (
+        <EmojiPicker
+          messageId={messageId}
+          channelId={channelId}
+          onClose={handleEmojiPickerClose}
+          position={pickerPosition}
+        />
+      )}
     </li>
   );
 }

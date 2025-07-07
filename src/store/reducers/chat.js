@@ -23,6 +23,8 @@ const initialState = {
   blocked: [],
   // { cid: [message1,message2,message3,...]}
   messages: {},
+  // { messageId: { emoji: [{ userId, userName }, ...] } }
+  reactions: {},
 };
 
 // used to give every message a unique incrementing key
@@ -139,18 +141,19 @@ export default function chat(
 
     case 's/REC_CHAT_MESSAGE': {
       const {
-        name, text, country, channel, user, factionTag,
+        name, text, country, channel, user, factionTag, messageId,
       } = action;
       if (!state.messages[channel] || !state.channels[channel]) {
         return state;
       }
       const ts = Math.round(Date.now() / 1000);
-      msgId += 1;
+      // Use the database messageId if provided, otherwise generate a local one
+      const finalMessageId = messageId !== null ? messageId : (msgId += 1, msgId);
       const messages = {
         ...state.messages,
         [channel]: [
           ...state.messages[channel],
-          [name, text, country, user, ts, factionTag, msgId],
+          [name, text, country, user, ts, factionTag, finalMessageId],
         ],
       };
       if (messages[channel].length > MAX_CHAT_MESSAGES) {
@@ -174,7 +177,7 @@ export default function chat(
     }
 
     case 's/REC_CHAT_HISTORY': {
-      const { cid, history } = action;
+      const { cid, history, reactions: historyReactions = {} } = action;
       // If history is empty array, it means we're refreshing the chat
       if (history.length === 0) {
         return {
@@ -183,6 +186,16 @@ export default function chat(
             ...state.messages,
             [cid]: [], // Clear messages for this channel
           },
+          reactions: {
+            ...state.reactions,
+            // Clear reactions for messages in this channel
+            ...Object.keys(state.reactions).reduce((acc, messageId) => {
+              // Keep reactions if they're not from this channel's messages
+              // (We don't have direct channel info per reaction, so we keep all for now)
+              acc[messageId] = state.reactions[messageId];
+              return acc;
+            }, {})
+          },
         };
       }
       // Otherwise, add message IDs to the history
@@ -190,12 +203,60 @@ export default function chat(
         msgId += 1;
         history[i].push(msgId);
       }
+      
+      // Merge the reactions from server with existing reactions
+      const reactions = { ...state.reactions };
+      Object.keys(historyReactions).forEach(messageId => {
+        reactions[messageId] = historyReactions[messageId];
+      });
+      
       return {
         ...state,
         messages: {
           ...state.messages,
           [cid]: history,
         },
+        reactions,
+      };
+    }
+
+    case 's/REC_CHAT_REACTION': {
+      const { messageId, emoji, userId, userName, action: reactionAction } = action;
+      const reactions = { ...state.reactions };
+      
+      if (!reactions[messageId]) {
+        reactions[messageId] = {};
+      }
+      
+      if (!reactions[messageId][emoji]) {
+        reactions[messageId][emoji] = [];
+      }
+      
+      const emojiReactions = [...reactions[messageId][emoji]];
+      const existingIndex = emojiReactions.findIndex(r => r.userId === userId);
+      
+      if (reactionAction === 'add') {
+        if (existingIndex === -1) {
+          emojiReactions.push({ userId, userName });
+        }
+      } else if (reactionAction === 'remove') {
+        if (existingIndex !== -1) {
+          emojiReactions.splice(existingIndex, 1);
+        }
+      }
+      
+      if (emojiReactions.length === 0) {
+        delete reactions[messageId][emoji];
+        if (Object.keys(reactions[messageId]).length === 0) {
+          delete reactions[messageId];
+        }
+      } else {
+        reactions[messageId][emoji] = emojiReactions;
+      }
+      
+      return {
+        ...state,
+        reactions,
       };
     }
 

@@ -300,6 +300,15 @@ export function sendChatMessage(
   };
 }
 
+export function sendChatReaction(messageId, emoji, channelId) {
+  return {
+    type: 's/REQ_CHAT_REACTION',
+    messageId,
+    emoji,
+    channelId,
+  };
+}
+
 export function logoutUser(
 ) {
   return {

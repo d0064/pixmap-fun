@@ -154,6 +154,7 @@ class SocketEvents extends EventEmitter {
    * @param message Message to send
    * @param sendapi If chat message should get broadcasted to api websockets
    *                (useful if the api is supposed to not answer to its own messages)
+   * @param messageId Database message ID for reactions
    */
   broadcastChatMessage(
     name,
@@ -163,6 +164,7 @@ class SocketEvents extends EventEmitter {
     country = 'xx',
     sendapi = true,
     factionTag = null,
+    messageId = null,
   ) {
     this.emit(
       'chatMessage',
@@ -173,6 +175,7 @@ class SocketEvents extends EventEmitter {
       country || 'xx',
       sendapi,
       factionTag,
+      messageId,
     );
   }
 
@@ -295,6 +298,30 @@ class SocketEvents extends EventEmitter {
    */
   broadcastCanvasConfigUpdate(canvasId, config) {
     this.emit('canvasConfigUpdate', { canvasId, config });
+  }
+
+  /*
+   * broadcast chat reaction to all users in channel
+   * @param messageId numerical id of message
+   * @param emoji emoji name
+   * @param userId numerical id of user who reacted
+   * @param userName name of user who reacted
+   * @param channelId numerical id of channel
+   * @param action 'add' or 'remove'
+   */
+  broadcastChatReaction(messageId, emoji, userId, userName, channelId, action) {
+    this.emit('chatReaction', messageId, emoji, userId, userName, channelId, action);
+  }
+
+  /*
+   * received Chat reaction on own websocket
+   * @param user User Instance that sent the reaction
+   * @param messageId numerical id of message
+   * @param emoji emoji name
+   * @param channelId numerical channel id
+   */
+  recvChatReaction(user, messageId, emoji, channelId) {
+    this.emit('recvChatReaction', user, messageId, emoji, channelId);
   }
 }
 

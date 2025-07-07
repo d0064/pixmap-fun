@@ -226,7 +226,7 @@ class SocketServer {
       factionTag,
     ) => {
       const text = `cm,${JSON.stringify(
-        [name, message, country, channelId, id, factionTag],
+        [name, message, country, channelId, id, factionTag, null],
       )}`;
       this.findAllWsByUerId(userId).forEach((ws) => {
         ws.send(text);
@@ -241,9 +241,10 @@ class SocketServer {
       country,
       sendapi,
       factionTag,
+      messageId,
     ) => {
       const text = `cm,${JSON.stringify(
-        [name, message, country, channelId, id, factionTag],
+        [name, message, country, channelId, id, factionTag, messageId],
       )}`;
       const clientArray = [];
       this.wss.clients.forEach((ws) => {
@@ -303,6 +304,17 @@ class SocketServer {
           client.send(data);
         }
       });
+    });
+
+    socketEvents.on('chatReaction', (messageId, emoji, userId, userName, channelId, action) => {
+      const text = `cr_react,${JSON.stringify([messageId, emoji, userId, userName, action])}`;
+      const clientArray = [];
+      this.wss.clients.forEach((ws) => {
+        if (ws.user && chatProvider.userHasChannelAccess(ws.user, channelId)) {
+          clientArray.push(ws);
+        }
+      });
+      SocketServer.broadcastSelected(clientArray, text);
     });
 
  //   socketEvents.on('rateLimitTrigger', (ip, blockTime) => {
@@ -682,6 +694,15 @@ class SocketServer {
             }
           }
           socketEvents.recvChatMessage(user, message, channelId);
+          break;
+        }
+        case 'react': {
+          // chat reaction
+          if (!user.isRegistered) {
+            return;
+          }
+          const [messageId, emoji, channelId] = val;
+          socketEvents.recvChatReaction(user, messageId, emoji, channelId);
           break;
         }
         case 'cs': {

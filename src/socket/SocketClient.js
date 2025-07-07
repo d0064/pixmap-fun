@@ -239,6 +239,12 @@ class SocketClient {
     );
   }
 
+  sendReaction(messageId, emoji, channelId) {
+    this.sendWhenReady(
+      `react,${JSON.stringify([messageId, emoji, channelId])}`,
+    );
+  }
+
   handleChatRefresh(channelId, purgedMessageIds) {
     if (this.store) {
       // Dispatch a custom event to trigger chat refresh
@@ -301,6 +307,14 @@ class SocketClient {
           // chat refresh
           const [channelId, purgedMessageIds] = val;
           this.handleChatRefresh(channelId, purgedMessageIds);
+          break;
+        }
+        case 'cr_react': {
+          // chat reaction
+          const [messageId, emoji, userId, userName, action] = val;
+          this.store.dispatch(require('../store/actions/socket').receiveChatReaction(
+            messageId, emoji, userId, userName, action
+          ));
           break;
         }
         case 'cm':

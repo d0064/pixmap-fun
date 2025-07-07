@@ -208,6 +208,8 @@ const Chat = () => {
                 ts={message[4]}
                 factionTag={message[5]}
                 key={message[6]}
+                messageId={message[6]}
+                channelId={chatChannel}
                 openCm={openUserCm}
                 ownName={ownName}
               />

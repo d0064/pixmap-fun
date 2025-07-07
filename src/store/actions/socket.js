@@ -20,6 +20,7 @@ export function receiveChatMessage(
   channel,
   user,
   factionTag,
+  messageId,
 ) {
   return (dispatch, getState) => {
     channel = Number(channel);
@@ -47,9 +48,27 @@ export function receiveChatMessage(
       channel,
       user,
       factionTag,
+      messageId,
       isPing: false,
       isRead,
     });
+  };
+}
+
+export function receiveChatReaction(
+  messageId,
+  emoji,
+  userId,
+  userName,
+  action,
+) {
+  return {
+    type: 's/REC_CHAT_REACTION',
+    messageId,
+    emoji,
+    userId,
+    userName,
+    action,
   };
 }
 
