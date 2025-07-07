@@ -1418,6 +1418,68 @@ table td span {
   text-align: center;
 }
 
+/* Rules Tab h1 styling */
+.rules-tab h1 {
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Rules Tab h2 styling */
+.rules-tab h2 {
+  padding: 0;
+}
+
+/* Rules Tab the entire rule (list item) */
+.rules-tab li {
+  margin-left: 1.5em;
+}
+
+/* Rules Tab rule content containers (one contains header and <p>, other contains images) */
+.rules-tab li div:not(.rule-image-container) {
+  margin-left: 0.5em;
+}
+
+/* Rules Tab entire list formatting */
+.rules-tab ol {
+  padding: 0 5em;
+  text-align: left;
+}
+
+/* Rules Tab number for rules */
+.rules-tab li::marker {
+  font-weight: bold;
+  font-size: large;
+}
+
+/* Rule image tab used for a Rule in the Rules Tab */
+.rule-image-container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1em;
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Links on images in rules in the Rules Tab */
+.rule-image-container a {
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+/* Rules Tab rule images */
+.rules-tab img {
+  max-height: 10em; /* Never exceed this height */
+  max-width: 100%; /* Never exceed parent's width */
+  height: auto;
+  width: auto;
+  display: block;
+  border: 0.1em solid black;
+  box-sizing: border-box;
+}
+
 /* Factions Styles */
 .factions-container {
   padding: 20px;

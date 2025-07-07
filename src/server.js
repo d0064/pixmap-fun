@@ -106,6 +106,11 @@ app.use('/public/avatars', express.static(path.join(process.cwd(), 'dist/avatars
   maxAge: 12 * 60 * 60 * 1000, // 12 hours
 }));
 
+// Serve public rule images for rule tab
+app.use('/public/rule-images', express.static(path.join(process.cwd(), 'dist/rule-images'), {
+  maxAge: 12 * 60 * 60 * 1000, // 12 hours
+}));
+
 // Mount specific API routes before the main routes to prevent 404 handler from catching them
 app.use('/api/user', userRoutes);
 
