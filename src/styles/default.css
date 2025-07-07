@@ -1436,7 +1436,7 @@ table td span {
 }
 
 /* Rules Tab rule content containers (one contains header and <p>, other contains images) */
-.rules-tab li div:not(.rule-image-container) {
+.rules-tab li div:not(.rule-image-container):not(.rule-content-container) {
   margin-left: 0.5em;
 }
 

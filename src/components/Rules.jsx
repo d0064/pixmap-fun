@@ -79,7 +79,7 @@ function Rule({name, desc, imgs}) {
   if (imgs) {
     return (
       <div>
-        <div>
+        <div className='rule-content-container'>
           <h2><MarkdownFormatter text={name}/></h2>
           {desc && <MarkdownFormatter text={desc} enableFirstParagraph={true}/>}
         </div>
