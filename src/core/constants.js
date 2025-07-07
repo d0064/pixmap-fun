@@ -41,7 +41,7 @@ export const CHAT_CHANNELS = [
   },
 ];
 
-export const MAX_CHAT_MESSAGES = 100;
+export const MAX_CHAT_MESSAGES = 50;
 
 export const EVENT_USER_NAME = 'event';
 export const INFO_USER_NAME = 'info';

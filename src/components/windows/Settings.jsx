@@ -258,7 +258,7 @@ const Settings = () => {
         selected={String(chatHistoryLength)}
         onSelect={(value) => dispatch(setChatHistoryLength(parseInt(value, 10)))}
       >
-        {t`Number of chat messages to display (1-200)`}
+        {t`Number of chat messages to display (1-200). Higher values may cause performance issues.`}
       </SettingsItemSelect>
       {(window.ssv && window.ssv.backupurl) && (
       <SettingsItem

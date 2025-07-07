@@ -30,11 +30,11 @@ class ChatMessageBuffer {
 
     let messages = this.buffer.get(cid);
     if (!messages) {
-      messages = await ChatMessageBuffer.getMessagesFromDatabase(cid);
+      messages = await ChatMessageBuffer.getMessagesFromDatabase(cid, 200);
       this.buffer.set(cid, messages);
     }
     this.timestamps.set(cid, Date.now());
-    return messages.slice(-limit);
+    return messages.slice(-Math.min(limit, messages.length));
   }
 
   cleanBuffer() {
@@ -139,6 +139,34 @@ class ChatMessageBuffer {
       order: [['createdAt', 'DESC']],
       raw: true,
     });
+    
+    // Get unique user IDs to batch fetch faction tags
+    const uniqueUserIds = [...new Set(messagesModel.map(msg => msg.uid))];
+    
+    // Batch fetch all faction tags in one query
+    const factionTags = {};
+    if (uniqueUserIds.length > 0) {
+      try {
+        const { FactionMember, Faction } = require('../data/sql/Faction');
+        const memberships = await FactionMember.findAll({
+          where: { RegUserId: uniqueUserIds },
+          include: [{
+            model: Faction,
+            attributes: ['tag']
+          }]
+        });
+        
+        // Create a map of userId -> factionTag
+        memberships.forEach(membership => {
+          if (membership.Faction && membership.Faction.tag) {
+            factionTags[membership.RegUserId] = membership.Faction.tag;
+          }
+        });
+      } catch (error) {
+        logger.error(`Error fetching faction tags: ${error.message}`);
+      }
+    }
+    
     const messages = [];
     let i = messagesModel.length;
     while (i > 0) {
@@ -152,8 +180,8 @@ class ChatMessageBuffer {
         ts,
       } = messagesModel[i];
       
-      // Get faction tag for this user
-      const factionTag = await getUserFactionTag(uid);
+      // Get faction tag from our batched results
+      const factionTag = factionTags[uid] || null;
       
       messages.push([
         name,

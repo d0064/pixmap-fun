@@ -103,7 +103,8 @@ export function fetchChatMessages(cid) {
       setTimeout(() => { dispatch(setChatFetching(false)); }, 500);
       dispatch(receiveChatHistory(cid, response.history, response.reactions || {}));
     } else {
-      setTimeout(() => { dispatch(setChatFetching(false)); }, 5000);
+      setTimeout(() => { dispatch(setChatFetching(false)); }, 1000);
+      dispatch(receiveChatHistory(cid, [], {}));
     }
   };
 }

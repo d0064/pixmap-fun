@@ -1,26 +1,28 @@
-import React from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { useDispatch } from 'react-redux';
 import { sendChatReaction } from '../store/actions';
 
 const EmojiPicker = ({ messageId, channelId, onClose, position }) => {
   const dispatch = useDispatch();
 
-  const emojis = [
+  // Memoize the emoji list to prevent recreation
+  const emojis = useMemo(() => [
     'check', 'clock', 'cross', 'crown', 'exclamation', 'fire', 'flag',
     'heart', 'laugh', 'paint', 'pixel', 'planet', 'question', 'shield',
     'smile', 'star', 'sword', 'thumbsdown', 'thumbsup', 'wink'
-  ];
+  ], []);
 
-  const handleEmojiClick = (emoji) => {
+  // Memoize handlers to prevent recreation on each render
+  const handleEmojiClick = useCallback((emoji) => {
     dispatch(sendChatReaction(messageId, emoji, channelId));
     onClose();
-  };
+  }, [dispatch, messageId, channelId, onClose]);
 
-  const handleBackdropClick = (e) => {
+  const handleBackdropClick = useCallback((e) => {
     if (e.target === e.currentTarget) {
       onClose();
     }
-  };
+  }, [onClose]);
 
   return (
     <div 
@@ -56,45 +58,12 @@ const EmojiPicker = ({ messageId, channelId, onClose, position }) => {
         }}
       >
         {emojis.map((emoji, index) => (
-          <button
+          <EmojiButton
             key={emoji}
-            onClick={() => handleEmojiClick(emoji)}
-            style={{
-              width: '32px',
-              height: '32px',
-              border: 'none',
-              borderRadius: '8px',
-              background: 'transparent',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
-              animation: `emojiButtonSlideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) ${index * 0.02}s both`,
-              ':hover': {
-                background: 'rgba(255, 255, 255, 0.1)',
-                transform: 'scale(1.1)',
-              }
-            }}
-            onMouseEnter={(e) => {
-              e.target.style.background = 'rgba(255, 255, 255, 0.1)';
-              e.target.style.transform = 'scale(1.1)';
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.background = 'transparent';
-              e.target.style.transform = 'scale(1)';
-            }}
-          >
-            <img 
-              src={`/emojis/${emoji}.png`} 
-              alt={emoji}
-              style={{
-                width: '20px',
-                height: '20px',
-                pointerEvents: 'none',
-              }}
-            />
-          </button>
+            emoji={emoji}
+            index={index}
+            onEmojiClick={handleEmojiClick}
+          />
         ))}
         <style jsx>{`
           @keyframes emojiPickerFadeIn {
@@ -124,4 +93,52 @@ const EmojiPicker = ({ messageId, channelId, onClose, position }) => {
   );
 };
 
-export default EmojiPicker; 
+// Separate component for individual emoji buttons to prevent unnecessary re-renders
+const EmojiButton = React.memo(({ emoji, index, onEmojiClick }) => {
+  const handleClick = useCallback(() => {
+    onEmojiClick(emoji);
+  }, [emoji, onEmojiClick]);
+
+  const handleMouseEnter = useCallback((e) => {
+    e.target.style.background = 'rgba(255, 255, 255, 0.1)';
+    e.target.style.transform = 'scale(1.1)';
+  }, []);
+
+  const handleMouseLeave = useCallback((e) => {
+    e.target.style.background = 'transparent';
+    e.target.style.transform = 'scale(1)';
+  }, []);
+
+  return (
+    <button
+      onClick={handleClick}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      style={{
+        width: '32px',
+        height: '32px',
+        border: 'none',
+        borderRadius: '8px',
+        background: 'transparent',
+        cursor: 'pointer',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+        animation: `emojiButtonSlideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) ${index * 0.02}s both`,
+      }}
+    >
+      <img 
+        src={`/emojis/${emoji}.png`} 
+        alt={emoji}
+        style={{
+          width: '20px',
+          height: '20px',
+          pointerEvents: 'none',
+        }}
+      />
+    </button>
+  );
+});
+
+export default React.memo(EmojiPicker); 

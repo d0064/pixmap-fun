@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
 import { MarkdownParagraph } from './Markdown';
@@ -12,7 +12,7 @@ import {
 import { selectIsDarkMode } from '../store/selectors/gui';
 import { parseParagraph } from '../core/MarkdownParser';
 
-function ChatMessage({
+const ChatMessage = React.memo(function ChatMessage({
   name,
   ownName,
   uid,
@@ -35,7 +35,7 @@ function ChatMessage({
   const [isHovering, setIsHovering] = useState(false);
 
   // Memoize className to prevent re-computation on every render
-  const className = React.useMemo(() => {
+  const className = useMemo(() => {
     let cls = 'msg'; // This is a message, so add the 'msg' class
 
     // Add classes based on who sent the message
@@ -63,12 +63,54 @@ function ChatMessage({
   }, [name, ownName, msg, country]);
 
   // Check if this message is eligible for reactions
-  const isEligibleForReactions = React.useMemo(() => {
+  const isEligibleForReactions = useMemo(() => {
     return isRegistered && 
            messageId && 
            !className.includes('info') && 
            !className.includes('event');
   }, [isRegistered, messageId, className]);
+
+  // Only show faction tag if it's a non-empty, non-whitespace string
+  const hasFactionTag = useMemo(() => Boolean(
+    typeof factionTag === 'string' && factionTag.trim().length > 0
+  ), [factionTag]);
+
+  // Memoize parsed paragraph to prevent re-parsing on every render
+  const pArray = useMemo(() => parseParagraph(msg, {
+    preserveFormatting: true,
+    handleCanvasLinks: true,
+    handleMentions: true
+  }), [msg]);
+
+  // Memoize color calculation
+  const nameColor = useMemo(() => setBrightness(colorFromText(name), isDarkMode), [name, isDarkMode]);
+
+  // Memoize event handlers to prevent recreation on each render
+  const handleMouseEnter = useCallback((e) => {
+    if (!isEligibleForReactions) {
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPickerPosition({
+      x: rect.right - 50,
+      y: rect.top,
+    });
+
+    setIsHovering(true);
+  }, [isEligibleForReactions]);
+
+  const handleMouseLeave = useCallback(() => {
+    setIsHovering(false);
+  }, []);
+
+  const handleEmojiPickerClose = useCallback(() => {
+    setShowEmojiPicker(false);
+  }, []);
+
+  const handleNameClick = useCallback((event) => {
+    openCm(event.clientX, event.clientY, name, uid);
+  }, [openCm, name, uid]);
 
   // Handle keyboard events for Shift detection
   useEffect(() => {
@@ -101,39 +143,6 @@ function ChatMessage({
       setShowEmojiPicker(false);
     }
   }, [isEligibleForReactions, isShiftPressed, isHovering]);
-
-  // Only show faction tag if it's a non-empty, non-whitespace string
-  const hasFactionTag = Boolean(
-    typeof factionTag === 'string' && factionTag.trim().length > 0
-  );
-
-  const pArray = parseParagraph(msg, {
-    preserveFormatting: true,
-    handleCanvasLinks: true,
-    handleMentions: true
-  });
-
-  const handleMouseEnter = (e) => {
-    if (!isEligibleForReactions) {
-      return;
-    }
-
-    const rect = e.currentTarget.getBoundingClientRect();
-    setPickerPosition({
-      x: rect.right - 50,
-      y: rect.top,
-    });
-
-    setIsHovering(true);
-  };
-
-  const handleMouseLeave = () => {
-    setIsHovering(false);
-  };
-
-  const handleEmojiPickerClose = () => {
-    setShowEmojiPicker(false);
-  };
 
   return (
     <li 
@@ -169,15 +178,13 @@ function ChatMessage({
               <span
                 className="chatname"
                 style={{
-                  color: setBrightness(colorFromText(name), isDarkMode),
+                  color: nameColor,
                   cursor: 'pointer',
                 }}
                 role="button"
                 title={name}
                 tabIndex={-1}
-                onClick={(event) => {
-                  openCm(event.clientX, event.clientY, name, uid);
-                }}
+                onClick={handleNameClick}
               >
                 {name}
               </span>
@@ -205,6 +212,6 @@ function ChatMessage({
       )}
     </li>
   );
-}
+});
 
-export default React.memo(ChatMessage);
+export default ChatMessage;

@@ -156,6 +156,8 @@ export default function chat(
           [name, text, country, user, ts, factionTag, finalMessageId],
         ],
       };
+      
+      // Keep using MAX_CHAT_MESSAGES for new incoming messages
       if (messages[channel].length > MAX_CHAT_MESSAGES) {
         messages[channel].splice(0, 2);
       }
@@ -198,11 +200,10 @@ export default function chat(
           },
         };
       }
-      // Otherwise, add message IDs to the history
-      for (let i = 0; i < history.length; i += 1) {
-        msgId += 1;
-        history[i].push(msgId);
-      }
+      
+      // Don't modify the history - messages already have their database IDs
+      // The server provides messages in format: [name, message, flag, uid, ts, factionTag, messageId]
+      // Let users control their own chat history length via settings
       
       // Merge the reactions from server with existing reactions
       const reactions = { ...state.reactions };

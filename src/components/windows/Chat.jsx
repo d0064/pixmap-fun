@@ -56,7 +56,7 @@ const Chat = () => {
     setArgs({
       chatChannel: Number(cid),
     });
-  }, [dispatch]);
+  }, [dispatch, setArgs]);
 
   const addToInput = useCallback((msg) => {
     const inputElem = inputRef.current;
@@ -100,7 +100,7 @@ const Chat = () => {
     if (channels[chatChannel] && !messages[chatChannel] && !fetching) {
       dispatch(fetchChatMessages(chatChannel));
     }
-  }, [channels, messages, chatChannel]);
+  }, [channels, messages, chatChannel, dispatch, fetching]);
 
   // Add effect to handle chat refreshes
   useEffect(() => {
@@ -164,7 +164,7 @@ const Chat = () => {
         setChannel(cids[0]);
       }
     }
-  }, [channels]);
+  }, [channels, chatChannel, setChannel]);
 
   return (
     <div
@@ -198,7 +198,7 @@ const Chat = () => {
           )
         }
         {
-          channelMessages.map((message) => ((blockedIds.includes(message[3]))
+          channelMessages.map((message, index) => ((blockedIds.includes(message[3]))
             ? null : (
               <ChatMessage
                 name={message[0]}
@@ -207,7 +207,7 @@ const Chat = () => {
                 uid={message[3]}
                 ts={message[4]}
                 factionTag={message[5]}
-                key={message[6]}
+                key={message[6] ? `msg-${message[6]}` : `temp-${index}-${message[4]}`}
                 messageId={message[6]}
                 channelId={chatChannel}
                 openCm={openUserCm}
