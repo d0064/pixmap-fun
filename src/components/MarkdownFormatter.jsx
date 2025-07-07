@@ -5,15 +5,27 @@
 import React from 'react';
 
 /** Basic engine for formatting Markdown strings into React Elements.
- * Currently, it only supports unordered lists (`- Foobar`), links (`[foo](https://bar.com/)`), and new lines (`foo\nbar`).
- * @param {string} text - The text string to format
+ * Currently, it only supports:
+ * * Unordered lists (`- Foobar`)
+ * * Links (`[foo]('https://bar.com/')` OR `[foo]('./bar.html'){attribte='bleh'}`)
+ * * New lines (`foo\nbar`)
+ * 
+ * Note: Links will default to `target='_blank' rel='noopener noreferrer'` unless specified otherwise
+ * @param {string} text - The text string to be formatted
  * @param {string} [enableFirstParagraph=false] - (Optional) When true, returns a <p> element inside the React Fragment. False by default
  * @returns React Fragment with children elements
  * @example
  * // Hyperlink example:
  * <h2><MarkdownFormatter text={'Check out [Google](https://google.com/)!'}/></h2>
  * // Returns:
- * <h2>Check out <a href="https://google.com/">Google</a>!</h2>
+ * <h2>Check out <a href="https://google.com/" target='_blank' rel='noopener noreferrer'>Google</a>!</h2>
+ * @example
+ * // Hyperlink example:
+ * <p><MarkdownFormatter text={"[Foo]('./bar.html'){target='_self' rel=''}"}/></p>
+ * // Returns:
+ * <p>
+ *  <a href='./bar.html' target='_self'>Foo</a>
+ * </p>
  * @example
  * // Unordered list example:
  * <div><MarkdownFormatter text={'Shopping List:\n- Apple\n- Banana'} enableFirstParagraph={true}/></div>
@@ -44,22 +56,43 @@ export default function MarkdownFormatter({ text, enableFirstParagraph=false }) 
   // NOTE: This is called recursively
   // This handles special formatting inside of a line
   const processLine = (line, index) => {
+
     // Link formatting: [text](url)
-    const linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
-    const parts = [];
-    let lastIndex = 0;
-    let match;
+    const linkRegex = /\[([^\]]+)\]\(([^)]+)\)(\{([^}]+)\})?/g; // Matches []() or [](){}
+    const parts = []; // Will contain all links (assumes there are multiple in this line)
+    let lastIndex = 0; // Last link match index
+    let match; // All link matches
 
     while ((match = linkRegex.exec(line)) !== null) {
-      const [fullMatch, linkText, linkHref] = match;
+
+      // Undoes the array (Entire link, display name, link, attribute block, attributes)
+      const [fullMatch, linkText, linkHref, , attributeBlock] = match;
+      
       const start = match.index;
 
       if (start > lastIndex) {
         parts.push(line.slice(lastIndex, start));
       }
 
+      const attributes = {}; // Holds the attributes found
+
+      // If there is attributes...
+      if (attributeBlock) {
+
+        // ...matches all key-value pairs in the attribute block
+        attributeBlock.replace(/(\w+)='([^']+)'/g, (_, key, value) => {
+          attributes[key] = value; // Creates a key-value pair for each attribute
+        });
+      }
+
       parts.push(
-        <a key={`${index}-link-${start}`} href={linkHref} target="_blank" rel="noopener noreferrer">
+        <a 
+          key={`${index}-link-${start}`}
+          href={linkHref || './404.html'}
+          target={attributes.target || '_blank'}
+          rel={attributes.rel || 'noopener noreferrer'}
+          className={attributes.class || attributes.className}
+        >
           {linkText}
         </a>
       );
