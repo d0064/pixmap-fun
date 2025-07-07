@@ -13,6 +13,7 @@ import {
   getCacheAllowed,
 } from '../data/redis/isAllowedCache';
 import { proxyLogger as logger } from './logger';
+import ASocksBlocker from './ASocksBlocker';
 
 import { USE_PROXYCHECK, PROXYCHECK_KEY } from './config';
 
@@ -45,12 +46,14 @@ async function saveIPInfo(ip, whoisRet, allowed, info) {
 
 /*
  * execute proxycheck and blacklist whitelist check
+ * Enhanced with ASOCKS detection
  * @param f proxycheck function
  * @param ip full ip
  * @param ipKey
+ * @param headers request headers for behavioral analysis
  * @return [ allowed, status, pcheck capromise]
  */
-async function checkPCAndLists(f, ip, ipKey) {
+async function checkPCAndLists(f, ip, ipKey, headers = {}) {
   let allowed = true;
   let status = -2;
   let pcheck = null;
@@ -65,10 +68,29 @@ async function checkPCAndLists(f, ip, ipKey) {
       pcheck = 'bl';
       status = 2;
     } else {
-      const res = await f(ip);
-      status = res.status;
-      allowed = res.allowed;
-      pcheck = res.pcheck;
+      // Check ASOCKS first (faster than external proxy check)
+      const asocksResult = await ASocksBlocker.detectASocks(ip, headers);
+      
+      if (asocksResult.isASocks && asocksResult.score >= 75) {
+        // High confidence ASOCKS detection - auto ban
+        await ASocksBlocker.autobanASocks(ip, asocksResult);
+        allowed = false;
+        pcheck = `asocks:${asocksResult.score}`;
+        status = 2; // banned
+        logger.warn(`ASOCKS auto-banned ${ip}: score ${asocksResult.score}`);
+      } else if (asocksResult.isASocks) {
+        // Medium confidence - mark as proxy but don't auto-ban
+        allowed = false;
+        pcheck = `asocks-suspect:${asocksResult.score}`;
+        status = 1; // proxy
+        logger.info(`ASOCKS suspected ${ip}: score ${asocksResult.score}`);
+      } else {
+        // Not ASOCKS, proceed with normal proxy check
+        const res = await f(ip);
+        status = res.status;
+        allowed = res.allowed;
+        pcheck = res.pcheck;
+      }
     }
   } catch (err) {
     logger.error(`Error checkAllowed for ${ip}: ${err.message}`);
@@ -82,14 +104,15 @@ async function checkPCAndLists(f, ip, ipKey) {
  * execute proxycheck and whois and save result into cache
  * @param f function for checking if proxy
  * @param ip IP to check
+ * @param headers request headers for behavioral analysis
  * @return checkifAllowed return
  */
-async function withoutCache(f, ip, ipKey) {
+async function withoutCache(f, ip, ipKey, headers = {}) {
   const [
     [allowed, status, pcheck, caPromise],
     whoisRet,
   ] = await Promise.all([
-    checkPCAndLists(f, ip, ipKey),
+    checkPCAndLists(f, ip, ipKey, headers),
     whois(ip),
   ]);
 
@@ -117,14 +140,15 @@ const checking = [];
  * Execute proxycheck and whois and save result into cache
  * If IP is already getting checked, reuse its request
  * @param ip ip to check
+ * @param headers request headers for behavioral analysis
  * @return checkIfAllowed return
  */
-async function withoutCacheButReUse(f, ip, ipKey) {
+async function withoutCacheButReUse(f, ip, ipKey, headers = {}) {
   const runReq = checking.find((q) => q[0] === ipKey);
   if (runReq) {
     return runReq[1];
   }
-  const promise = withoutCache(f, ip, ipKey);
+  const promise = withoutCache(f, ip, ipKey, headers);
   checking.push([ipKey, promise]);
 
   const result = await promise;
@@ -140,10 +164,11 @@ async function withoutCacheButReUse(f, ip, ipKey) {
  * status -2 if currently checking
  * @param f function for checking if proxy
  * @param ip IP to check
+ * @param headers request headers for behavioral analysis
  * @return Object as in checkIfAllowed
  * @return true if proxy or blacklisted, false if not or whitelisted
  */
-async function withCache(f, ip, ipKey) {
+async function withCache(f, ip, ipKey, headers = {}) {
   const runReq = checking.find((q) => q[0] === ipKey);
 
   if (!runReq) {
@@ -151,7 +176,7 @@ async function withCache(f, ip, ipKey) {
     if (cache) {
       return cache;
     }
-    withoutCacheButReUse(f, ip, ipKey);
+    withoutCacheButReUse(f, ip, ipKey, headers);
   }
 
   return {
@@ -164,6 +189,7 @@ async function withCache(f, ip, ipKey) {
  * check if ip is allowed
  * @param ip IP
  * @param disableCache if we fetch result from cache
+ * @param headers request headers for behavioral analysis (optional)
  * @return Promise {
  *     allowed: boolean if allowed to use site
  * ,   status:  -2: not yet checked
@@ -175,7 +201,7 @@ async function withCache(f, ip, ipKey) {
  *              4: invalid ip
  *   }
  */
-export default function checkIfAllowed(ip, disableCache = false) {
+export default function checkIfAllowed(ip, disableCache = false, headers = {}) {
   if (!ip || ip === '0.0.0.1') {
     return {
       allowed: false,
@@ -185,9 +211,9 @@ export default function checkIfAllowed(ip, disableCache = false) {
   const ipKey = getIPv6Subnet(ip);
 
   if (disableCache) {
-    return withoutCacheButReUse(checker, ip, ipKey);
+    return withoutCacheButReUse(checker, ip, ipKey, headers);
   }
-  return withCache(checker, ip, ipKey);
+  return withCache(checker, ip, ipKey, headers);
 }
 
 /*

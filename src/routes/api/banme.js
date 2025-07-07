@@ -33,7 +33,7 @@ async function banme(req, res) {
     expires = Date.now() + 1000 * 3600 * 24 * 3;
   */
   } else if (code === 3) {
-    reason = 'Proxy lol';
+    reason = 'You were detected for using Dolphin, Tuxler or a malicious script on your device, Remove any automated scripts you might be using to place pixels and contact administrators.';
     expires = Date.now() + 1000 * 3600 * 24 * 14;
   } else if (code === 4) {
     reason = 'Stop using malware bots';
