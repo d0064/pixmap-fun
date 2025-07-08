@@ -46,6 +46,7 @@ const Factions = () => {
   });
   const [flagPreview, setFlagPreview] = useState(null);
   const [sortBy, setSortBy] = useState('pixels');
+  const [searchTerm, setSearchTerm] = useState('');
   const [expandedFactions, setExpandedFactions] = useState(new Set());
   const [expandedMembers, setExpandedMembers] = useState(new Set());
   const [chartData, setChartData] = useState({
@@ -78,7 +79,7 @@ const Factions = () => {
   const canvasDescriptions = useSelector((state) => state.canvas?.canvasDescriptions || {});
 
   // Check if user is already in a faction
-  const isInFaction = factions.some(faction => 
+  const isInFaction = factions.some(faction =>
     faction.members.some(member => member.id === user?.id)
   );
 
@@ -95,7 +96,7 @@ const Factions = () => {
       .slice(0, 5);
 
     const currentTime = new Date().toLocaleTimeString();
-    
+
     // Update historical data
     setHistoricalData(prev => {
       const newTimestamps = [...prev.timestamps, currentTime].slice(-10); // Keep last 10 data points
@@ -472,10 +473,10 @@ const Factions = () => {
     const isExpanded = expandedFactions.has(faction.id);
 
     return (
-      <div 
-        className="faction-card" 
+      <div
+        className="faction-card"
         key={faction.id}
-        style={{ 
+        style={{
           borderColor: faction.themeColor || '#ffffff',
           color: faction.themeColor || '#ffffff'
         }}
@@ -501,13 +502,13 @@ const Factions = () => {
         </div>
 
         <div className="faction-members">
-          <button 
+          <button
             className="toggle-members-btn"
             onClick={() => toggleMemberList(faction.id)}
           >
             <FaUsers /> {isExpanded ? t`Hide Members` : t`Show Members`}
           </button>
-          
+
           {isExpanded && (
             <div className="members-list">
               <div className="member-row header">
@@ -522,8 +523,8 @@ const Factions = () => {
                 .map((member) => {
                   const isExpanded = expandedMembers.has(member.id);
                   return (
-                    <div 
-                      key={member.id} 
+                    <div
+                      key={member.id}
                       className={`member-row ${isExpanded ? 'expanded' : ''}`}
                       onClick={() => toggleMemberDetails(member.id)}
                     >
@@ -552,7 +553,7 @@ const Factions = () => {
         </div>
 
         <div className="faction-actions">
-          {!isMember && !isInFaction && (
+          {!!user?.id && !isMember && !isInFaction && (
             <button onClick={() => handleJoinFaction(faction.id)}>
               <FaUserPlus /> {t`Join`}
             </button>
@@ -607,7 +608,7 @@ const Factions = () => {
           color: 'rgba(255, 255, 255, 0.8)',
           maxRotation: 45,
           minRotation: 45,
-          callback: function(value, index, values) {
+          callback: function (value, index, values) {
             if (typeof value === 'string') {
               return value.split(' ').join('\n');
             }
@@ -651,24 +652,37 @@ const Factions = () => {
   }
 
   return (
-    
+
     <div className="factions-container">
       <div className="factions-header">
         <h2>{t`Factions`}</h2>
         <div className="factions-actions">
+          <input
+            type="text"
+            placeholder={t`Search factions...`}
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            className="faction-search-input"
+            style={{
+              padding: '0.25rem 0.5rem',
+              marginRight: '1rem',
+              borderRadius: '4px',
+              border: '1px solid #ccc'
+            }}
+          />
           <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
             <option value="pixels">{t`Sort by Total Pixels`}</option>
             <option value="dailyPixels">{t`Sort by Daily Pixels`}</option>
             <option value="members">{t`Sort by Members`}</option>
           </select>
-          {canCreateFaction && (
+          {!!canCreateFaction && (
             <button onClick={() => setShowCreateModal(true)}>
               <FaPlus /> {t`Create Faction`}
             </button>
           )}
         </div>
       </div>
-      
+
       {showEditModal && (
         <div className="faction.modal">
           <div className="faction.modal-content">
@@ -729,8 +743,8 @@ const Factions = () => {
                         alt={t`Flag preview`}
                         className="preview-image"
                       />
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         className="remove-image-btn"
                         onClick={() => {
                           setFlagPreview(null);
@@ -769,7 +783,7 @@ const Factions = () => {
           </div>
         </div>
       )}
-      
+
       {showCreateModal && (
         <div className="faction.modal">
           <div className="faction.modal-content">
@@ -830,8 +844,8 @@ const Factions = () => {
                         alt={t`Flag preview`}
                         className="preview-image"
                       />
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         className="remove-image-btn"
                         onClick={() => {
                           setFlagPreview(null);
@@ -879,7 +893,7 @@ const Factions = () => {
         </div>
       ) : (
         <div className="factions-list">
-          {sortFactions(factions).map(renderFactionCard)}
+          {sortFactions(factions).filter(f => f.name.toLowerCase().includes(searchTerm.toLowerCase())).map(renderFactionCard)}
         </div>
       )}
 
@@ -888,12 +902,12 @@ const Factions = () => {
           <h3>{t`Top 5 Factions - Daily Pixels`}</h3>
           <Line data={chartData.dailyPixels} options={lineChartOptions} />
         </div>
-        
+
         <div className="chart-container">
           <h3>{t`Top 5 Factions - Total Pixels`}</h3>
           <Line data={chartData.totalPixels} options={lineChartOptions} />
         </div>
-        
+
         <div className="chart-container">
           <h3>{t`Top 5 Factions - Member Distribution`}</h3>
           <Doughnut data={chartData.memberDistribution} options={doughnutChartOptions} />

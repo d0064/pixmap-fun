@@ -2011,6 +2011,13 @@ table td span {
   margin-bottom: 0;
 }
 
+.faction-search-input {
+  padding: 0.25rem 0.5rem;
+  margin-right: 1rem;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+}
+
 /* Responsive chart adjustments */
 @media (max-width: 768px) {
   .faction-charts {
