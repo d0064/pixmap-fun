@@ -684,19 +684,18 @@ export class ChatProvider {
 
       case 'purge': {
         if (args.length < 2) {
-          return 'Usage: /purge <userid> <amount|all>';
+          return 'Usage: /purge <user> <amount|all>';
         }
 
-        const targetUser = args[0];
-        const amount = args[1];
-
-        // Purge specific user's messages
-        const userId = parseInt(targetUser, 10);
-        if (isNaN(userId)) {
-          return 'Invalid user ID';
+        const rawTarget = args[0];
+        const extractedId = await getUserIdFromMd(rawTarget);
+        const userId = Number(extractedId);
+        if (!userId || Number.isNaN(userId)) {
+          return 'Invalid user identifier';
         }
 
-        // Get the user's name for the confirmation message
+        const amount = args[1].toLowerCase();
+
         const userResult = await query('SELECT name FROM Users WHERE id = ?', [userId]);
         if (!userResult || userResult.length === 0) {
           return 'User not found';
