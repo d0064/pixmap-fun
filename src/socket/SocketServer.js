@@ -403,7 +403,7 @@ class SocketServer {
         const already = await LoginLog.findOne({
           where: { userId: user.id, iid },
         });
-        if (!already) {
+        if (user.id && !already) {
           await LoginLog.create({ userId: user.id, country, iid });
           if (country !== 'xx') {
             await RegUser.update(
