@@ -84,6 +84,9 @@ function ModWatchtools() {
   const [resp, setResp] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [proxyQuality, setProxyQuality] = useState(null);
+  const [proxyResults, setProxyResults] = useState({}); // Store proxy results per IP
+  const [checkingProxies, setCheckingProxies] = useState({}); // Track which IPs are being checked
+  const [detailModal, setDetailModal] = useState(null); // For detailed provider results
 
   const [
     canvasId,
@@ -103,7 +106,12 @@ function ModWatchtools() {
   const cidColumn = (types) ? (types.indexOf('cid')) : -1;
 
   const handleProxyQualityCheck = async (ip) => {
-    setSubmitting(true);
+    // Mark this IP as being checked
+    setCheckingProxies(prev => ({
+      ...prev,
+      [ip]: true
+    }));
+
     try {
       const data = new FormData();
       data.append('proxyquality', true);
@@ -114,17 +122,171 @@ function ModWatchtools() {
         body: data,
       });
       const result = await resp.json();
-      setProxyQuality(result);
+      
+      // Store the result for this IP
+      setProxyResults(prev => ({
+        ...prev,
+        [ip]: result
+      }));
     } catch (err) {
       setResp(`Error: ${err.message}`);
+      // Store error state for this IP
+      setProxyResults(prev => ({
+        ...prev,
+        [ip]: { error: err.message }
+      }));
     } finally {
-      setSubmitting(false);
+      // Remove from checking state
+      setCheckingProxies(prev => {
+        const newState = { ...prev };
+        delete newState[ip];
+        return newState;
+      });
     }
+  };
+
+  const showProxyDetails = (ip, username, userId) => {
+    const result = proxyResults[ip];
+    if (!result || result.error) return;
+
+    const providers = [
+      {
+        name: 'ProxyCheck.io',
+        result: result.proxycheck?.proxy === 'yes' ? 'PROXY' : 'NO PROXY',
+        details: result.proxycheck?.type || 'N/A'
+      },
+      {
+        name: 'IP-API.com',
+        result: result.ip_api?.status === 'success' 
+          ? (result.ip_api?.proxy ? 'PROXY' : 'NO PROXY') 
+          : 'FAILED',
+        details: result.ip_api?.message || result.ip_api?.isp || 'N/A'
+      },
+      {
+        name: 'GetIPIntel',
+        result: result.getipintel?.success 
+          ? (result.getipintel?.proxy || result.getipintel?.score > 0.8 ? 'PROXY' : 'NO PROXY')
+          : 'FAILED',
+        details: result.getipintel?.success 
+          ? `Score: ${(result.getipintel?.score * 100 || 0).toFixed(1)}%`
+          : result.getipintel?.message || 'N/A'
+      },
+      {
+        name: 'VPNAPI.io',
+        result: result.vpnapi?.security?.proxy || result.vpnapi?.security?.vpn 
+          ? 'PROXY' : 'NO PROXY',
+        details: result.vpnapi?.security 
+          ? `VPN: ${result.vpnapi.security.vpn ? 'Yes' : 'No'}, TOR: ${result.vpnapi.security.tor ? 'Yes' : 'No'}`
+          : result.vpnapi?.message || 'N/A'
+      },
+      {
+        name: 'IsProxyIP',
+        result: result.isproxyip?.status === 'success'
+          ? (result.isproxyip?.proxy === 1 ? 'PROXY' : 'NO PROXY')
+          : 'FAILED',
+        details: result.isproxyip?.status === 'error' 
+          ? (result.isproxyip?.message || 'Invalid API key')
+          : (result.isproxyip?.message || 'N/A')
+      },
+      {
+        name: 'FreeGeoIP',
+        result: result.freegeoip?.success
+          ? (result.freegeoip?.proxy ? 'HOSTING/PROXY' : 'NO PROXY')
+          : 'FAILED',
+        details: result.freegeoip?.country_name || result.freegeoip?.message || 'N/A'
+      }
+    ];
+
+    // Add additional providers if available
+    if (result.ipqualityscore?.success) {
+      providers.push({
+        name: 'IPQualityScore',
+        result: result.ipqualityscore?.proxy ? 'PROXY' : 'NO PROXY',
+        details: `Fraud Score: ${result.ipqualityscore?.fraud_score || 0}%`
+      });
+    }
+
+    if (!result.ipinfo?.error) {
+      providers.push({
+        name: 'IPInfo.io',
+        result: result.ipinfo?.privacy?.proxy ? 'PROXY' : 'NO PROXY',
+        details: result.ipinfo?.company?.name || result.ipinfo?.org || 'N/A'
+      });
+    }
+
+    if (result.ipwhois?.success) {
+      providers.push({
+        name: 'IPWhois',
+        result: result.ipwhois?.connection?.isp?.toLowerCase().includes('proxy') ? 'PROXY' : 'NO PROXY',
+        details: result.ipwhois?.connection?.isp || 'N/A'
+      });
+    }
+
+    if (result.abuseipdb?.success) {
+      providers.push({
+        name: 'AbuseIPDB',
+        result: result.abuseipdb?.data?.abuseConfidenceScore > 50 ? 'SUSPICIOUS' : 'CLEAN',
+        details: `Abuse Score: ${result.abuseipdb?.data?.abuseConfidenceScore || 0}%`
+      });
+    }
+
+    if (result.ip2location?.response === 'OK') {
+      providers.push({
+        name: 'IP2Location',
+        result: result.ip2location?.is_proxy === 'true' ? 'PROXY' : 'NO PROXY',
+        details: result.ip2location?.proxy_type || result.ip2location?.country_name || 'N/A'
+      });
+    }
+
+    if (result.shodan && result.shodan.success !== false) {
+      providers.push({
+        name: 'Shodan',
+        result: result.shodan?.org?.toLowerCase().includes('hosting') || 
+                result.shodan?.org?.toLowerCase().includes('datacenter') || 
+                result.shodan?.org?.toLowerCase().includes('cloud') ? 'HOSTING' : 'RESIDENTIAL',
+        details: result.shodan?.org || result.shodan?.isp || 'N/A'
+      });
+    }
+
+    // Calculate inverted percentage (percentage it's a proxy)
+    const proxyPercentage = result.overall ? (100 - result.overall) : 0;
+    const isProxy = proxyPercentage >= 30;
+
+    setDetailModal({
+      ip,
+      username,
+      userId,
+      providers,
+      averageScore: proxyPercentage.toFixed(1),
+      conclusion: isProxy ? 'PROXY' : 'NO PROXY',
+      showIP: false // Initially hide IP
+    });
+  };
+
+  const getProxyDisplayText = (ip) => {
+    const result = proxyResults[ip];
+    if (!result) return null;
+    if (result.error) return 'Error';
+    
+    // Invert the percentage - show percentage it's a proxy
+    const proxyPercentage = result.overall ? (100 - result.overall) : 0;
+    return `${proxyPercentage.toFixed(1)}%`;
+  };
+
+  const getProxyColor = (ip) => {
+    const result = proxyResults[ip];
+    if (!result || result.error) return '#ccc';
+    
+    const proxyPercentage = result.overall ? (100 - result.overall) : 0;
+    if (proxyPercentage >= 70) return '#ff4444'; // High proxy probability - red
+    if (proxyPercentage >= 30) return '#ffaa00'; // Medium proxy probability - orange  
+    return '#00aa00'; // Low proxy probability - green
   };
 
   return (
     <>
       <div className="content">
+        
         {resp && (
           <div className="respbox">
             {resp.split('\n').map((line) => (
@@ -142,20 +304,66 @@ function ModWatchtools() {
             </span>
           </div>
         )}
-        {proxyQuality && (
+        {detailModal && (
           <div className="respbox">
-            <h3>Proxy Quality Results</h3>
-            <p>Overall Score:</p>
-            <p>{proxyQuality.overall.toFixed(1)}% confidence <b>not</b> a proxy</p>
-            <p>Providers Checked: {proxyQuality.providers}</p>
-            <p>ProxyCheck.io: {proxyQuality.proxycheck.proxy === 'yes' ? 'Proxy' : 'Clean'} ({proxyQuality.proxycheck.type})</p>
-            <p>IP-API.com: {proxyQuality.ip_api.status === 'success' ? (proxyQuality.ip_api.proxy ? 'Proxy' : 'Clean') : 'Failed'}</p>
-            <p>IP-API.co: {proxyQuality.ipapi.proxy ? 'Proxy' : 'Clean'}</p>
+            <h3>
+              Proxy Analysis Details for {detailModal.username && detailModal.userId 
+                ? `${detailModal.username} (ID: ${detailModal.userId})` 
+                : detailModal.ip}
+            </h3>
+            {detailModal.username && detailModal.userId && (
+              <div style={{ marginBottom: '10px' }}>
+                <button
+                  type="button"
+                  onClick={() => setDetailModal(prev => ({ ...prev, showIP: !prev.showIP }))}
+                  style={{
+                    fontSize: '12px',
+                    padding: '3px 8px',
+                    border: '1px solid #666',
+                    borderRadius: '3px',
+                    backgroundColor: '#f0f0f0',
+                    cursor: 'pointer',
+                    marginRight: '10px'
+                  }}
+                >
+                  {detailModal.showIP ? 'Hide IP' : 'Show IP'}
+                </button>
+                {detailModal.showIP && (
+                  <span style={{ color: '#666', fontSize: '12px' }}>
+                    IP: {detailModal.ip}
+                  </span>
+                )}
+              </div>
+            )}
+            <div style={{ marginBottom: '15px' }}>
+              <strong>Average Score: {detailModal.averageScore}% → {detailModal.conclusion}</strong>
+              {detailModal.conclusion === 'PROXY' && <span style={{ color: '#ff4444', marginLeft: '10px' }}>(≥ 30%)</span>}
+              {detailModal.conclusion === 'NO PROXY' && <span style={{ color: '#00aa00', marginLeft: '10px' }}>(&lt; 30%)</span>}
+            </div>
+            <h4>Provider Results:</h4>
+            {detailModal.providers.map((provider, index) => (
+              <div key={index} style={{ marginBottom: '8px', paddingLeft: '10px' }}>
+                <strong>{provider.name}:</strong>{' '}
+                <span style={{ 
+                  color: provider.result === 'PROXY' ? '#ff4444' : 
+                        provider.result === 'NO PROXY' ? '#00aa00' : '#666',
+                  fontWeight: 'bold'
+                }}>
+                  {provider.result}
+                </span>
+                {provider.details && provider.details !== 'N/A' && (
+                  <span style={{ color: '#666', marginLeft: '5px' }}>
+                    ({provider.details})
+                  </span>
+                )}
+              </div>
+            ))}
             <span
               role="button"
               tabIndex={-1}
               className="modallink"
-              onClick={() => setProxyQuality(null)}
+              onClick={() => setDetailModal(null)}
+              style={{ marginTop: '15px', display: 'inline-block' }}
             >
               {t`Close`}
             </span>
@@ -349,6 +557,8 @@ function ModWatchtools() {
                     }}
                   >{col}</th>
                 ))}
+                {/* Add Proxy column for CIDR rows */}
+                {types.includes('cidr') && <th>Proxy</th>}
               </tr>
             </thead>
             <tbody style={{ userSelect: 'text' }}>
@@ -419,6 +629,7 @@ function ModWatchtools() {
                           return (<td key={type}>{ident}</td>);
                         }
                         case 'cidr': {
+                          const ip = val.slice(0, val.indexOf('/'));
                           return (
                             <td key={type}>
                               <span
@@ -429,17 +640,8 @@ function ModWatchtools() {
                                   whiteSpace: 'initial',
                                 }}
                                 title={t`Copy to Clipboard`}
-                                onClick={() => copyTextToClipboard(
-                                  val.slice(0, val.indexOf('/')),
-                                )}
+                                onClick={() => copyTextToClipboard(ip)}
                               >{val}</span>
-                              <button
-                                type="button"
-                                onClick={() => handleProxyQualityCheck(val.slice(0, val.indexOf('/')))}
-                                style={{ marginLeft: '5px' }}
-                              >
-                                {t`Check Proxy`}
-                              </button>
                             </td>
                           );
                         }
@@ -486,6 +688,91 @@ function ModWatchtools() {
                         }
                       }
                     })}
+                    {/* Add Proxy result cell for CIDR rows */}
+                    {types.includes('cidr') && (() => {
+                      const cidrIndex = types.indexOf('cidr');
+                      const cidrValue = row[cidrIndex];
+                      if (cidrValue) {
+                        const ip = cidrValue.slice(0, cidrValue.indexOf('/'));
+                        const isChecking = checkingProxies[ip];
+                        const hasResult = proxyResults[ip];
+                        
+                        // Extract user information from the same row
+                        const userIndex = types.indexOf('user');
+                        let username = null;
+                        let userId = null;
+                        if (userIndex >= 0 && row[userIndex]) {
+                          const userValue = row[userIndex];
+                          const separator = userValue.lastIndexOf(',');
+                          if (separator !== -1) {
+                            username = userValue.slice(0, separator);
+                            userId = userValue.slice(separator + 1);
+                          } else {
+                            username = userValue;
+                          }
+                        }
+                        
+                        if (isChecking) {
+                          // Show loading state
+                          return (
+                            <td key="proxy">
+                              <span style={{ color: '#999', fontStyle: 'italic' }}>
+                                Checking...
+                              </span>
+                            </td>
+                          );
+                        } else if (hasResult) {
+                          // Show result with click for details
+                          const displayText = getProxyDisplayText(ip);
+                          const color = getProxyColor(ip);
+                          
+                          return (
+                            <td key="proxy">
+                              {displayText ? (
+                                <span
+                                  role="button"
+                                  tabIndex={-1}
+                                  style={{
+                                    cursor: 'pointer',
+                                    color: color,
+                                    fontWeight: 'bold',
+                                    textDecoration: 'underline'
+                                  }}
+                                  title={t`Click for details`}
+                                  onClick={() => showProxyDetails(ip, username, userId)}
+                                >
+                                  {displayText}
+                                </span>
+                              ) : (
+                                <span style={{ color: '#ff4444' }}>Error</span>
+                              )}
+                            </td>
+                          );
+                        } else {
+                          // Show check button
+                          return (
+                            <td key="proxy">
+                              <button
+                                type="button"
+                                style={{
+                                  fontSize: '10px',
+                                  padding: '2px 6px',
+                                  border: '1px solid #ccc',
+                                  borderRadius: '3px',
+                                  backgroundColor: '#f0f0f0',
+                                  cursor: 'pointer'
+                                }}
+                                onClick={() => handleProxyQualityCheck(ip)}
+                                title={t`Check proxy status for this IP`}
+                              >
+                                Check
+                              </button>
+                            </td>
+                          );
+                        }
+                      }
+                      return (<td key="proxy">N/A</td>);
+                    })()}
                   </tr>
                 ))}
             </tbody>

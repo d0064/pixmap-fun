@@ -210,7 +210,7 @@ router.post('/', upload.single('image'), async (req, res, next) => {
 
       try {
         const results = await Promise.all([
-          // Primary providers
+          // ProxyCheck.io - Reliable, no rate limits with registration
           fetch(`http://proxycheck.io/v2/${ip}?risk=1&vpn=1&asn=1&port=1&seen=1&days=7`)
             .then(async (r) => {
               if (!r.ok) {
@@ -225,6 +225,8 @@ router.post('/', upload.single('image'), async (req, res, next) => {
               proxy: 'unknown',
               type: 'error'
             })),
+          
+          // IP-API.com - Keep this one, reliable with good limits
           fetch(`http://ip-api.com/json/${ip}?fields=status,message,country,countryCode,region,regionName,city,zip,lat,lon,timezone,isp,org,as,asname,reverse,mobile,proxy,hosting`)
             .then(async (r) => {
               if (!r.ok) {
@@ -238,21 +240,97 @@ router.post('/', upload.single('image'), async (req, res, next) => {
               message: err.message || 'IP-API.com failed',
               proxy: false
             })),
-          fetch(`http://ipapi.co/${ip}/json/`)
+
+          // GetIPIntel - Free, very reliable, machine learning based
+          fetch(`http://check.getipintel.net/check.php?ip=${ip}&contact=admin@example.com&flags=m`)
             .then(async (r) => {
               if (!r.ok) {
                 const text = await r.text();
-                throw new Error(`IP-API.co error: ${text}`);
+                throw new Error(`GetIPIntel error: ${text}`);
+              }
+              const text = await r.text();
+              const score = parseFloat(text);
+              return {
+                success: !isNaN(score) && score >= 0,
+                score: isNaN(score) ? 0 : score,
+                proxy: !isNaN(score) && score > 0.8,
+                message: isNaN(score) ? `Error: ${text}` : 'Success'
+              };
+            })
+            .catch((err) => ({ 
+              success: false,
+              score: 0,
+              proxy: false,
+              message: err.message || 'GetIPIntel failed'
+            })),
+
+          // VPNAPI.io proxy detection - Free tier available
+          fetch(`https://vpnapi.io/api/${ip}?key=free`)
+            .then(async (r) => {
+              if (!r.ok) {
+                const text = await r.text();
+                throw new Error(`VPNAPI.io error: ${text}`);
               }
               return r.json();
             })
             .catch((err) => ({ 
-              proxy: false, 
-              vpn: false, 
-              message: err.message || 'IP-API.co failed'
+              security: { proxy: false, vpn: false, tor: false },
+              message: err.message || 'VPNAPI.io failed'
             })),
-          // Additional providers with deep analysis
-          fetch(`https://ipqualityscore.com/api/json/ip/${ip}?strictness=1&allow_public_access_points=true&fast=true&lighter_penalties=true&mobile=true`)
+
+          // IsProxyIP - Free 1000 requests/day
+          fetch(`https://api.isproxyip.com/v1/check.php?key=demo&ip=${ip}&format=json`)
+            .then(async (r) => {
+              if (!r.ok) {
+                const text = await r.text();
+                throw new Error(`IsProxyIP error: ${text}`);
+              }
+              return r.json();
+            })
+            .catch((err) => ({ 
+              status: 'error',
+              proxy: 0,
+              message: err.message || 'IsProxyIP failed'
+            })),
+
+          // IP-API.co - Remove this one as requested
+          // Replacing with FreeGeoIP
+          fetch(`http://freegeoip.app/json/${ip}`)
+            .then(async (r) => {
+              if (!r.ok) {
+                const text = await r.text();
+                throw new Error(`FreeGeoIP error: ${text}`);
+              }
+              const data = await r.json();
+              return {
+                success: true,
+                ip: data.ip,
+                country_code: data.country_code,
+                country_name: data.country_name,
+                region_code: data.region_code,
+                region_name: data.region_name,
+                city: data.city,
+                zip_code: data.zip_code,
+                time_zone: data.time_zone,
+                latitude: data.latitude,
+                longitude: data.longitude,
+                // Basic proxy detection based on known hosting providers
+                proxy: data.isp && (
+                  data.isp.toLowerCase().includes('hosting') ||
+                  data.isp.toLowerCase().includes('cloud') ||
+                  data.isp.toLowerCase().includes('datacenter') ||
+                  data.isp.toLowerCase().includes('server')
+                )
+              };
+            })
+            .catch((err) => ({ 
+              success: false,
+              proxy: false, 
+              message: err.message || 'FreeGeoIP failed'
+            })),
+
+          // IPQualityScore - Keep with enhanced error handling
+          fetch(`https://ipqualityscore.com/api/json/ip/${process.env.IPQUALITYSCORE_KEY || 'demo'}/${ip}?strictness=1&allow_public_access_points=true&fast=true&lighter_penalties=true&mobile=true`)
             .then(async (r) => {
               if (!r.ok) {
                 const text = await r.text();
@@ -265,6 +343,8 @@ router.post('/', upload.single('image'), async (req, res, next) => {
               message: err.message || 'IPQualityScore failed',
               proxy: false
             })),
+
+          // IPInfo.io - Keep with token
           fetch(`https://ipinfo.io/${ip}/json?token=${process.env.IPINFO_TOKEN || ''}`)
             .then(async (r) => {
               if (!r.ok) {
@@ -277,6 +357,8 @@ router.post('/', upload.single('image'), async (req, res, next) => {
               error: true,
               message: err.message || 'IPInfo.io failed'
             })),
+
+          // IPWhois - Keep for additional data
           fetch(`https://ipwhois.app/json/${ip}?objects=connection,timezone,security`)
             .then(async (r) => {
               if (!r.ok) {
@@ -289,7 +371,8 @@ router.post('/', upload.single('image'), async (req, res, next) => {
               success: false,
               message: err.message || 'IPWhois failed'
             })),
-          // Additional deep analysis providers
+
+          // AbuseIPDB - Keep for abuse detection
           fetch(`https://api.abuseipdb.com/api/v2/check?ipAddress=${ip}&maxAgeInDays=90`, {
             headers: {
               'Key': process.env.ABUSEIPDB_KEY || '',
@@ -306,6 +389,34 @@ router.post('/', upload.single('image'), async (req, res, next) => {
             .catch((err) => ({ 
               success: false,
               message: err.message || 'AbuseIPDB failed'
+            })),
+
+          // IP2Location - Additional free provider
+          fetch(`https://api.ip2location.com/v2/?ip=${ip}&key=${process.env.IP2LOCATION_KEY || 'demo'}&package=WS24`)
+            .then(async (r) => {
+              if (!r.ok) {
+                const text = await r.text();
+                throw new Error(`IP2Location error: ${text}`);
+              }
+              return r.json();
+            })
+            .catch((err) => ({ 
+              response: 'INVALID',
+              message: err.message || 'IP2Location failed'
+            })),
+
+          // Shodan API for additional intelligence
+          fetch(`https://api.shodan.io/shodan/host/${ip}?key=${process.env.SHODAN_KEY || ''}`)
+            .then(async (r) => {
+              if (!r.ok) {
+                const text = await r.text();
+                throw new Error(`Shodan error: ${text}`);
+              }
+              return r.json();
+            })
+            .catch((err) => ({ 
+              success: false,
+              message: err.message || 'Shodan failed'
             }))
         ]);
         
@@ -313,11 +424,16 @@ router.post('/', upload.single('image'), async (req, res, next) => {
           providers: results.length,
           proxycheck: results[0][ip] || { proxy: 'no', type: 'unknown' },
           ip_api: results[1] || { status: 'fail' },
-          ipapi: results[2] || { proxy: false, vpn: false },
-          ipqualityscore: results[3] || { success: false },
-          ipinfo: results[4] || { error: true },
-          ipwhois: results[5] || { success: false },
-          abuseipdb: results[6] || { success: false }
+          getipintel: results[2] || { success: false },
+          vpnapi: results[3] || { security: { proxy: false, vpn: false, tor: false } },
+          isproxyip: results[4] || { status: 'error', proxy: 0 },
+          freegeoip: results[5] || { success: false },
+          ipqualityscore: results[6] || { success: false },
+          ipinfo: results[7] || { error: true },
+          ipwhois: results[8] || { success: false },
+          abuseipdb: results[9] || { success: false },
+          ip2location: results[10] || { response: 'INVALID' },
+          shodan: results[11] || { success: false }
         };
 
         // Deep analysis classification
@@ -363,14 +479,42 @@ router.post('/', upload.single('image'), async (req, res, next) => {
           }
         }
 
+        // Analyze GetIPIntel data (machine learning based)
+        if (quality.getipintel.success) {
+          if (quality.getipintel.proxy || quality.getipintel.score > 0.8) {
+            classification.isProxy = true;
+          }
+          if (quality.getipintel.score > 0.95) {
+            classification.isVPN = true; // Very high confidence
+          }
+        }
+
+        // Analyze VPNAPI.io data
+        if (quality.vpnapi.security) {
+          if (quality.vpnapi.security.proxy) classification.isProxy = true;
+          if (quality.vpnapi.security.vpn) classification.isVPN = true;
+          if (quality.vpnapi.security.tor) classification.isTor = true;
+        }
+
+        // Analyze IsProxyIP data
+        if (quality.isproxyip.status === 'success' && quality.isproxyip.proxy === 1) {
+          classification.isProxy = true;
+        }
+
+        // Analyze FreeGeoIP data (hosting detection)
+        if (quality.freegeoip.success && quality.freegeoip.proxy) {
+          classification.isHosting = true;
+          classification.isDatacenter = true;
+        }
+
         // Analyze IPQualityScore data
         if (quality.ipqualityscore.success) {
           if (quality.ipqualityscore.proxy) classification.isProxy = true;
           if (quality.ipqualityscore.vpn) classification.isVPN = true;
           if (quality.ipqualityscore.tor) classification.isTor = true;
           if (quality.ipqualityscore.mobile) classification.isMobile = true;
-          if (quality.ipqualityscore.risk_score > 0.7) {
-            classification.abuseScore += quality.ipqualityscore.risk_score * 100;
+          if (quality.ipqualityscore.fraud_score > 70) {
+            classification.abuseScore += quality.ipqualityscore.fraud_score;
           }
         }
 
@@ -400,8 +544,28 @@ router.post('/', upload.single('image'), async (req, res, next) => {
         }
 
         // Analyze AbuseIPDB data
-        if (quality.abuseipdb.success) {
-          classification.abuseScore += quality.abuseipdb.data.abuseConfidenceScore;
+        if (quality.abuseipdb.success && quality.abuseipdb.data) {
+          classification.abuseScore += quality.abuseipdb.data.abuseConfidenceScore || 0;
+        }
+
+        // Analyze IP2Location data
+        if (quality.ip2location.response === 'OK') {
+          if (quality.ip2location.is_proxy === 'true') classification.isProxy = true;
+          if (quality.ip2location.proxy_type) {
+            const type = quality.ip2location.proxy_type.toLowerCase();
+            if (type.includes('vpn')) classification.isVPN = true;
+            if (type.includes('tor')) classification.isTor = true;
+            if (type.includes('hosting')) classification.isHosting = true;
+          }
+        }
+
+        // Analyze Shodan data for hosting/datacenter detection
+        if (quality.shodan.success !== false && quality.shodan.org) {
+          const org = quality.shodan.org.toLowerCase();
+          if (org.includes('hosting') || org.includes('datacenter') || org.includes('cloud')) {
+            classification.isHosting = true;
+            classification.isDatacenter = true;
+          }
         }
 
         // Calculate risk level based on all factors
@@ -440,13 +604,13 @@ router.post('/', upload.single('image'), async (req, res, next) => {
         // Add classification to quality object
         quality.classification = classification;
         
-        // Calculate comprehensive danger score
+        // Calculate comprehensive danger score with new providers
         let dangerScore = 0;
         let totalWeight = 0;
         
-        // ProxyCheck.io (weight: 3)
+        // ProxyCheck.io (weight: 4) - Most reliable
         if (quality.proxycheck.proxy === 'yes') {
-          dangerScore += 3;
+          dangerScore += 4;
           if (quality.proxycheck.type) {
             switch(quality.proxycheck.type.toLowerCase()) {
               case 'vpn': dangerScore += 1; break;
@@ -457,37 +621,59 @@ router.post('/', upload.single('image'), async (req, res, next) => {
             }
           }
         }
-        totalWeight += 3;
+        totalWeight += 4;
         
-        // IP-API.com (weight: 2)
+        // IP-API.com (weight: 3)
         if (quality.ip_api.status === 'success') {
-          if (quality.ip_api.proxy) dangerScore += 2;
+          if (quality.ip_api.proxy) dangerScore += 3;
           if (quality.ip_api.hosting) dangerScore += 0.5;
           if (quality.ip_api.mobile) dangerScore += 0.3;
         }
+        totalWeight += 3;
+        
+        // GetIPIntel (weight: 3) - Machine learning based, very reliable
+        if (quality.getipintel.success) {
+          dangerScore += quality.getipintel.score * 3; // Score is 0-1
+          if (quality.getipintel.score > 0.95) dangerScore += 1; // Bonus for high confidence
+        }
+        totalWeight += 3;
+        
+        // VPNAPI.io (weight: 2)
+        if (quality.vpnapi.security) {
+          if (quality.vpnapi.security.proxy) dangerScore += 2;
+          if (quality.vpnapi.security.vpn) dangerScore += 1.5;
+          if (quality.vpnapi.security.tor) dangerScore += 2;
+        }
         totalWeight += 2;
         
-        // IP-API.co (weight: 2)
-        if (quality.ipapi.proxy) dangerScore += 2;
-        if (quality.ipapi.vpn) dangerScore += 1;
+        // IsProxyIP (weight: 2)
+        if (quality.isproxyip.status === 'success' && quality.isproxyip.proxy === 1) {
+          dangerScore += 2;
+        }
         totalWeight += 2;
+        
+        // FreeGeoIP (weight: 1) - Basic hosting detection
+        if (quality.freegeoip.success && quality.freegeoip.proxy) {
+          dangerScore += 1;
+        }
+        totalWeight += 1;
         
         // IPQualityScore (weight: 2)
         if (quality.ipqualityscore.success) {
           if (quality.ipqualityscore.proxy) dangerScore += 2;
           if (quality.ipqualityscore.vpn) dangerScore += 1;
           if (quality.ipqualityscore.tor) dangerScore += 2;
-          if (quality.ipqualityscore.risk_score > 0.7) dangerScore += 1;
+          if (quality.ipqualityscore.fraud_score > 70) dangerScore += 1;
         }
         totalWeight += 2;
         
-        // IPInfo.io (weight: 1)
+        // IPInfo.io (weight: 1.5)
         if (!quality.ipinfo.error) {
-          if (quality.ipinfo.privacy?.proxy) dangerScore += 1;
-          if (quality.ipinfo.privacy?.vpn) dangerScore += 0.5;
-          if (quality.ipinfo.privacy?.tor) dangerScore += 1;
+          if (quality.ipinfo.privacy?.proxy) dangerScore += 1.5;
+          if (quality.ipinfo.privacy?.vpn) dangerScore += 1;
+          if (quality.ipinfo.privacy?.tor) dangerScore += 1.5;
         }
-        totalWeight += 1;
+        totalWeight += 1.5;
         
         // IPWhois (weight: 1)
         if (quality.ipwhois.success) {
@@ -495,6 +681,27 @@ router.post('/', upload.single('image'), async (req, res, next) => {
           if (quality.ipwhois.connection?.isp?.toLowerCase().includes('proxy')) dangerScore += 1;
         }
         totalWeight += 1;
+
+        // IP2Location (weight: 2)
+        if (quality.ip2location.response === 'OK') {
+          if (quality.ip2location.is_proxy === 'true') dangerScore += 2;
+        }
+        totalWeight += 2;
+
+        // Shodan (weight: 0.5) - Just for hosting detection
+        if (quality.shodan.success !== false && quality.shodan.org) {
+          const org = quality.shodan.org.toLowerCase();
+          if (org.includes('hosting') || org.includes('datacenter') || org.includes('cloud')) {
+            dangerScore += 0.5;
+          }
+        }
+        totalWeight += 0.5;
+        
+        // Scamalytics (weight: 2)
+        if (quality.scamalytics.success) {
+          if (quality.scamalytics.fraud_score > 70) dangerScore += 2;
+        }
+        totalWeight += 2;
         
         // Calculate final scores
         quality.dangerScore = (dangerScore / totalWeight) * 100;
@@ -504,11 +711,17 @@ router.post('/', upload.single('image'), async (req, res, next) => {
         quality.errors = [];
         if (quality.proxycheck.message) quality.errors.push(quality.proxycheck.message);
         if (quality.ip_api.message) quality.errors.push(quality.ip_api.message);
-        if (quality.ipapi.message) quality.errors.push(quality.ipapi.message);
+        if (quality.getipintel.message) quality.errors.push(quality.getipintel.message);
+        if (quality.vpnapi.message) quality.errors.push(quality.vpnapi.message);
+        if (quality.isproxyip.message) quality.errors.push(quality.isproxyip.message);
+        if (quality.freegeoip.message) quality.errors.push(quality.freegeoip.message);
         if (quality.ipqualityscore.message) quality.errors.push(quality.ipqualityscore.message);
         if (quality.ipinfo.message) quality.errors.push(quality.ipinfo.message);
         if (quality.ipwhois.message) quality.errors.push(quality.ipwhois.message);
         if (quality.abuseipdb.message) quality.errors.push(quality.abuseipdb.message);
+        if (quality.ip2location.message) quality.errors.push(quality.ip2location.message);
+        if (quality.shodan.message) quality.errors.push(quality.shodan.message);
+        if (quality.scamalytics.message) quality.errors.push(quality.scamalytics.message);
         
         res.status(200).json(quality);
       } catch (error) {
