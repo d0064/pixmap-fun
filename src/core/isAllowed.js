@@ -11,6 +11,8 @@ import { isWhitelisted } from '../data/sql/Whitelist';
 import {
   cacheAllowed,
   getCacheAllowed,
+  cacheAllowedWithDetails,
+  getCacheAllowedWithDetails,
 } from '../data/redis/isAllowedCache';
 import { proxyLogger as logger } from './logger';
 import ASocksBlocker from './ASocksBlocker';
@@ -45,28 +47,100 @@ async function saveIPInfo(ip, whoisRet, allowed, info) {
 }
 
 /*
+ * create detailed proxy information object
+ */
+function createProxyDetails(status, pcheck, detectionMethod = 'Unknown') {
+  if (status <= 0) return null;
+  
+  const details = {
+    detectionMethod,
+    status,
+    timestamp: new Date().toISOString(),
+  };
+  
+  if (pcheck) {
+    if (pcheck.startsWith('asocks:')) {
+      const score = pcheck.split(':')[1];
+      details.type = 'ASOCKS Residential Proxy';
+      details.provider = 'ASOCKS';
+      details.confidence = parseInt(score, 10);
+      details.detectionMethod = 'ASOCKS Pattern Analysis';
+      details.description = `Detected as ASOCKS residential proxy service with confidence score ${score}`;
+    } else if (pcheck.startsWith('asocks-suspect:')) {
+      const score = pcheck.split(':')[1];
+      details.type = 'Suspected ASOCKS Proxy';
+      details.provider = 'ASOCKS (Suspected)';
+      details.confidence = parseInt(score, 10);
+      details.detectionMethod = 'ASOCKS Pattern Analysis';
+      details.description = `Suspected ASOCKS proxy service with confidence score ${score}`;
+    } else if (pcheck === 'wl') {
+      details.type = 'Whitelisted';
+      details.detectionMethod = 'Whitelist';
+      details.description = 'IP is whitelisted and allowed';
+    } else if (pcheck === 'bl') {
+      details.type = 'Blacklisted';
+      details.detectionMethod = 'Blacklist';
+      details.description = 'IP is blacklisted and banned';
+    } else if (pcheck.includes(',')) {
+      // ProxyCheck.io format: "type,city"
+      const [type, city] = pcheck.split(',');
+      details.type = type || 'Unknown Proxy';
+      details.location = city || 'Unknown';
+      details.detectionMethod = 'ProxyCheck.io';
+      
+      // Determine provider and description based on type
+      if (type.toLowerCase().includes('vpn')) {
+        details.provider = 'VPN Service';
+        details.description = `VPN connection detected${city ? ` from ${city}` : ''}`;
+      } else if (type.toLowerCase().includes('tor')) {
+        details.provider = 'Tor Network';
+        details.description = `Tor exit node detected${city ? ` in ${city}` : ''}`;
+      } else if (type.toLowerCase().includes('datacenter')) {
+        details.provider = 'Data Center';
+        details.description = `Data center proxy detected${city ? ` in ${city}` : ''}`;
+      } else if (type.toLowerCase().includes('residential')) {
+        details.provider = 'Residential Proxy';
+        details.description = `Residential proxy detected${city ? ` in ${city}` : ''}`;
+      } else {
+        details.provider = 'Unknown';
+        details.description = `Proxy detected (${type})${city ? ` in ${city}` : ''}`;
+      }
+    } else {
+      details.type = 'Unknown Proxy';
+      details.provider = 'Unknown';
+      details.description = 'Proxy detected by unknown method';
+    }
+  }
+  
+  return details;
+}
+
+/*
  * execute proxycheck and blacklist whitelist check
  * Enhanced with ASOCKS detection
  * @param f proxycheck function
  * @param ip full ip
  * @param ipKey
  * @param headers request headers for behavioral analysis
- * @return [ allowed, status, pcheck capromise]
+ * @return [ allowed, status, pcheck, details, caPromise]
  */
 async function checkPCAndLists(f, ip, ipKey, headers = {}) {
   let allowed = true;
   let status = -2;
   let pcheck = null;
+  let details = null;
 
   try {
     if (await isWhitelisted(ipKey)) {
       allowed = true;
       pcheck = 'wl';
       status = -1;
+      details = createProxyDetails(status, pcheck, 'Whitelist');
     } else if (await isIPBanned(ipKey)) {
       allowed = false;
       pcheck = 'bl';
       status = 2;
+      details = createProxyDetails(status, pcheck, 'Blacklist');
     } else {
       // Check ASOCKS first (faster than external proxy check)
       const asocksResult = await ASocksBlocker.detectASocks(ip, headers);
@@ -77,12 +151,14 @@ async function checkPCAndLists(f, ip, ipKey, headers = {}) {
         allowed = false;
         pcheck = `asocks:${asocksResult.score}`;
         status = 2; // banned
+        details = createProxyDetails(status, pcheck, 'ASOCKS Detection');
         logger.warn(`ASOCKS auto-banned ${ip}: score ${asocksResult.score}`);
       } else if (asocksResult.isASocks) {
         // Medium confidence - mark as proxy but don't auto-ban
         allowed = false;
         pcheck = `asocks-suspect:${asocksResult.score}`;
         status = 1; // proxy
+        details = createProxyDetails(status, pcheck, 'ASOCKS Detection');
         logger.info(`ASOCKS suspected ${ip}: score ${asocksResult.score}`);
       } else {
         // Not ASOCKS, proceed with normal proxy check
@@ -90,14 +166,15 @@ async function checkPCAndLists(f, ip, ipKey, headers = {}) {
         status = res.status;
         allowed = res.allowed;
         pcheck = res.pcheck;
+        details = createProxyDetails(status, pcheck, 'ProxyCheck.io');
       }
     }
   } catch (err) {
     logger.error(`Error checkAllowed for ${ip}: ${err.message}`);
   }
 
-  const caPromise = cacheAllowed(ipKey, status);
-  return [allowed, status, pcheck, caPromise];
+  const caPromise = cacheAllowedWithDetails(ipKey, status, details);
+  return [allowed, status, pcheck, details, caPromise];
 }
 
 /*
@@ -109,7 +186,7 @@ async function checkPCAndLists(f, ip, ipKey, headers = {}) {
  */
 async function withoutCache(f, ip, ipKey, headers = {}) {
   const [
-    [allowed, status, pcheck, caPromise],
+    [allowed, status, pcheck, details, caPromise],
     whoisRet,
   ] = await Promise.all([
     checkPCAndLists(f, ip, ipKey, headers),
@@ -124,6 +201,7 @@ async function withoutCache(f, ip, ipKey, headers = {}) {
   return {
     allowed,
     status,
+    details,
   };
 }
 
@@ -172,7 +250,7 @@ async function withCache(f, ip, ipKey, headers = {}) {
   const runReq = checking.find((q) => q[0] === ipKey);
 
   if (!runReq) {
-    const cache = await getCacheAllowed(ipKey);
+    const cache = await getCacheAllowedWithDetails(ipKey);
     if (cache) {
       return cache;
     }
@@ -182,6 +260,7 @@ async function withCache(f, ip, ipKey, headers = {}) {
   return {
     allowed: true,
     status: -2,
+    details: null,
   };
 }
 
@@ -199,6 +278,7 @@ async function withCache(f, ip, ipKey, headers = {}) {
  *              2: is banned
  *              3: is rangebanned
  *              4: invalid ip
+ *     details: object with detailed proxy information (if proxy detected)
  *   }
  */
 export default function checkIfAllowed(ip, disableCache = false, headers = {}) {
@@ -206,6 +286,7 @@ export default function checkIfAllowed(ip, disableCache = false, headers = {}) {
     return {
       allowed: false,
       status: 4,
+      details: null,
     };
   }
   const ipKey = getIPv6Subnet(ip);

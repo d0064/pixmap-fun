@@ -225,11 +225,15 @@ export default async function drawByOffsets(
                 pxlCnt = 0;
                 switch (pc.status) {
                     case 1:
-                        throw new Error(11);
+                        // Store proxy details for return
+                        logger.info(`Proxy detected for ${ip}: ${JSON.stringify(pc.details)}`);
+                        throw new Error(JSON.stringify({ code: 11, details: pc.details }));
                     case 2:
-                        throw new Error(14);
+                        logger.info(`Banned proxy detected for ${ip}: ${JSON.stringify(pc.details)}`);
+                        throw new Error(JSON.stringify({ code: 14, details: pc.details }));
                     case 3:
-                        throw new Error(15);
+                        logger.info(`Range banned proxy detected for ${ip}: ${JSON.stringify(pc.details)}`);
+                        throw new Error(JSON.stringify({ code: 15, details: pc.details }));
                     default:
                         // nothing
                 }
@@ -252,9 +256,32 @@ export default async function drawByOffsets(
             );
         }
     } catch (e) {
-        retCode = parseInt(e.message, 10);
-        if (Number.isNaN(retCode)) {
-            throw e;
+        let proxyDetails = null;
+        try {
+            // Try to parse as JSON first (for proxy errors with details)
+            const errorData = JSON.parse(e.message);
+            retCode = errorData.code;
+            proxyDetails = errorData.details;
+            logger.info(`Parsed proxy error data: code=${retCode}, details=${JSON.stringify(proxyDetails)}`);
+        } catch (parseError) {
+            // If not JSON, treat as regular error code
+            retCode = parseInt(e.message, 10);
+            if (Number.isNaN(retCode)) {
+                throw e;
+            }
+        }
+        
+        // If we have proxy details, include them in the return
+        if (proxyDetails) {
+            logger.info(`Returning proxy details: ${JSON.stringify(proxyDetails)}`);
+            return {
+                wait,
+                coolDown,
+                pxlCnt,
+                rankedPxlCnt,
+                retCode,
+                proxyDetails,
+            };
         }
     }
 
