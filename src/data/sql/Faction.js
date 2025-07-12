@@ -112,5 +112,11 @@ RegUser.belongsToMany(Faction, {
   otherKey: 'FactionId'
 });
 
+// Add associations for FactionMember
+FactionMember.belongsTo(Faction, { foreignKey: 'FactionId' });
+FactionMember.belongsTo(RegUser, { foreignKey: 'RegUserId' });
+Faction.hasMany(FactionMember, { foreignKey: 'FactionId' });
+RegUser.hasMany(FactionMember, { foreignKey: 'RegUserId' });
+
 export { Faction, FactionMember };
 export default Faction; 

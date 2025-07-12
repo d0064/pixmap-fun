@@ -662,10 +662,15 @@ function ModWatchtools() {
                           );
                         }
                         case 'user': {
-                          const seperator = val.lastIndexOf(',');
-                          if (seperator === -1) {
+                          const parts = val.split(',');
+                          if (parts.length < 2) {
                             return (<td key={type}><span>{val}</span></td>);
                           }
+                          
+                          const username = parts[0];
+                          const userId = parts[1];
+                          const factionTag = parts.length > 2 ? parts[2] : null;
+                          
                           return (
                             <td key={type}>
                               <span
@@ -678,7 +683,20 @@ function ModWatchtools() {
                                 title={t`Copy to Clipboard`}
                                 onClick={() => copyTextToClipboard(val)}
                               >
-                                {val.slice(0, seperator)} ({val.slice(seperator + 1)})
+                                {factionTag && (
+                                  <span
+                                    style={{
+                                      color: '#FF6B35',
+                                      fontWeight: 'bold',
+                                      marginRight: '4px',
+                                      fontSize: '0.9em',
+                                    }}
+                                    title={`Faction: ${factionTag}`}
+                                  >
+                                    [{factionTag}]
+                                  </span>
+                                )}
+                                {username} ({userId})
                               </span>
                             </td>
                           );
@@ -703,10 +721,10 @@ function ModWatchtools() {
                         let userId = null;
                         if (userIndex >= 0 && row[userIndex]) {
                           const userValue = row[userIndex];
-                          const separator = userValue.lastIndexOf(',');
-                          if (separator !== -1) {
-                            username = userValue.slice(0, separator);
-                            userId = userValue.slice(separator + 1);
+                          const parts = userValue.split(',');
+                          if (parts.length >= 2) {
+                            username = parts[0];
+                            userId = parts[1];
                           } else {
                             username = userValue;
                           }

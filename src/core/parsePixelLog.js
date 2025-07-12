@@ -9,11 +9,45 @@ import {
   getIPofIID,
 } from '../data/sql/IPInfo';
 import { getIPv6Subnet } from '../utils/ip';
+import { Faction, FactionMember } from '../data/sql/Faction';
 
 // Number of days to read logs for
 const LOG_DAYS = 14;
 
 const SECONDS_PER_DAY = 60 * 60 * 24;
+
+/**
+ * Helper function to get faction tags for multiple users efficiently
+ * @param {number[]} userIds - array of user IDs
+ * @returns {Map<number, string>} - map of userId to faction tag
+ */
+async function getFactionTagsForUsers(userIds) {
+  const factionTags = new Map();
+  
+  if (!userIds || userIds.length === 0) {
+    return factionTags;
+  }
+
+  try {
+    const memberships = await FactionMember.findAll({
+      where: { RegUserId: userIds },
+      include: [{
+        model: Faction,
+        attributes: ['tag']
+      }]
+    });
+    
+    memberships.forEach(membership => {
+      if (membership.Faction && membership.Faction.tag) {
+        factionTags.set(membership.RegUserId, membership.Faction.tag);
+      }
+    });
+  } catch (error) {
+    console.error(`Error fetching faction tags: ${error.message}`);
+  }
+  
+  return factionTags;
+}
 
 /**
  * Constructs an array of log file paths for the last `days` days (including today).
@@ -224,6 +258,7 @@ export async function getSummaryFromArea(
   }
 
   const uid2Name = await getNamesToIds(uids);
+  const uid2FactionTag = await getFactionTagsForUsers(uids);
   const ipKeys   = Object.keys(ips);
   const ip2Info  = await getInfoToIps(ipKeys);
 
@@ -257,7 +292,14 @@ export async function getSummaryFromArea(
 
     if (printUsers) {
       const name = uid2Name.get(uid);
-      row.push(name ? `${name},${uid}` : 'N/A');
+      const factionTag = uid2FactionTag.get(uid);
+      if (name) {
+        // Include faction tag in the user data if available
+        const userInfo = factionTag ? `${name},${uid},${factionTag}` : `${name},${uid}`;
+        row.push(userInfo);
+      } else {
+        row.push('N/A');
+      }
     }
 
     row.push(`${x},${y}`, clr, ts);
@@ -322,6 +364,7 @@ export async function getPixelsFromArea(
   }
 
   const uid2Name = await getNamesToIds(uids);
+  const uid2FactionTag = await getFactionTagsForUsers(uids);
   const ip2Id    = await getIdsToIps(ips);
 
   // Select the last maxRows entries
@@ -344,8 +387,17 @@ export async function getPixelsFromArea(
   const rows = slice.map(([ip, uid, x, y, clr, ts], i) => {
     const row = [i];
     if (printIIDs)  row.push(ip2Id.get(ip) || 'N/A');
-    if (printUsers) row.push(uid2Name.get(uid)
-      ? `${uid2Name.get(uid)},${uid}` : 'N/A');
+    if (printUsers) {
+      const name = uid2Name.get(uid);
+      const factionTag = uid2FactionTag.get(uid);
+      if (name) {
+        // Include faction tag in the user data if available
+        const userInfo = factionTag ? `${name},${uid},${factionTag}` : `${name},${uid}`;
+        row.push(userInfo);
+      } else {
+        row.push('N/A');
+      }
+    }
     row.push(`${x},${y}`, clr, ts);
     return row;
   });
