@@ -2,6 +2,7 @@ import express from 'express';
 import { query } from '../data/sql/database';
 import multer from 'multer';
 import path from 'path';
+import { sensitiveOperationRateLimit } from '../middleware/rateLimitMiddleware';
 
 const router = express.Router();
 
@@ -31,8 +32,8 @@ const upload = multer({
     }
 });
 
-// Search users endpoint
-router.get('/search', async (req, res) => {
+// Search users endpoint with rate limiting
+router.get('/search', sensitiveOperationRateLimit, async (req, res) => {
     const searchQuery = req.query.q;
     
     if (!searchQuery) {

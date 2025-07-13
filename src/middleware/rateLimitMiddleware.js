@@ -70,4 +70,72 @@ export const apiRateLimit = rateLimit({
     const ip = getIPFromRequest(req);
     logger.warn(`API rate limit reached for IP: ${ip} on ${req.originalUrl}`);
   }
+});
+
+// Strict rate limiter for authentication endpoints
+export const authRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minute window
+  max: 5, // limit each IP to 5 auth attempts per 15 minutes
+  keyGenerator: customKeyGenerator,
+  message: {
+    error: 'Too many authentication attempts. Please try again later.',
+    retryAfter: 900
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  onLimitReached: (req) => {
+    const ip = getIPFromRequest(req);
+    logger.warn(`Auth rate limit reached for IP: ${ip} on ${req.originalUrl}`);
+  }
+});
+
+// Rate limiter for registration endpoints
+export const registrationRateLimit = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour window
+  max: 3, // limit each IP to 3 registration attempts per hour
+  keyGenerator: customKeyGenerator,
+  message: {
+    error: 'Too many registration attempts. Please try again later.',
+    retryAfter: 3600
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  onLimitReached: (req) => {
+    const ip = getIPFromRequest(req);
+    logger.warn(`Registration rate limit reached for IP: ${ip} on ${req.originalUrl}`);
+  }
+});
+
+// Rate limiter for password change/reset endpoints
+export const passwordRateLimit = rateLimit({
+  windowMs: 30 * 60 * 1000, // 30 minute window
+  max: 3, // limit each IP to 3 password operations per 30 minutes
+  keyGenerator: customKeyGenerator,
+  message: {
+    error: 'Too many password operations. Please try again later.',
+    retryAfter: 1800
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  onLimitReached: (req) => {
+    const ip = getIPFromRequest(req);
+    logger.warn(`Password rate limit reached for IP: ${ip} on ${req.originalUrl}`);
+  }
+});
+
+// Rate limiter for sensitive user operations (block, delete account, etc.)
+export const sensitiveOperationRateLimit = rateLimit({
+  windowMs: 5 * 60 * 1000, // 5 minute window
+  max: 10, // limit each IP to 10 sensitive operations per 5 minutes
+  keyGenerator: customKeyGenerator,
+  message: {
+    error: 'Too many operations. Please try again later.',
+    retryAfter: 300
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  onLimitReached: (req) => {
+    const ip = getIPFromRequest(req);
+    logger.warn(`Sensitive operation rate limit reached for IP: ${ip} on ${req.originalUrl}`);
+  }
 }); 

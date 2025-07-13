@@ -7,7 +7,7 @@ import User from '../../data/User';
 import { getIPFromRequest } from '../../utils/ip';
 import { Faction } from '../../data/sql/index.js';
 import { Op } from 'sequelize';
-import { apiRateLimit } from '../../middleware/rateLimitMiddleware';
+import { apiRateLimit, sensitiveOperationRateLimit } from '../../middleware/rateLimitMiddleware';
 
 import me from './me';
 import auth from './auth';
@@ -126,21 +126,22 @@ router.use(async (req, res, next) => {
   next();
 });
 
-router.post('/startdm', startDm);
+// Apply rate limits to sensitive user operations
+router.post('/startdm', sensitiveOperationRateLimit, startDm);
 
-router.post('/leavechan', leaveChan);
+router.post('/leavechan', sensitiveOperationRateLimit, leaveChan);
 
-router.post('/block', block);
+router.post('/block', sensitiveOperationRateLimit, block);
 
-router.post('/blockdm', blockdm);
+router.post('/blockdm', sensitiveOperationRateLimit, blockdm);
 
-router.post('/privatize', privatize);
+router.post('/privatize', sensitiveOperationRateLimit, privatize);
 
 router.get('/chathistory', chatHistory);
 
 router.get('/me', me);
 
-router.post('/banme', banme);
+router.post('/banme', sensitiveOperationRateLimit, banme);
 
 router.use('/auth', auth);
 

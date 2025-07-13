@@ -3,6 +3,7 @@ import express from 'express';
 import logger from '../../../core/logger';
 import { getHostFromRequest } from '../../../utils/ip';
 import passport from '../../../core/passport';
+import { authRateLimit, registrationRateLimit, passwordRateLimit, sensitiveOperationRateLimit } from '../../../middleware/rateLimitMiddleware';
 
 import register from './register';
 import verify from './verify';
@@ -79,21 +80,23 @@ router.get('/verify', verify);
 
 router.get('/logout', logout);
 
-router.get('/resend_verify', resend_verify);
+router.get('/resend_verify', passwordRateLimit, resend_verify);
 
-router.post('/change_passwd', change_passwd);
+// Apply rate limits to sensitive endpoints
+router.post('/change_passwd', passwordRateLimit, change_passwd);
 
-router.post('/change_name', change_name);
+router.post('/change_name', sensitiveOperationRateLimit, change_name);
 
-router.post('/change_mail', change_mail);
+router.post('/change_mail', sensitiveOperationRateLimit, change_mail);
 
-router.post('/delete_account', delete_account);
+router.post('/delete_account', sensitiveOperationRateLimit, delete_account);
 
-router.post('/restore_password', restore_password);
+router.post('/restore_password', passwordRateLimit, restore_password);
 
-router.post('/register', register);
+router.post('/register', registrationRateLimit, register);
 
-router.post('/local', (req, res, next) => {
+// Apply strict auth rate limit to login endpoint
+router.post('/local', authRateLimit, (req, res, next) => {
   passport.authenticate('json', { session: false }, (err, user, info) => {
     if (err) {
       console.error('Passport encountered an error:', err);
