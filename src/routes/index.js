@@ -14,7 +14,6 @@ import adminapi from './adminapi';
 import captcha from './captcha';
 import resetPassword from './reset_password';
 import api from './api';
-import moderation from '../components/Moderation';
 
 import { expressTTag } from '../core/ttag';
 import corsMiddleware from '../utils/corsMiddleware';
@@ -184,11 +183,6 @@ router.get('/history', history);
  * serve captcha
  */
 router.get('/captcha.png', captcha);
-
-/**
- * Moderation Log page
- */
-//router.get('/moderation', moderation);
 
 /*
  * 404 Handler with Rate Limiting

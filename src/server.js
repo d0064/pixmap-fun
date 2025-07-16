@@ -92,7 +92,7 @@ app.use(compression({
 app.use(generalRateLimit);
 
 // Serve static assets (CSS, JS, source maps, etc.)
-app.use('/assets', express.static(path.join(process.cwd(), 'dist', 'public', 'assets'), {
+app.use('/assets', express.static(path.join(process.cwd(), 'dist/assets'), {
   maxAge: 12 * 60 * 60 * 1000, // 12 hours
 }));
 

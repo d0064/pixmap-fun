@@ -118,80 +118,39 @@ const Palette = () => {
   };
 
   const clrHide = (userlvl === 0) ? clrIgnore : 0;
-  const availableColors = colors.slice(clrHide);
-  const selectedColorIndex = selectedColor - clrHide;
 
-  // Calculate positions for 2-ring roulette layout with equal spacing
-  const calculatePosition = (index, total) => {
-    const innerRadius = 60; // Inner ring radius
-    const outerRadius = 100; // Outer ring radius
-    
-    // Distribute colors evenly between inner and outer rings
-    const innerRingCount = Math.ceil(total / 2);
-    const outerRingCount = total - innerRingCount;
-    
-    if (index < innerRingCount) {
-      // Inner ring - equal spacing
-      const angle = (index / innerRingCount) * 2 * Math.PI - Math.PI / 2;
-      const x = Math.cos(angle) * innerRadius;
-      const y = Math.sin(angle) * innerRadius;
-      return { x, y };
-    } else {
-      // Outer ring - equal spacing
-      const ringIndex = index - innerRingCount;
-      const angle = (ringIndex / outerRingCount) * 2 * Math.PI - Math.PI / 2;
-      const x = Math.cos(angle) * outerRadius;
-      const y = Math.sin(angle) * outerRadius;
-      return { x, y };
-    }
-  };
+  const [paletteStyle, spanStyle] = getStylesByWindowSize(
+    (render && paletteOpen),
+    useWindowSize(),
+    colors,
+    clrHide,
+    compactPalette,
+  );
 
   return (
     (render || paletteOpen) && (
       <div
         id="palettebox"
-        className={paletteOpen ? 'show' : 'hidden'}
+        style={paletteStyle}
         onTransitionEnd={onTransitionEnd}
       >
-        <div className="color-wheel">
-          {/* Center color (selected) */}
-          {selectedColorIndex >= 0 && selectedColorIndex < availableColors.length && (
-            <div
-              className="center-color"
-              style={{
-                backgroundColor: availableColors[selectedColorIndex],
-              }}
-              role="button"
-              tabIndex={0}
-              aria-label={`selected color ${selectedColor}`}
-              onClick={() => dispatch(selectColor(selectedColor))}
-            />
-          )}
-          
-          {/* Color ring */}
-          <div className="color-ring">
-            {availableColors.map((color, index) => {
-              const position = calculatePosition(index, availableColors.length);
-              const isSelected = index === selectedColorIndex;
-              
-              return (
-                <span
-                  key={`${color}-${index + clrHide}`}
-                  style={{
-                    backgroundColor: color,
-                    left: `calc(50% + ${position.x}px - 10px)`,
-                    top: `calc(50% + ${position.y}px - 10px)`,
-                  }}
-                  className={isSelected ? 'selected' : ''}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`color ${index + clrHide}`}
-                  onClick={() => dispatch(selectColor(index + clrHide))}
-                />
-              );
-            })}
-          </div>
-        </div>
+        {colors.slice(clrHide).map((color, index) => (
+          <span
+            style={{
+              backgroundColor: color,
+              ...spanStyle,
+            }}
+            role="button"
+            tabIndex={0}
+            aria-label={`color ${index + clrHide}`}
+            key={`${color}-${index + clrHide}`}
+            className={selectedColor === (index + clrHide)
+              ? 'selected'
+              : 'unselected'}
+            color={color}
+            onClick={() => dispatch(selectColor(index + clrHide))}
+          />
+        ))}
       </div>
     )
   );

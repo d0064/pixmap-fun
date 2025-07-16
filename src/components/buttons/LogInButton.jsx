@@ -3,7 +3,7 @@
  */
 
 import React from 'react';
-import { FiUser } from 'react-icons/fi';
+import { MdPerson } from 'react-icons/md';
 import { t } from 'ttag';
 
 import useLink from '../hooks/link';
@@ -20,7 +20,7 @@ const LogInButton = () => {
       title={t`User Area`}
       tabIndex={-1}
     >
-      <FiUser />
+      <MdPerson />
     </div>
   );
 };

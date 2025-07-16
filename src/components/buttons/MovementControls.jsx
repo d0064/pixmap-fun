@@ -114,7 +114,7 @@ const MovementControls = () => {
         key="forward"
         tabIndex={0}
         style={{
-          right: 57,
+          left: 57,
           bottom: 139,
         }}
         ref={refCallBack}
@@ -128,7 +128,7 @@ const MovementControls = () => {
         key="backward"
         tabIndex={0}
         style={{
-          right: 57,
+          left: 57,
           bottom: 98,
         }}
         ref={refCallBack}
@@ -142,7 +142,7 @@ const MovementControls = () => {
         key="left"
         tabIndex={0}
         style={{
-          right: 98,
+          left: 16,
           bottom: 98,
         }}
         ref={refCallBack}
@@ -156,7 +156,7 @@ const MovementControls = () => {
         key="right"
         tabIndex={0}
         style={{
-          right: 16,
+          left: 98,
           bottom: 98,
         }}
         ref={refCallBack}
@@ -170,7 +170,7 @@ const MovementControls = () => {
         key="up"
         tabIndex={0}
         style={{
-          right: 98,
+          left: 16,
           bottom: 139,
         }}
         ref={refCallBack}
@@ -184,7 +184,7 @@ const MovementControls = () => {
         key="down"
         tabIndex={0}
         style={{
-          right: 16,
+          left: 98,
           bottom: 139,
         }}
         ref={refCallBack}

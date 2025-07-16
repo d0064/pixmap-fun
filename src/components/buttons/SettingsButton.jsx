@@ -3,7 +3,7 @@
  */
 
 import React from 'react';
-import { FiSettings } from 'react-icons/fi';
+import { FaCog } from 'react-icons/fa';
 import { t } from 'ttag';
 
 import useLink from '../hooks/link';
@@ -21,7 +21,7 @@ const SettingsButton = () => {
       title={t`Settings`}
       tabIndex={-1}
     >
-      <FiSettings />
+      <FaCog />
     </div>
   );
 };
