@@ -433,8 +433,7 @@ router.post('/', upload.single('image'), async (req, res, next) => {
           ipwhois: results[8] || { success: false },
           abuseipdb: results[9] || { success: false },
           ip2location: results[10] || { response: 'INVALID' },
-          shodan: results[11] || { success: false },
-          scamalytics: { success: false, message: 'Scamalytics not implemented' }
+          shodan: results[11] || { success: false }
         };
 
         // Deep analysis classification
