@@ -1,7 +1,7 @@
 const axios = require('axios');
 
-const WEBHOOK_URL = 'https://discord.com/api/webhooks/1363595417283067934/d9-hpKL80uvwo-9ej8ZbWJsM8KxMBiN2WwBRKnnhriI7lPnnG9s39wdv8Cpmpk20VuYz';
-const ROLE_ID = '1363538394113769563';
+const WEBHOOK_URL = 'https://discord.com/api/webhooks/1394440125366407319/2wkYqD8ZZa4W4rCPLPVcLK8DdjbuCbFdxctYbMy1x0JWGZ6bKfpXMQmz2SOhCXr7Xn4E';
+const ROLE_ID = '1363901980837281802';
 const MESSAGE = `<@&${ROLE_ID}> Oddity started! Enjoy: https://pixmap.fun`;
 
 function getUTCTime() {
