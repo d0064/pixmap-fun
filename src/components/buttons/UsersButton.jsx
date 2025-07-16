@@ -1,5 +1,5 @@
 import React from 'react';
-import { FaUsers } from 'react-icons/fa';
+import { FiUsers } from 'react-icons/fi';
 import { t } from 'ttag';
 
 import useLink from '../hooks/link';
@@ -16,7 +16,7 @@ const UsersButton = () => {
       title={t`Users`}
       tabIndex={-1}
     >
-      <FaUsers />
+      <FiUsers />
     </div>
   );
 };

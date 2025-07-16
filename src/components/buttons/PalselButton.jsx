@@ -23,7 +23,7 @@ const PalselButton = () => {
       id="palselbutton"
       className={`actionbuttons${(paletteOpen) ? ' pressed' : ''}`}
       style={{
-        color: palette.isDark(selectedColor) ? 'white' : 'black',
+        color: 'black',
         backgroundColor: palette.colors[selectedColor],
       }}
       role="button"

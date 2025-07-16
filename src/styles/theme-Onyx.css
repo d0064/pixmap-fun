@@ -126,9 +126,10 @@ tr:nth-child(2n) {
 }
 
 #historyselect,.actionbuttons,.cooldownbox,.coorbox,.onlinebox {
-    background-color: rgb(9 9 9 / 80%);
+    background-color: rgba(0, 0, 0, 0.5) !important;
     color: #f6f6f6;
-    border-radius: 15px
+    border-radius: 15px;
+    box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.3), -5px -5px 10px rgba(255, 255, 255, 0.05) !important;
 }
 
 #pencilbutton.ppencil {
@@ -204,6 +205,7 @@ h3,h4 {
     -1px -1px 0 rgb(175, 175, 175),  
     1px -1px 0 rgb(175, 175, 175),  
     -1px 1px 0 rgb(175, 175, 175); 
+    color: #ffffff !important;
 }
 
 .chatmsg:hover {
@@ -211,7 +213,7 @@ h3,h4 {
 }
 
 .msg {
-    color: #f3f3f3
+    color: #ffffff !important;
 }
 
 .msg.info {
@@ -238,72 +240,41 @@ h3,h4 {
     color: #ecc9ff
 }
 
-.actionbuttons:hover,.coorbox:hover,.menu>div:hover {
-    background-color: rgba(71,71,71,.8)
+/* Fix chat timestamps */
+.chatts {
+    color: #ffffff !important;
 }
 
-.react-toggle-track {
-    background-color: #080808;
+/* Fix chat container background with dark glow */
+.chatarea {
+    background-color: #2d2d2d !important;
+    box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.3), -5px -5px 10px rgba(255, 255, 255, 0.05) !important;
 }
 
-.react-toggle--checked .react-toggle-track {
-    background-color: #d8d8d8
+/* Fix chat input with dark glow */
+.chatinput {
+    background-color: #2d2d2d !important;
+    color: #ffffff !important;
+    box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.3), -5px -5px 10px rgba(255, 255, 255, 0.05) !important;
 }
 
-.react-toggle--checked:hover:not(.react-toggle--disabled) .react-toggle-track {
-    background-color: #a4a4a4
+.chatinput input {
+    background-color: #2d2d2d !important;
+    color: #ffffff !important;
+    border: 1px solid #555555 !important;
 }
 
-.react-toggle--checked .react-toggle-track path {
-    fill: #565656;
-}
-
-.react-toggle--checked .react-toggle-thumb {
-    border-color: #636363;
-}
-
-li.chatmsg {
-    background-color: rgba(0,0,0,0) !important;
-    padding: 3px 0 3px 2px;
-    border: 0;
-}
-
+/* Fix chat message containers with dark glow */
 .msgcont {
+    background-color: #2d2d2d !important;
+    color: #ffffff !important;
     border: 2px outset #515151 !important;
+    box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.3), -5px -5px 10px rgba(255, 255, 255, 0.05) !important;
 }
 
-/* Changes background of chat messages from moderators */
-.msgcont:has(.chat-mod) {
-    background-color: rgba(255, 165, 0, 0.3); 
-}
-
-/* Changes background of chat messages from moderators that also ping the user */
-.msgcont:has(.chat-mod):has(.ping):not(.chat-author) {
-    background: linear-gradient(to right, rgba(255, 165, 0, 0.3), rgba(255, 0, 0, 0.3));
-}
-
-/* Changes background of chat messages from the user */
-.msgcont:has(.chat-author) {
-    background-color: rgba(0, 255, 0, 0.1);
-}
-
-/* Changes background of chat messages that ping the user */
-.msgcont:has(.ping),
-.msgcont:has(.ping):has(.chat-author) {
-    background-color: rgba(255, 0, 0, 0.3);
-}
-
-/* Changes background of event chat messages */
-.msgcont:has(.event) {
-    background-color: rgb(0 0 255 / 0.3);
-}
-
-/* Changes background of info chat messages */
-.msgcont:has(.info) {
-    background-color: rgb(0 218 255 / 0.15);
-}
-
+/* Fix chat flags */
 .chatflag {
+    filter: brightness(1.2) contrast(1.2) !important;
     margin-bottom: 3px;
 }
 
@@ -346,4 +317,10 @@ kbd {
 
 .Alert h2 {
     padding-left: 0;
+}
+
+/* Fix palette container with dark glow */
+#palettebox {
+    background-color: rgba(0, 0, 0, 0.5) !important;
+    box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.3), -5px -5px 10px rgba(255, 255, 255, 0.05) !important;
 }

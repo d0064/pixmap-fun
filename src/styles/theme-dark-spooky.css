@@ -154,12 +154,14 @@ tr:nth-child(odd) {
 }
 
 #palettebox {
-  background-color: rgb(99 16 16 / 80%);
+  background-color: rgba(0, 0, 0, 0.5) !important;
+  box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.3), -5px -5px 10px rgba(255, 255, 255, 0.05) !important;
 }
 
 .actionbuttons, .coorbox {
   background-color: rgb(206 92 0 / 80%);
   color: black;
+  box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.3), -5px -5px 10px rgba(255, 255, 255, 0.05) !important;
 }
 
 .menu > div {
@@ -257,14 +259,16 @@ tr:nth-child(odd) {
 .chatname {
   max-width: 115px; 
   background-color: inherit;
+  color: #ffffff !important;
 }
 
 .mention {
   background-color: #3f380f;
+  color: #ffffff !important;
 }
 
 .chatts {
-  color: #b38b8b;
+  color: #ffffff !important;
 }
 
 .chatmsg:hover {
@@ -272,12 +276,12 @@ tr:nth-child(odd) {
 }
 
 .msg {
-  color: #f0f0f0;
+  color: #ffffff !important;
 }
 
 .msg:hover
 {
-  color: #ffffff;
+  color: #ffffff !important;
 }
 
 .msg.info {
@@ -294,6 +298,37 @@ tr:nth-child(odd) {
 
 .ping {
   background-color: #EB9999;
+}
+
+/* Fix chat container background with dark glow */
+.chatarea {
+  background-color: #2d2d2d !important;
+  box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.3), -5px -5px 10px rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Fix chat input with dark glow */
+.chatinput {
+  background-color: #2d2d2d !important;
+  color: #ffffff !important;
+  box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.3), -5px -5px 10px rgba(255, 255, 255, 0.05) !important;
+}
+
+.chatinput input {
+  background-color: #2d2d2d !important;
+  color: #ffffff !important;
+  border: 1px solid #555555 !important;
+}
+
+/* Fix chat message containers with dark glow */
+.msgcont {
+  background-color: #2d2d2d !important;
+  color: #ffffff !important;
+  box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.3), -5px -5px 10px rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Fix chat flags */
+.chatflag {
+  filter: brightness(1.2) contrast(1.2) !important;
 }
 
 .chn {

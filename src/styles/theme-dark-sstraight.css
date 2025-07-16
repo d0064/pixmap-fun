@@ -126,9 +126,10 @@ tr:nth-child(even) {
 }
 
 .actionbuttons, .coorbox, .onlinebox, .cooldownbox, #historyselect {
-  background-color: rgba(27, 27, 27, 0.8);
+  background-color: rgba(0, 0, 0, 0.5) !important;
   color: #ffd4ae;
   border-radius: 15px;
+  box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.3), -5px -5px 10px rgba(255, 255, 255, 0.05) !important;
 }
 
 #pencilbutton.ppencil {
@@ -193,15 +194,17 @@ h3, h4 {
 
 .chatname {
   background-color: #3e4143;
+  color: #ffffff !important;
 }
 .mention {
   background-color: #4a4642;
+  color: #ffffff !important;
 }
 .chatmsg:hover {
   background-color: #2525252b;
 }
 .msg {
-  color: #f3f3f3;
+  color: #ffffff !important;
 }
 .msg.info{
   color: #ff91a6;
@@ -224,6 +227,42 @@ h3, h4 {
   color: #ecc9ff;
 }
 
+/* Fix chat timestamps */
+.chatts {
+  color: #ffffff !important;
+}
+
+/* Fix chat container background with dark glow */
+.chatarea {
+  background-color: #2d2d2d !important;
+  box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.3), -5px -5px 10px rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Fix chat input with dark glow */
+.chatinput {
+  background-color: #2d2d2d !important;
+  color: #ffffff !important;
+  box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.3), -5px -5px 10px rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Fix chat message containers with dark glow */
+.msgcont {
+  background-color: #2d2d2d !important;
+  color: #ffffff !important;
+  box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.3), -5px -5px 10px rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Fix palette container with dark glow */
+#palettebox {
+  background-color: rgba(0, 0, 0, 0.5) !important;
+  box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.3), -5px -5px 10px rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Fix chat flags */
+.chatflag {
+  filter: brightness(1.2) contrast(1.2) !important;
+}
+
 .actionbuttons:hover, .coorbox:hover, .menu > div:hover {
-  background-color: rgba(71, 71, 71, 0.8);
+  background-color: rgba(0, 0, 0, 0.7) !important;
 }
