@@ -1166,7 +1166,7 @@ html #palettebox,
   z-index: 1 !important;
   bottom: 16px !important;
   top: auto !important;
-  padding: 6px !important; 
+  padding: 8px !important; 
   position: fixed !important; 
   left: 98px !important;
   right: auto !important;
@@ -1181,7 +1181,7 @@ html #palettebox,
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  max-width: 320px !important;
+  max-width: 600px !important;
   width: auto !important;
   height: auto !important;
   transition: opacity 0.3s ease, transform 0.3s ease !important;
@@ -1200,7 +1200,7 @@ html #palettebox,
   align-items: center !important;
   justify-content: center !important;
   flex-direction: row !important;
-  gap: 1px !important;
+  gap: 2px !important;
   flex-wrap: wrap !important;
   max-width: 100% !important;
 }
@@ -1216,7 +1216,7 @@ html #palettebox,
   border-radius: 0 !important;
   display: flex !important;
   flex-direction: row !important;
-  gap: 1px !important;
+  gap: 2px !important;
   flex-wrap: wrap !important;
   justify-content: center !important;
   max-width: 100% !important;
@@ -1224,9 +1224,9 @@ html #palettebox,
 
 #palettebox span {
   position: relative !important;
-  width: 14px !important;
-  height: 14px !important;
-  border-radius: 2px !important;
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 3px !important;
   border: 1px solid rgba(255, 255, 255, 0.8) !important;
   box-shadow: 0 1px 4px rgba(0,0,0,0.2) !important;
   cursor: pointer !important;
