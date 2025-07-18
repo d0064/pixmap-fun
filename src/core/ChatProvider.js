@@ -70,6 +70,11 @@ export class ChatProvider {
     this.channelCooldowns = {}; // Track cooldowns per channel
     this.userReactionCooldowns = new Map(); // Track reaction rate limiting
 
+    // Attempts to prevent words from being filtered by the chat filter
+    this.filterWhitelist = [
+      'nope'
+    ];
+
     // Substitutions. Can be multiple characters
     // First string is the find, second is the replace
     // Partial substitutions match partial words
@@ -111,7 +116,7 @@ export class ChatProvider {
       y/ie -> (?:[y]+|[il1!\\|]+[e3]+)
     */
     this.fullSubstitutions = {
-      '[nm]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[il1!\\|o0])+[gbqp]+[gbqp]*(?:[a\\@]+.*|[e3h]*[rl]+.*|[u]+[r]+.*)*[s\\$e]*(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])*': 'i am dumb', // Nigger
+      '[nm]+(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[il1!\\|o0])+[gbqp]+[gbqp]*(?:[a\\@]+|[e3h]*[rl]+|[u]+[r]+)*[s\\$e]*(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])*': 'i am dumb', // Nigger
       '[n]+[e3]+[gbqp]+[gbqp]*[r](?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])[s\\$]*': 'i am dumb', // Negro
       '[f]+[a\\@]+[gbqp]+[gbqp]*(?:(?:[\\(\\[\\{\\<][\\)\\]\\}\\>]|[o0])+|[t]+)*[s\$]*': 'Fox', // Faggot
       '[c]+[u]+[n]+[t]+[s\\$]*': 'Gorilla', // Cunt
@@ -1327,12 +1332,23 @@ export class ChatProvider {
         // args[0] = full match
         // args[1] to args[n] = capture groups from each pattern
         for (let i = 1; i < args.length - 2; i++) {
+
+          console.log(`Checking capture group ${i}: ${args[i]}`);
+
+          // If the capture group exists...
           if (args[i] !== undefined) {
+
+            // ...AND if the capture group contains a whitelisted word...
+            if (this.filterWhitelist.some(word => args[i].toLowerCase().includes(word))) {
+              return args[i]; // ...do not substitute the match, return the original captured group
+            }
+
+            // Else, substitute the match with the corresponding filter word
             const matchedPattern = this.fullSubstitutionsObject[i - 1];
             return this.fullSubstitutions[matchedPattern];
           }
         }
-        return args[0]; // fallback: return original
+        return args[0]; // Fallback: return original
       });
 
       // If the message contains international characters
@@ -1344,11 +1360,7 @@ export class ChatProvider {
         matchedInternationalCharacters = [...new Set(matchedInternationalCharacters)].join(', '); // Remove duplicates international characters
 
         return t`This channel is for English messages only. Please use the \"int\" channel for international languages. Do you think your message was blocked by mistake? Ask the Pixmap staff on our Discord server to unblock these characters: ${matchedInternationalCharacters}`;
-      } //else if ((matchedInternationalWords != null) && (channelId === this.enChannelId)) {
-
-        // Sends error chat message if the message contains international words
-        //return t`This channel is for English messages only. Please use the \"int\" channel for international languages.`;
-      //}
+      }
     }
     
     // Get user's faction tag
