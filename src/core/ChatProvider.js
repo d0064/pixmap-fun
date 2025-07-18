@@ -72,7 +72,9 @@ export class ChatProvider {
 
     // Prevents full words from being filtered by the chat filter
     this.filterWhitelist = [
-      'nope'
+      'nope',
+      'noob',
+      'busy'
     ];
 
     // Substitutions. Can be multiple characters
