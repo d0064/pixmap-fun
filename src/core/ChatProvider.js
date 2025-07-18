@@ -70,7 +70,7 @@ export class ChatProvider {
     this.channelCooldowns = {}; // Track cooldowns per channel
     this.userReactionCooldowns = new Map(); // Track reaction rate limiting
 
-    // Attempts to prevent words from being filtered by the chat filter
+    // Prevents full words from being filtered by the chat filter
     this.filterWhitelist = [
       'nope'
     ];
@@ -1339,7 +1339,7 @@ export class ChatProvider {
           if (args[i] !== undefined) {
 
             // ...AND if the capture group contains a whitelisted word...
-            if (this.filterWhitelist.some(word => args[i].toLowerCase().includes(word))) {
+            if (this.filterWhitelist.some(word => args[i].toLowerCase() == word.toLowerCase())) {
               return args[i]; // ...do not substitute the match, return the original captured group
             }
 
