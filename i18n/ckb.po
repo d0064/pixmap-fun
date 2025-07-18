@@ -821,8 +821,8 @@ msgid "Themes"
 msgstr "تەوەرەکان"
 
 #: src/components/windows/Settings.jsx:183
-msgid "How pixelplanet should look like."
-msgstr "پیکسڵپلانێت دەبێت چۆن بێت."
+msgid "How pixmap should look like."
+msgstr "نەخشەی پێکسڵ دەبێت چۆن بێت."
 
 #: src/components/windows/Settings.jsx:190
 msgid "Select Language"

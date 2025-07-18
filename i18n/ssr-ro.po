@@ -860,8 +860,8 @@ msgstr "Nu am putut găsi acest mail în datele noastre de bază"
 #~ msgid "Themes"
 #~ msgstr "Teme"
 
-#~ msgid "How pixelplanet should look like."
-#~ msgstr "Cum pixelplanet ar trebui să arate."
+#~ msgid "How pixmap should look like."
+#~ msgstr "Cum pixmap ar trebui să arate."
 
 #~ msgid "Select Language"
 #~ msgstr "Selectează limba"

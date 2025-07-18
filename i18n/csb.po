@@ -835,8 +835,8 @@ msgid "Themes"
 msgstr "Témë"
 
 #: src/components/windows/Settings.jsx:183
-msgid "How pixelplanet should look like."
-msgstr "Jak pixelplanet pòwinno wëzdrzëc."
+msgid "How pixmap should look like."
+msgstr "Jak pixmap pòwinno wëzdrzëc."
 
 #: src/components/windows/Settings.jsx:190
 msgid "Select Language"

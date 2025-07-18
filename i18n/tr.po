@@ -835,7 +835,7 @@ msgid "Themes"
 msgstr "Temalar"
 
 #: src/components/windows/Settings.jsx:183
-msgid "How pixelplanet should look like."
+msgid "How pixmap should look like."
 msgstr "Oyunun nasıl görüneceğidir."
 
 #: src/components/windows/Settings.jsx:190
