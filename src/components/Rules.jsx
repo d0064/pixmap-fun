@@ -66,6 +66,10 @@ const ruleList = {
     {
       name: `Increasing quality of map with patterned factions`,
       desc: `- Factions with patterns are protected from attacks from BLOBS of at least 3000 pixels\n- Factions with arts but no pattern can still attack any other faction\n- Factions without pattern can still be attacked by blobs\n- In case of doubt, attacks can be reported and mods will address them.`
+    },
+    {
+      name: `Dotting is forbidden`,
+      desc: `Dotting is when both of the following are satisfied:\n- Single pixels placed randomly in a scattered manner (this can include attacks)\n- Occurs over an area greater than 100x100 pixels`
     }
   ]
 };
