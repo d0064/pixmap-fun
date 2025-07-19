@@ -171,9 +171,9 @@ td, th {
   color: inherit;
 }
 
+/* Header 2 styling */
 h2 {
   font-size: 22px;
-  padding-left: 5%;
   margin-bottom: 10px;
   margin-top: 12px;
 }
@@ -587,6 +587,11 @@ tr:nth-child(odd) {
   width: 70%;
   max-height: 900px;
   z-index: 5;
+}
+
+/* Title of pop-up window */
+.modal h2:first-child {
+  padding-left: 5%;
 }
 
 .window {

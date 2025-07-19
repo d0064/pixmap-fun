@@ -5,9 +5,26 @@
 import React from 'react';
 import { c, t, jt } from 'ttag';
 import { GiMouse } from 'react-icons/gi';
-import { MdTouchApp } from 'react-icons/md';
+import { MdTouchApp, MdPerson } from 'react-icons/md';
+import MarkdownFormatter from '../MarkdownFormatter';
 
 import GetIID from '../GetIID';
+
+/** Creates a button that looks like an action button.
+ * However, the button does not have any functionality, and can be used inside a paragraph.
+ * @param {*} children - The image of the button is expected to be passed in as the child.
+ * @returns A `<span>` element with the class ".actionbuttons" and the passed in child(ren).
+ */
+function ActionButtonWrapper({ children }) {
+  return (
+    <span 
+      className='actionbuttons'
+      style={{padding: '0.5em', position: 'relative', verticalAlign: 'middle'}}
+    >
+      {children}
+    </span>
+  );
+}
 
 /* eslint-disable max-len */
 
@@ -39,22 +56,37 @@ const Help = () => {
 
   return (
     <div className="content">
+      <h1>{t`Welcome to Pixmap!`}</h1>
+      <h2>{t`About Pixmap`}</h2>
+      <MarkdownFormatter enableFirstParagraph={true} text={
+        t`Place color pixels on a large canvas with other players online!
+        Our main canvas is a huge worldmap. You can place wherever you like, but you will have to wait a specific cooldown between pixels.
+        You can check out the cooldown and requirements on the Canvas Selection menu (globe button on top).
+        Some canvases have a different cooldown for replacing a user-set pixels than placing on a unset pixel.
+        For example, 1s/2s (or "1/2 cd") means "1s" is the cooldown on never-placed pixels (also called "virign pixels"), and "2s" is the cooldown on already placed pixels.
+        
+        Higher zoomlevels take some time to update, the 3D globe gets updated at least once per day.
+        Have fun!`
+      }/>
+      <h3>{t`Rules`}</h3>
       <p>
-        {t`Place color pixels on a large canvas with other players online!`}<br />
-        {t`Our main canvas is a huge worldmap, you can place wherever you like, but you will have to wait a specific \
-Cooldown between pixels. You can check out the cooldown and requirements on the Canvas Selection menu (globe button on top). \
-Some canvases have a different cooldown for replacing a user-set pixels than placing on a unset pixel. i.e. 1s/2s means 1s on fresh \
-pixels and 2s on already set pixels.`}<br />
-        {t`Higher zoomlevels take some time to update, the 3D globe gets updated at least once per day.`}<br />
-        {t`Have fun!`}
+        {t`You can find the rules in the User menu.`}
+        <br/>
+        {t`Click `}<ActionButtonWrapper><MdPerson /></ActionButtonWrapper>{t` then "Rules"`}
       </p>
-      <p className="modalinfo">Discord ({t`recommended`}): <a href="./guilded" target="_blank" rel="noopener noreferrer">https://dsc.gg/pixmap</a></p>
-      <p className="modalinfo">{t`Original work on `}<a href="https://git.pixelplanet.fun" target="_blank" rel="noopener noreferrer">git.pixelplanet.fun</a></p>
-      <p className="modalinfo">{t`Source on `}<a href="https://git.pixmap.fun" target="_blank" rel="noopener noreferrer">git.pixmap.fun</a></p>
+      <h3>{t`Socials`}</h3>
+      <MarkdownFormatter enableFirstParagraph={true} text={
+        t`Discord (recommended): [https://dsc.gg/pixmap](./guilded)
+        Original work on [git.pixelplanet.fun](https://git.pixelplanet.fun)
+        Source on [git.pixmap.fun](https://git.pixmap.fun)`
+      }/>
+      <h3>{t`I am banned`}</h3>
       <div>
         <p>{jt`If you got detected as proxy, but you are none, or think that you got wrongfully banned, please go to our ${guildedLink} or send us an e-mail to ${mailLink} and include the following IID:`}</p>
         <GetIID />
       </div>
+      <hr/>
+      <h2>{t`Controls`}</h2>
       <h3>2D {t`Controls`}</h3>
       <div style={{ lineHeight: 1.5 }}>
         {t`Click a color in palette to select it`}<br />
@@ -85,7 +117,8 @@ pixels and 2s on already set pixels.`}<br />
         {jt`${mouseSymbol} Right click or ${touchSymbol} double-tap to remove a pixel`}<br />
         {jt`Click ${mouseSymbol} middle mouse button or ${touchSymbol} long-tap to select current hovering color`}<br />
       </div>
-      <h3>Palette Credits</h3>
+      <hr/>
+      <h2>Palette Credits</h2>
       <div>
         {jt`We thanks those artists very much, they offered their palettes to the public on`}&nbsp;
         <a href="https://lospec.com/">lospec.com</a>
