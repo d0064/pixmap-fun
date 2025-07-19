@@ -12,7 +12,7 @@ import React from 'react';
  * 
  * Note: Links will default to `target='_blank' rel='noopener noreferrer'` unless specified otherwise
  * @param {string} text - The text string to be formatted
- * @param {string} [enableFirstParagraph=false] - (Optional) When true, returns a <p> element inside the React Fragment. False by default
+ * @param {string} [enableFirstParagraph=false] - (Optional) When true, returns all elements as children of a `<p>` element (e.g. `<><p><a>child anchor</a></p></>`). False by default
  * @returns React Fragment with children elements
  * @example
  * // Hyperlink example:
