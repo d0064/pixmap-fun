@@ -292,15 +292,6 @@ class SocketClient {
           this.store.dispatch(fetchMe());
           return;
         }
-        
-        if (json.type === 'proxyDetails') {
-          // Handle proxy details
-          console.log('Received proxy details:', json.details);
-          if (this.pixelTransferController) {
-            this.pixelTransferController.handleProxyDetails(json.details);
-          }
-          return;
-        }
       }
 
       // Handle text messages with comma
@@ -364,17 +355,7 @@ class SocketClient {
       case PIXEL_RETURN_OP: {
         const pos = this.reqQueue.findIndex((q) => q[0] === 'pu');
         if (~pos) {
-          const pixelReturn = hydratePixelReturn(data);
-          
-          // If return code is 11 (proxy), wait briefly for proxy details
-          if (pixelReturn.retCode === 11) {
-            // Set a short timeout to allow proxy details to arrive first
-            setTimeout(() => {
-              this.reqQueue.splice(pos, 1)[0][1](pixelReturn);
-            }, 10);
-          } else {
-            this.reqQueue.splice(pos, 1)[0][1](pixelReturn);
-          }
+          this.reqQueue.splice(pos, 1)[0][1](hydratePixelReturn(data));
         }
         break;
       }

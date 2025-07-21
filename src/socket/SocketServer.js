@@ -835,7 +835,13 @@ class SocketServer {
           const {
             i, j, pixels,
           } = hydratePixelUpdate(buffer);
-          const drawResult = await drawByOffsets(
+          const {
+            wait,
+            coolDown,
+            pxlCnt,
+            rankedPxlCnt,
+            retCode,
+          } = await drawByOffsets(
             ws.user,
             canvasId,
             i, j,
@@ -843,29 +849,10 @@ class SocketServer {
             connectedTs,
           );
 
-          const {
-            wait,
-            coolDown,
-            pxlCnt,
-            rankedPxlCnt,
-            retCode,
-            proxyDetails,
-          } = drawResult;
-
      //     if (retCode > 9 && retCode !== 13) {
      //       rateLimiter.add(ip, 800);
      //     }
 
-          // If we have proxy details, send them BEFORE the pixel return
-          if (proxyDetails && retCode === 11) {
-            logger.info(`Sending proxy details to client: ${JSON.stringify(proxyDetails)}`);
-            ws.send(JSON.stringify({
-              type: 'proxyDetails',
-              details: proxyDetails,
-            }));
-          }
-
-          // Send binary pixel return after proxy details
           ws.send(dehydratePixelReturn(
             retCode,
             wait,
@@ -873,7 +860,6 @@ class SocketServer {
             pxlCnt,
             rankedPxlCnt,
           ));
-
           break;
         }
         case REG_CANVAS_OP: {

@@ -19,9 +19,6 @@ import {
 
 class PixelTransferController {
   constructor() {
-    this.store = null;
-    this.socketClient = null;
-    this.getRenderer = null;
     this.requestFromQueue = this.requestFromQueue.bind(this);
     /*
      * cache of pixels that still are to set
@@ -41,7 +38,6 @@ class PixelTransferController {
     window.registerPixelUpdates = (cb) => {
       this.extension = cb;
     };
-    this.pendingProxyDetails = null; // Store proxy details for the next error
   }
 
   initialize(store, socketClient, getRenderer) {
@@ -153,51 +149,7 @@ class PixelTransferController {
         break;
       case 11:
         errorTitle = t`Not allowed`;
-        
-        console.log('Processing return code 11, pending proxy details:', this.pendingProxyDetails);
-        
-        // Check if we have detailed proxy information
-        if (this.pendingProxyDetails) {
-          const details = this.pendingProxyDetails;
-          this.pendingProxyDetails = null; // Clear after use
-          
-          console.log('Using detailed proxy information:', details);
-          
-          // Create detailed error message
-          let detailedMsg = t`You are using a proxy or VPN.`;
-          
-          if (details.type) {
-            detailedMsg += `\n\n${t`Type`}: ${details.type}`;
-          }
-          
-          if (details.provider) {
-            detailedMsg += `\n${t`Provider`}: ${details.provider}`;
-          }
-          
-          if (details.detectionMethod) {
-            detailedMsg += `\n${t`Detection Method`}: ${details.detectionMethod}`;
-          }
-          
-          if (details.location) {
-            detailedMsg += `\n${t`Location`}: ${details.location}`;
-          }
-          
-          if (details.confidence) {
-            detailedMsg += `\n${t`Confidence`}: ${details.confidence}%`;
-          }
-          
-          if (details.description) {
-            detailedMsg += `\n\n${details.description}`;
-          }
-          
-          detailedMsg += `\n\n${t`Please disable your proxy/VPN to place pixels.`}`;
-          
-          msg = detailedMsg;
-        } else {
-          // Fallback to original message
-          console.log('No proxy details available, using fallback message');
-          msg = t`You are using a Proxy.`;
-        }
+        msg = t`You are using a Proxy.`;
         break;
       case 12:
         errorTitle = t`Not allowed`;
@@ -401,11 +353,6 @@ class PixelTransferController {
       console.error('Error fetching ban details:', error);
       return null;
     }
-  }
-
-  handleProxyDetails(details) {
-    console.log('PixelTransferController received proxy details:', details);
-    this.pendingProxyDetails = details;
   }
 }
 
