@@ -3081,3 +3081,706 @@ body.dark-theme {
 }
 
 /* Add JavaScript to toggle theme */
+
+/* Add specific styles for small screens */
+@media (max-width: 375px) {
+  /* Smaller phones like iPhone SE */
+  .modal, .Alert {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    height: 100% !important;
+    top: 0 !important;
+    left: 0 !important;
+    transform: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+
+  .modal-content {
+    padding: 10px !important;
+    max-height: calc(100% - 40px) !important;
+  }
+
+  /* Adjust chat container for very small screens */
+  .chat-container {
+    min-height: 200px !important;
+  }
+
+  .chatbox {
+    min-height: 200px !important;
+  }
+
+  /* Fix channel dropdown on small screens */
+  .channeldd {
+    width: 70px !important;
+    bottom: 5px !important;
+    right: 5px !important;
+  }
+
+  /* Make chat input smaller on small screens */
+  .chatinput {
+    right: 80px !important;
+    left: 5px !important;
+    bottom: 5px !important;
+    height: 32px !important;
+  }
+
+  .chatinput input {
+    padding: 6px 8px !important;
+    font-size: 12px !important;
+  }
+
+  #sendbtn {
+    padding: 0 10px !important;
+    font-size: 12px !important;
+  }
+
+  /* Fix chatarea to leave space for input */
+  .chatarea, .chatbox div .chatarea {
+    bottom: 45px !important;
+  }
+
+  /* Make modal buttons more touch-friendly */
+  .modal-topbtn {
+    width: 40px !important;
+    height: 40px !important;
+    line-height: 40px !important;
+  }
+
+  /* Fix input fields in modals */
+  .reginput input, .reginput select, .reginput textarea {
+    font-size: 16px !important; /* Prevent zoom on iOS */
+  }
+  
+  /* Fix palette position for small screens */
+  #palettebox {
+    position: fixed !important;
+    bottom: 60px !important;
+    right: 5px !important;
+    width: auto !important;
+    max-width: 180px !important;
+    max-height: 200px !important;
+    overflow-y: auto !important;
+    z-index: 1000 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    padding: 4px !important;
+  }
+  
+  #palettebox span {
+    width: 20px !important;
+    height: 20px !important;
+    margin: 1px !important;
+  }
+  
+  /* Fix action buttons positioning */
+  .actionbuttons, .coorbox, .onlinebox {
+    height: 32px !important;
+    line-height: 32px !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+  }
+  
+  /* Adjust coordinates box */
+  .coorbox {
+    max-width: 100px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* Improve existing media query for mobile devices */
+@media (max-width: 604px) and (min-width: 376px) {
+  /* Fix chat container on mobile */
+  .window .chat-container {
+    height: 100% !important;
+    max-height: 100% !important;
+  }
+
+  .window .win-content {
+    height: calc(100% - 28px) !important;
+    padding: 0 !important;
+  }
+
+  /* Fix channel dropdown on mobile */
+  .channeldd {
+    position: absolute !important;
+    bottom: 5px !important;
+    right: 5px !important;
+    z-index: 10 !important;
+  }
+
+  /* Ensure chat input is visible */
+  .chatinput {
+    position: absolute !important;
+    bottom: 5px !important;
+    left: 8px !important;
+    right: 110px !important;
+    z-index: 2 !important;
+  }
+
+  /* Fix for buttons and controls on mobile */
+  button {
+    min-height: 36px; /* More touch-friendly */
+  }
+  
+  /* Fix palette position for medium-sized screens */
+  #palettebox {
+    position: fixed !important;
+    bottom: 60px !important;
+    right: 16px !important;
+    width: auto !important;
+    max-width: 240px !important;
+    max-height: 250px !important;
+    overflow-y: auto !important;
+    z-index: 1000 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+  }
+}
+
+/* Additional fixes for all mobile devices */
+@media (max-width: 604px) {
+  /* Ensure modals are properly positioned */
+  .modal, .Alert {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+  
+  /* Fix menu button position */
+  #menubutton {
+    left: 10px !important;
+    top: 10px !important;
+    height: 32px !important;
+    width: 32px !important;
+    line-height: 32px !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  
+  /* Fix other UI buttons */
+  #chatbutton, #palselbutton {
+    height: 32px !important;
+    width: 32px !important;
+    line-height: 32px !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  
+  /* Make sure palette is always visible */
+  #palettebox.show {
+    display: flex !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+}
+
+/* Fix modal and window positioning for mobile */
+.modal, .Alert, .window {
+  max-width: 90vw;
+  max-height: 90vh;
+}
+
+@media (max-width: 604px) {
+  /* Ensure modals are properly positioned */
+  .modal, .Alert {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    margin: 0 !important;
+    transform: none !important;
+    border-radius: 0 !important;
+    overflow: hidden !important;
+  }
+  
+  .modal-content {
+    max-height: calc(100% - 50px) !important;
+    height: auto !important;
+    overflow-y: auto !important;
+    padding: 10px 15px !important;
+    box-sizing: border-box !important;
+  }
+  
+  .window {
+    position: fixed !important;
+    top: 5% !important;
+    left: 5% !important;
+    right: 5% !important;
+    width: 90% !important;
+    max-width: 90% !important;
+    max-height: 90% !important;
+    height: auto !important;
+    margin: 0 !important;
+  }
+  
+  .win-content {
+    height: calc(100% - 28px) !important;
+    max-height: calc(100% - 28px) !important;
+  }
+  
+  /* Fix menu button position */
+  #menubutton {
+    left: 10px !important;
+    top: 10px !important;
+    height: 32px !important;
+    width: 32px !important;
+    line-height: 32px !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  
+  /* Fix other UI buttons */
+  #chatbutton, #palselbutton {
+    height: 32px !important;
+    width: 32px !important;
+    line-height: 32px !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    bottom: 10px !important;
+  }
+  
+  #chatbutton {
+    right: 57px !important;
+  }
+  
+  #palselbutton {
+    right: 10px !important;
+  }
+  
+  /* Make sure palette is always visible */
+  #palettebox.show {
+    display: flex !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+  
+  /* Fix chat window */
+  .window .chat-container {
+    height: 100% !important;
+    max-height: 100% !important;
+    width: 100% !important;
+  }
+  
+  /* Ensure chat input is visible */
+  .chatinput {
+    position: absolute !important;
+    bottom: 5px !important;
+    left: 8px !important;
+    right: 110px !important;
+    z-index: 2 !important;
+  }
+}
+
+/* Fix chat container and input for iPhone-sized screens */
+@media (max-width: 375px) {
+  /* Fix chat window for iPhone */
+  .window {
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+  }
+  
+  .win-topbar {
+    border-radius: 0 !important;
+  }
+  
+  /* Fix chat container and area */
+  .chat-container {
+    border-radius: 0 !important;
+    height: 100% !important;
+  }
+  
+  .chatbox {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  
+  /* Ensure chat input is properly sized and positioned */
+  .chatinput {
+    position: fixed !important;
+    bottom: 5px !important;
+    left: 5px !important;
+    right: 80px !important; /* Make room for channel dropdown */
+    height: 32px !important;
+    margin: 0 !important;
+  }
+  
+  /* Fix channel dropdown position */
+  .channeldd {
+    position: fixed !important;
+    bottom: 5px !important;
+    right: 5px !important;
+    width: 70px !important;
+    z-index: 1001 !important;
+  }
+  
+  /* Adjust chat area to leave space for input */
+  .chatarea, .chatbox div .chatarea {
+    position: absolute !important;
+    top: 30px !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 42px !important; /* Leave space for input */
+    height: auto !important;
+    padding: 5px !important;
+  }
+  
+  /* Fix channel selection at top */
+  .chntop {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 1001 !important;
+    border-radius: 0 !important;
+  }
+  
+  /* Adjust chat messages for better readability */
+  .chatmsg {
+    font-size: 14px !important;
+    padding: 4px 6px !important;
+  }
+  
+  .chatname {
+    max-width: 80px !important;
+  }
+  
+  /* Fix send button */
+  #sendbtn {
+    height: 32px !important;
+    padding: 0 8px !important;
+    font-size: 12px !important;
+  }
+}
+
+/* Fix color palette for mobile devices */
+@media (max-width: 604px) {
+  /* Ensure palette is properly positioned and styled */
+  #palettebox {
+    position: fixed !important;
+    bottom: 50px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: 240px !important;
+    max-height: 240px !important;
+    overflow-y: auto !important;
+    z-index: 1000 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    background-color: var(--card-bg) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius-md) !important;
+    box-shadow: var(--shadow-lg) !important;
+    padding: 5px !important;
+    opacity: 1 !important;
+  }
+  
+  /* Make palette colors more touch-friendly */
+  #palettebox span {
+    width: 24px !important;
+    height: 24px !important;
+    margin: 2px !important;
+    border-radius: 4px !important;
+  }
+  
+  /* Make palette button more visible */
+  #palselbutton {
+    background-color: var(--card-bg) !important;
+    box-shadow: var(--shadow-md) !important;
+    z-index: 999 !important;
+  }
+  
+  /* Ensure the palette is visible when shown */
+  #palettebox.show {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+}
+
+/* Specific fixes for iPhone-sized screens */
+@media (max-width: 375px) {
+  /* Make palette more compact for very small screens */
+  #palettebox {
+    max-width: 180px !important;
+    max-height: 200px !important;
+    right: 5px !important;
+    bottom: 45px !important;
+  }
+  
+  #palettebox span {
+    width: 20px !important;
+    height: 20px !important;
+    margin: 1px !important;
+  }
+  
+  /* Ensure buttons don't overlap */
+  #palselbutton {
+    right: 5px !important;
+    bottom: 5px !important;
+    width: 30px !important;
+    height: 30px !important;
+  }
+  
+  #chatbutton {
+    right: 40px !important;
+    bottom: 5px !important;
+    width: 30px !important;
+    height: 30px !important;
+  }
+}
+
+/* Fix chat container to expand fully */
+.window .chat-container {
+  height: 100% !important;
+  max-height: 100% !important;
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.chatbox {
+  flex: 1 1 auto !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.chatarea, .chatbox div .chatarea {
+  flex: 1 1 auto !important;
+  overflow-y: auto !important;
+  position: absolute !important;
+  top: 30px !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 50px !important;
+  height: auto !important;
+}
+
+/* Fix for iPhone-sized screens */
+@media (max-width: 375px) {
+  .window {
+    padding: 0 !important;
+  }
+  
+  .win-content {
+    height: calc(100% - 24px) !important;
+    padding: 0 !important;
+  }
+  
+  .chat-container {
+    height: 100% !important;
+    min-height: 100% !important;
+  }
+  
+  .chatbox {
+    height: 100% !important;
+    min-height: 100% !important;
+  }
+  
+  .chatarea, .chatbox div .chatarea {
+    top: 24px !important;
+    bottom: 40px !important;
+  }
+  
+  .chatinput {
+    position: absolute !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 80px !important;
+    height: 36px !important;
+    margin: 2px !important;
+  }
+  
+  .channeldd {
+    position: absolute !important;
+    bottom: 0 !important;
+    right: 0 !important;
+    width: 70px !important;
+    margin: 2px !important;
+  }
+}
+
+/* Fix chat message display */
+.chatmsg {
+  padding: 6px 8px;
+  margin: 2px 0;
+  border-radius: var(--radius-sm);
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.msg {
+  word-break: break-word;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+
+/* Fix chat input positioning */
+.chatinput {
+  position: absolute !important;
+  bottom: 5px !important;
+  left: 5px !important;
+  right: 80px !important;
+  height: 36px !important;
+  margin: 0 !important;
+  display: flex !important;
+  z-index: 10 !important;
+}
+
+.chatinput input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important; /* Allows flex item to shrink below content size */
+  width: 100% !important;
+}
+
+#sendbtn {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+}
+
+/* Fix channel dropdown positioning */
+.channeldd {
+  position: absolute !important;
+  bottom: 5px !important;
+  right: 5px !important;
+  z-index: 10 !important;
+}
+
+/* Fix window content to ensure chat fits properly */
+.window .win-content {
+  padding: 0 !important;
+  height: calc(100% - 24px) !important;
+  overflow: hidden !important;
+}
+
+/* Fix chat container to take full height */
+.window .chat-container {
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 100% !important;
+}
+
+/* Fix chat message area */
+.chatarea {
+  position: absolute !important;
+  top: 30px !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 46px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding: 5px !important;
+  height: auto !important;
+}
+
+/* Final fixes for chat container */
+.window {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.win-topbar {
+  flex: 0 0 auto !important;
+}
+
+.win-content {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  height: calc(100% - 24px) !important;
+}
+
+.chat-container {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  height: 100% !important;
+}
+
+.chatbox {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  position: relative !important;
+  height: 100% !important;
+}
+
+.chatbox div {
+  flex: 1 1 auto !important;
+  position: relative !important;
+  height: 100% !important;
+}
+
+/* Ensure chat area takes available space */
+.chatarea, .chatbox div .chatarea {
+  position: absolute !important;
+  top: 30px !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 46px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  height: auto !important;
+}
+
+/* Fix for mobile devices */
+@media (max-width: 604px) {
+  .window {
+    padding: 0 !important;
+  }
+  
+  .win-content {
+    height: calc(100% - 24px) !important;
+  }
+  
+  .chat-container {
+    height: 100% !important;
+  }
+  
+  .chatarea, .chatbox div .chatarea {
+    top: 30px !important;
+    bottom: 46px !important;
+  }
+}
