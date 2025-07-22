@@ -270,7 +270,7 @@ export async function executeIDAction(
         return 'No reason specified';
       }
       const banExpiration = expireTs > 0 ? new Date(expireTs) : null;
-      await query('UPDATE Users SET banned = 1, moderator = ?, ban_expiration = ?, ban_reason = ? WHERE id = ?', [muid, banExpiration, reason, userId]);
+      await query('UPDATE Users SET banned = 1, moderator = ?, ban_expiration = ?, ban_reason = ?, ban_date = NOW() WHERE id = ?', [muid, banExpiration, reason, userId]);
       
       const userResult = await query('SELECT name FROM Users WHERE id = ?', [userId]);
       const userName = userResult[0].name;

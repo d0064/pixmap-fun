@@ -1277,7 +1277,7 @@ table td span {
 
 .mention, .ping {
   font-size: smaller;
-  max-width: 85px;
+  max-width: 85px; 
   padding: 1px 4px;
   border-radius: var(--radius-sm);
 }

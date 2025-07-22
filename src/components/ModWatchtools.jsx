@@ -112,86 +112,117 @@ function ModWatchtools() {
     // Create array for CSV data
     const csvData = [];
     
-    // Add header row with column names
-    const headerRow = [...columns.slice(1)];
+    // Build a comprehensive header row that includes all possible columns
+    let headerRow = ['#', 'IID', 'ct', 'cidr', 'org', 'pc', 'Faction', 'Username', 'User ID', 'last', 'clr', 'time', 'Proxy'];
     
-    // If we have a user column, replace it with separate columns
-    const userColIndex = types.indexOf('user') - 1;
-    if (userColIndex >= 0) {
-      headerRow.splice(userColIndex, 1, 'Faction', 'Username', 'User ID');
-    }
+    // Properly escape CSV values
+    const escapeCSV = (value) => {
+      if (value === null || value === undefined) return 'N/A';
+      const stringValue = String(value);
+      
+      // Clean up multiline values (like org)
+      const cleanedValue = stringValue.replace(/\n/g, ' ');
+      
+      // If the value contains quotes, commas, or newlines, wrap in quotes and escape internal quotes
+      if (cleanedValue.includes('"') || cleanedValue.includes(',')) {
+        return `"${cleanedValue.replace(/"/g, '""')}"`;
+      }
+      return cleanedValue;
+    };
     
-    // Add Proxy column if CIDR exists
-    if (types.includes('cidr')) {
-      headerRow.push('Proxy');
-    }
-    
+    // Add header row to CSV data
     csvData.push(headerRow.join(','));
     
-    // Add data rows
-    rows.forEach(row => {
-      const csvRow = [];
+    // Process each row
+    rows.forEach((row) => {
+      // Create a mapping of column types to values for this row
+      const rowData = {};
       
-      row.slice(1).forEach((val, ind) => {
-        const type = types[ind + 1];
+      // Add row number
+      rowData['#'] = row[0];
+      
+      // Process each column in the row
+      row.slice(1).forEach((val, idx) => {
+        const type = types[idx + 1];
+        const colName = columns[idx + 1];
         
-        if (val === null) {
-          csvRow.push('N/A');
-          return;
-        }
-        
-        switch (type) {
-          case 'ts': {
-            const date = new Date(val);
-            csvRow.push(date.toISOString());
-            break;
-          }
-          case 'user': {
+        if (type === 'user') {
+          // Handle user column - split into faction, username, user ID
+          if (val === null) {
+            rowData['Faction'] = 'N/A';
+            rowData['Username'] = 'N/A';
+            rowData['User ID'] = 'N/A';
+          } else {
             const parts = val.split(',');
             if (parts.length < 2) {
-              csvRow.push('', val, '');
+              rowData['Faction'] = 'N/A';
+              rowData['Username'] = val || 'N/A';
+              rowData['User ID'] = 'N/A';
             } else {
-              const username = parts[0];
-              const userId = parts[1];
-              const factionTag = parts.length > 2 ? parts[2] : '';
-              csvRow.push(factionTag, username, userId);
+              rowData['Username'] = parts[0] || 'N/A';
+              rowData['User ID'] = parts[1] || 'N/A';
+              rowData['Faction'] = parts.length > 2 ? parts[2] : 'N/A';
             }
-            break;
           }
-          case 'cidr': {
-            csvRow.push(val);
-            // Add proxy result if available
+        } else if (type === 'cidr') {
+          // Handle CIDR column
+          rowData['cidr'] = val || 'N/A';
+          
+          // Add proxy data
+          if (val && val.includes('/')) {
             const ip = val.slice(0, val.indexOf('/'));
             const result = proxyResults[ip];
             if (result && !result.error) {
               const proxyPercentage = result.overall ? (100 - result.overall) : 0;
-              csvRow.push(`${proxyPercentage.toFixed(1)}%`);
+              rowData['Proxy'] = `${proxyPercentage.toFixed(1)}%`;
             } else {
-              csvRow.push('');
+              rowData['Proxy'] = 'N/A';
             }
-            break;
+          } else {
+            rowData['Proxy'] = 'N/A';
           }
-          default:
-            // Escape commas in values
-            csvRow.push(String(val).includes(',') ? `"${val}"` : val);
+        } else if (type === 'ts') {
+          // Handle timestamp column - format as HH:MM:SS.sss
+          if (val === null) {
+            rowData['time'] = 'N/A';
+          } else {
+            const date = new Date(val);
+            const hours = date.getHours();
+            const minutes = `0${date.getMinutes()}`.slice(-2);
+            const seconds = `0${date.getSeconds()}`.slice(-2);
+            const ms = `00${date.getMilliseconds()}`.slice(-3);
+            rowData['time'] = `${hours}:${minutes}:${seconds}.${ms}`;
+          }
+        } else if (colName === 'last') {
+          // Handle 'last' column (coordinates)
+          rowData['last'] = val || 'N/A';
+        } else {
+          // Handle all other column types
+          rowData[colName] = val !== null ? val : 'N/A';
         }
       });
       
-      // Remove the extra proxy column that was added in the CIDR case
-      if (types.includes('cidr') && csvRow.length > headerRow.length) {
-        csvRow.pop();
-      }
+      // Build the CSV row in the exact order of the header
+      const csvRow = headerRow.map(header => {
+        return escapeCSV(rowData[header] || 'N/A');
+      });
       
       csvData.push(csvRow.join(','));
     });
     
-    // Create and download the CSV file
-    const csvContent = csvData.join('\n');
+    // Create and download the CSV file with proper line breaks and BOM for Excel
+    const BOM = '\uFEFF'; // UTF-8 BOM for proper Excel encoding
+    const csvContent = BOM + csvData.join('\r\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `pixmap-data-${new Date().toISOString().slice(0, 19)}.csv`);
+    
+    // Format date for filename: YYYY-MM-DDThh_mm_ss
+    const now = new Date();
+    const dateStr = now.toISOString().slice(0, 19).replace(/:/g, '_').replace('T', 'T');
+    link.setAttribute('download', `pixmap-data-${dateStr}.csv`);
+    
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();

@@ -186,7 +186,7 @@ class PixelTransferController {
             const data = await response.json();
             if (data.moderator) {
               const formattedDuration = largeDurationToString(data.duration);
-              msg = t`You are banned from placing pixels. Reason: ${data.reason}. Duration: ${formattedDuration}. Moderator: ${data.moderator}`;
+              msg = t`You are banned from placing pixels. Reason: ${data.reason}. Moderator: ${data.moderator}. Since: ${data.since} For: ${formattedDuration}. Remaining: ${formattedDuration}.`;
             } else {
               msg = t`You are banned from placing pixels. Please contact an admin for more information.`;
             }

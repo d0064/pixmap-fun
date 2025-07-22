@@ -378,9 +378,9 @@ export function requestRankings() {
   );
 }
 
-export function requestBanInfo() {
+export function requestBanInfo(url = '/api/baninfo') {
   return makeAPIGETRequest(
-    '/api/baninfo',
+    url,
   );
 }
 

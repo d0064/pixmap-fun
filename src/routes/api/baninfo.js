@@ -40,10 +40,16 @@ async function baninfo(req, res, next) {
       sleft = -1;
     }
 
+    // Format the ban date
+    const banDate = info.createdAt ? new Date(info.createdAt) : new Date();
+    const banDateFormatted = banDate.toISOString().split('T')[0] + ' ' + 
+                            banDate.toISOString().split('T')[1].substring(0, 5) + ' UTC';
+
     res.status(200).json({
       reason: info.reason,
       sleft,
       mod: `${info.mod.name} (${info.mod.id})`,
+      since: banDateFormatted,
     });
   } catch (err) {
     next(err);

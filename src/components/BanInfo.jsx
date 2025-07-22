@@ -19,6 +19,7 @@ const BanInfo = ({ close, isIdBan }) => {
   const [expireTs, setExpireTs] = useState(0);
   const [expire, setExpire] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [banDate, setBanDate] = useState(null);
 
   const link = useLink();
 
@@ -39,6 +40,7 @@ const BanInfo = ({ close, isIdBan }) => {
       duration,
       mod: newMod,
       reason: newReason,
+      since,
     } = info;
     if (sleft) {
       const tsDate = new Date(Date.now() + sleft * 1000);
@@ -51,6 +53,7 @@ const BanInfo = ({ close, isIdBan }) => {
     }
     setMod(newMod);
     setReason(newReason);
+    setBanDate(since);
   };
 
   useInterval(() => {
@@ -94,6 +97,12 @@ const BanInfo = ({ close, isIdBan }) => {
         <React.Fragment key="mod">
           <h3>{t`By Mod`}:</h3>
           <p>{mod}</p>
+        </React.Fragment>
+      )}
+      {(banDate) && (
+        <React.Fragment key="since">
+          <h3>{t`Since`}:</h3>
+          <p>{banDate}</p>
         </React.Fragment>
       )}
       {(expireTs > 0) && (

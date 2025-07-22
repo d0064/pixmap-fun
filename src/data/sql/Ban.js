@@ -96,7 +96,7 @@ export async function isIPBanned(ip) {
  */
 export function getBanInfo(ip) {
   return Ban.findByPk(ip, {
-    attributes: ['reason', 'expires'],
+    attributes: ['reason', 'expires', 'createdAt'],
     include: {
       model: RegUser,
       as: 'mod',

@@ -15,7 +15,7 @@ async function idbaninfo(req, res, next) {
 
         // Now check ban details with the ID we got
         const banInfo = await query(`
-            SELECT u.banned, u.ban_reason, u.ban_expiration, u.moderator, m.name as mod_name 
+            SELECT u.banned, u.ban_reason, u.ban_expiration, u.moderator, m.name as mod_name, u.ban_date
             FROM Users u 
             LEFT JOIN Users m ON u.moderator = m.id 
             WHERE u.id = ? AND u.banned = 1
@@ -34,14 +34,19 @@ async function idbaninfo(req, res, next) {
         }
 
         const modInfo = banDetails.mod_name ? `${banDetails.mod_name} (${banDetails.moderator})` : banDetails.moderator;
+        
+        // Format the ban date
+        const banDate = banDetails.ban_date ? new Date(banDetails.ban_date) : new Date();
+        const banDateFormatted = banDate.toISOString().split('T')[0] + ' ' + 
+                                banDate.toISOString().split('T')[1].substring(0, 5) + ' UTC';
 
         return res.status(200).json({
             moderator: modInfo,
             duration,
             reason: banDetails.ban_reason,
+            since: banDateFormatted,
         });
     } catch (err) {
-        console.error('Error in idbaninfo:', err);
         next(err);
     }
 }
