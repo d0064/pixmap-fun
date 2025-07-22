@@ -105,6 +105,99 @@ function ModWatchtools() {
   } = table;
   const cidColumn = (types) ? (types.indexOf('cid')) : -1;
 
+  // Function to export table data as CSV
+  const exportToCSV = () => {
+    if (!rows || !columns || !types) return;
+    
+    // Create array for CSV data
+    const csvData = [];
+    
+    // Add header row with column names
+    const headerRow = [...columns.slice(1)];
+    
+    // If we have a user column, replace it with separate columns
+    const userColIndex = types.indexOf('user') - 1;
+    if (userColIndex >= 0) {
+      headerRow.splice(userColIndex, 1, 'Faction', 'Username', 'User ID');
+    }
+    
+    // Add Proxy column if CIDR exists
+    if (types.includes('cidr')) {
+      headerRow.push('Proxy');
+    }
+    
+    csvData.push(headerRow.join(','));
+    
+    // Add data rows
+    rows.forEach(row => {
+      const csvRow = [];
+      
+      row.slice(1).forEach((val, ind) => {
+        const type = types[ind + 1];
+        
+        if (val === null) {
+          csvRow.push('N/A');
+          return;
+        }
+        
+        switch (type) {
+          case 'ts': {
+            const date = new Date(val);
+            csvRow.push(date.toISOString());
+            break;
+          }
+          case 'user': {
+            const parts = val.split(',');
+            if (parts.length < 2) {
+              csvRow.push('', val, '');
+            } else {
+              const username = parts[0];
+              const userId = parts[1];
+              const factionTag = parts.length > 2 ? parts[2] : '';
+              csvRow.push(factionTag, username, userId);
+            }
+            break;
+          }
+          case 'cidr': {
+            csvRow.push(val);
+            // Add proxy result if available
+            const ip = val.slice(0, val.indexOf('/'));
+            const result = proxyResults[ip];
+            if (result && !result.error) {
+              const proxyPercentage = result.overall ? (100 - result.overall) : 0;
+              csvRow.push(`${proxyPercentage.toFixed(1)}%`);
+            } else {
+              csvRow.push('');
+            }
+            break;
+          }
+          default:
+            // Escape commas in values
+            csvRow.push(String(val).includes(',') ? `"${val}"` : val);
+        }
+      });
+      
+      // Remove the extra proxy column that was added in the CIDR case
+      if (types.includes('cidr') && csvRow.length > headerRow.length) {
+        csvRow.pop();
+      }
+      
+      csvData.push(csvRow.join(','));
+    });
+    
+    // Create and download the CSV file
+    const csvContent = csvData.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `pixmap-data-${new Date().toISOString().slice(0, 19)}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const handleProxyQualityCheck = async (ip) => {
     // Mark this IP as being checked
     setCheckingProxies(prev => ({
@@ -534,31 +627,110 @@ function ModWatchtools() {
       {(rows && columns && types) && (
         <React.Fragment key={ts}>
           <div className="modaldivider" />
-          <table style={{ fontSize: 11 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+            <span style={{ fontWeight: 'bold' }}>{rows.length} {rows.length === 1 ? 'result' : 'results'}</span>
+            <button
+              type="button"
+              onClick={exportToCSV}
+              style={{
+                fontSize: '12px',
+                padding: '4px 8px',
+                backgroundColor: '#4CAF50',
+                color: 'white',
+                border: 'none',
+                borderRadius: '3px',
+                cursor: 'pointer'
+              }}
+            >
+              Export to CSV
+            </button>
+          </div>
+          <table style={{ fontSize: 11, borderCollapse: 'collapse' }}>
             <thead>
               <tr>
-                {columns.slice(1).map((col, ind) => (
-                  <th
-                    key={col}
-                    style={
-                      (sortBy - 1 === ind) ? {
+                {columns.slice(1).map((col, ind) => {
+                  // If this is the user column, split it into three columns
+                  if (types[ind + 1] === 'user') {
+                    return (
+                      <React.Fragment key={col}>
+                        <th
+                          style={{
+                            cursor: 'pointer',
+                            padding: '4px 6px',
+                            fontWeight: sortBy - 1 === ind ? 'normal' : 'bold',
+                            backgroundColor: '#f0f0f0',
+                            position: 'sticky',
+                            top: 0,
+                          }}
+                          onClick={() => {
+                            if (sortBy - 1 === ind) {
+                              setSortAsc(!sortAsc);
+                            } else {
+                              setSortBy(ind + 1);
+                            }
+                          }}
+                        >Faction</th>
+                        <th
+                          style={{
+                            cursor: 'pointer',
+                            padding: '4px 6px',
+                            fontWeight: 'bold',
+                            backgroundColor: '#f0f0f0',
+                            position: 'sticky',
+                            top: 0,
+                          }}
+                          onClick={() => {
+                            if (sortBy - 1 === ind) {
+                              setSortAsc(!sortAsc);
+                            } else {
+                              setSortBy(ind + 1);
+                            }
+                          }}
+                        >Username</th>
+                        <th
+                          style={{
+                            cursor: 'pointer',
+                            padding: '4px 6px',
+                            fontWeight: 'bold',
+                            backgroundColor: '#f0f0f0',
+                            position: 'sticky',
+                            top: 0,
+                          }}
+                          onClick={() => {
+                            if (sortBy - 1 === ind) {
+                              setSortAsc(!sortAsc);
+                            } else {
+                              setSortBy(ind + 1);
+                            }
+                          }}
+                        >User ID</th>
+                      </React.Fragment>
+                    );
+                  }
+                  
+                  return (
+                    <th
+                      key={col}
+                      style={{
                         cursor: 'pointer',
-                        fontWeight: 'normal',
-                      } : {
-                        cursor: 'pointer',
-                      }
-                    }
-                    onClick={() => {
-                      if (sortBy - 1 === ind) {
-                        setSortAsc(!sortAsc);
-                      } else {
-                        setSortBy(ind + 1);
-                      }
-                    }}
-                  >{col}</th>
-                ))}
+                        padding: '4px 6px',
+                        fontWeight: sortBy - 1 === ind ? 'normal' : 'bold',
+                        backgroundColor: '#f0f0f0',
+                        position: 'sticky',
+                        top: 0,
+                      }}
+                      onClick={() => {
+                        if (sortBy - 1 === ind) {
+                          setSortAsc(!sortAsc);
+                        } else {
+                          setSortBy(ind + 1);
+                        }
+                      }}
+                    >{col}</th>
+                  );
+                })}
                 {/* Add Proxy column for CIDR rows */}
-                {types.includes('cidr') && <th>Proxy</th>}
+                {types.includes('cidr') && <th style={{ padding: '4px 6px', backgroundColor: '#f0f0f0', position: 'sticky', top: 0 }}>Proxy</th>}
               </tr>
             </thead>
             <tbody style={{ userSelect: 'text' }}>
@@ -568,7 +740,7 @@ function ModWatchtools() {
                     {row.slice(1).map((val, ind) => {
                       const type = types[ind + 1];
                       if (val === null) {
-                        return (<td key={type}>N/A</td>);
+                        return (<td style={{ padding: '2px 6px' }} key={type}>N/A</td>);
                       }
                       switch (type) {
                         case 'ts': {
@@ -578,7 +750,7 @@ function ModWatchtools() {
                           const seconds = `0${date.getSeconds()}`.slice(-2);
                           const ms = `00${date.getMilliseconds()}`.slice(-3);
                           return (
-                            <td key={type} title={date.toLocaleDateString()}>
+                            <td style={{ padding: '2px 6px' }} key={type} title={date.toLocaleDateString()}>
                               {`${hours}:${minutes}:${seconds}.${ms}`}
                             </td>
                           );
@@ -590,13 +762,13 @@ function ModWatchtools() {
                           && canvases[cid].colors
                           && canvases[cid].colors[val];
                           if (!rgb) {
-                            return (<td key={type}>{val}</td>);
+                            return (<td style={{ padding: '2px 6px' }} key={type}>{val}</td>);
                           }
                           const color = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
                           return (
                             <td
                               key={type}
-                              style={{ backgroundColor: color }}
+                              style={{ backgroundColor: color, padding: '2px 6px' }}
                             >{val}</td>
                           );
                         }
@@ -606,7 +778,7 @@ function ModWatchtools() {
                           const ident = canvases[cid] && canvases[cid].ident;
                           const coords = `./#${ident},${val},47`;
                           return (
-                            <td key={type}>
+                            <td style={{ padding: '2px 6px' }} key={type}>
                               <a href={coords}>{val}</a>
                             </td>
                           );
@@ -614,7 +786,7 @@ function ModWatchtools() {
                         case 'flag': {
                           const flag = val.toLowerCase();
                           return (
-                            <td key={type} title={val}><img
+                            <td style={{ padding: '2px 6px' }} key={type} title={val}><img
                               style={{
                                 height: '1em',
                                 imageRendering: 'crisp-edges',
@@ -626,12 +798,12 @@ function ModWatchtools() {
                         }
                         case 'cid': {
                           const ident = canvases?.ident;
-                          return (<td key={type}>{ident}</td>);
+                          return (<td style={{ padding: '2px 6px' }} key={type}>{ident}</td>);
                         }
                         case 'cidr': {
                           const ip = val.slice(0, val.indexOf('/'));
                           return (
-                            <td key={type}>
+                            <td style={{ padding: '2px 6px' }} key={type}>
                               <span
                                 role="button"
                                 tabIndex={-1}
@@ -647,7 +819,7 @@ function ModWatchtools() {
                         }
                         case 'uuid': {
                           return (
-                            <td key={type}>
+                            <td style={{ padding: '2px 6px' }} key={type}>
                               <span
                                 role="button"
                                 tabIndex={-1}
@@ -664,7 +836,13 @@ function ModWatchtools() {
                         case 'user': {
                           const parts = val.split(',');
                           if (parts.length < 2) {
-                            return (<td key={type}><span>{val}</span></td>);
+                            return (
+                              <React.Fragment key={type}>
+                                <td style={{ padding: '2px 6px' }}></td>
+                                <td style={{ padding: '2px 6px' }}>{val}</td>
+                                <td style={{ padding: '2px 6px' }}></td>
+                              </React.Fragment>
+                            );
                           }
                           
                           const username = parts[0];
@@ -672,37 +850,54 @@ function ModWatchtools() {
                           const factionTag = parts.length > 2 ? parts[2] : null;
                           
                           return (
-                            <td key={type}>
-                              <span
-                                role="button"
-                                tabIndex={-1}
-                                style={{
-                                  cursor: 'pointer',
-                                  whiteSpace: 'initial',
-                                }}
-                                title={t`Copy to Clipboard`}
-                                onClick={() => copyTextToClipboard(val)}
-                              >
+                            <React.Fragment key={type}>
+                              <td style={{ padding: '2px 6px' }}>
                                 {factionTag && (
                                   <span
                                     style={{
                                       color: '#FF6B35',
                                       fontWeight: 'bold',
-                                      marginRight: '4px',
                                       fontSize: '0.9em',
                                     }}
                                     title={`Faction: ${factionTag}`}
                                   >
-                                    [{factionTag}]
+                                    {factionTag}
                                   </span>
                                 )}
-                                {username} ({userId})
-                              </span>
-                            </td>
+                              </td>
+                              <td style={{ padding: '2px 6px' }}>
+                                <span
+                                  role="button"
+                                  tabIndex={-1}
+                                  style={{
+                                    cursor: 'pointer',
+                                    whiteSpace: 'initial',
+                                  }}
+                                  title={t`Copy Username to Clipboard`}
+                                  onClick={() => copyTextToClipboard(username)}
+                                >
+                                  {username}
+                                </span>
+                              </td>
+                              <td style={{ padding: '2px 6px' }}>
+                                <span
+                                  role="button"
+                                  tabIndex={-1}
+                                  style={{
+                                    cursor: 'pointer',
+                                    whiteSpace: 'initial',
+                                  }}
+                                  title={t`Copy User ID to Clipboard`}
+                                  onClick={() => copyTextToClipboard(userId)}
+                                >
+                                  {userId}
+                                </span>
+                              </td>
+                            </React.Fragment>
                           );
                         }
                         default: {
-                          return (<td key={type}>{val}</td>);
+                          return (<td style={{ padding: '2px 6px' }} key={type}>{val}</td>);
                         }
                       }
                     })}
@@ -733,7 +928,7 @@ function ModWatchtools() {
                         if (isChecking) {
                           // Show loading state
                           return (
-                            <td key="proxy">
+                            <td style={{ padding: '2px 6px' }} key="proxy">
                               <span style={{ color: '#999', fontStyle: 'italic' }}>
                                 Checking...
                               </span>
@@ -745,7 +940,7 @@ function ModWatchtools() {
                           const color = getProxyColor(ip);
                           
                           return (
-                            <td key="proxy">
+                            <td style={{ padding: '2px 6px' }} key="proxy">
                               {displayText ? (
                                 <span
                                   role="button"
@@ -769,7 +964,7 @@ function ModWatchtools() {
                         } else {
                           // Show check button
                           return (
-                            <td key="proxy">
+                            <td style={{ padding: '2px 6px' }} key="proxy">
                               <button
                                 type="button"
                                 style={{
@@ -789,7 +984,7 @@ function ModWatchtools() {
                           );
                         }
                       }
-                      return (<td key="proxy">N/A</td>);
+                      return (<td style={{ padding: '2px 6px' }} key="proxy">N/A</td>);
                     })()}
                   </tr>
                 ))}
