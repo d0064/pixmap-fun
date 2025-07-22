@@ -686,7 +686,7 @@ function ModWatchtools() {
                       <React.Fragment key={col}>
                         <th
                           style={{
-                            cursor: 'pointer',
+                        cursor: 'pointer',
                             padding: '4px 6px',
                             fontWeight: sortBy - 1 === ind ? 'normal' : 'bold',
                             backgroundColor: '#f0f0f0',
@@ -703,7 +703,7 @@ function ModWatchtools() {
                         >Faction</th>
                         <th
                           style={{
-                            cursor: 'pointer',
+                        cursor: 'pointer',
                             padding: '4px 6px',
                             fontWeight: 'bold',
                             backgroundColor: '#f0f0f0',
@@ -750,14 +750,14 @@ function ModWatchtools() {
                         position: 'sticky',
                         top: 0,
                       }}
-                      onClick={() => {
-                        if (sortBy - 1 === ind) {
-                          setSortAsc(!sortAsc);
-                        } else {
-                          setSortBy(ind + 1);
-                        }
-                      }}
-                    >{col}</th>
+                    onClick={() => {
+                      if (sortBy - 1 === ind) {
+                        setSortAsc(!sortAsc);
+                      } else {
+                        setSortBy(ind + 1);
+                      }
+                    }}
+                  >{col}</th>
                   );
                 })}
                 {/* Add Proxy column for CIDR rows */}
@@ -897,33 +897,33 @@ function ModWatchtools() {
                                 )}
                               </td>
                               <td style={{ padding: '2px 6px' }}>
-                                <span
-                                  role="button"
-                                  tabIndex={-1}
-                                  style={{
-                                    cursor: 'pointer',
-                                    whiteSpace: 'initial',
-                                  }}
+                              <span
+                                role="button"
+                                tabIndex={-1}
+                                style={{
+                                  cursor: 'pointer',
+                                  whiteSpace: 'initial',
+                                }}
                                   title={t`Copy Username to Clipboard`}
                                   onClick={() => copyTextToClipboard(username)}
-                                >
+                              >
                                   {username}
                                 </span>
                               </td>
                               <td style={{ padding: '2px 6px' }}>
-                                <span
+                                  <span
                                   role="button"
                                   tabIndex={-1}
-                                  style={{
+                                    style={{
                                     cursor: 'pointer',
                                     whiteSpace: 'initial',
-                                  }}
+                                    }}
                                   title={t`Copy User ID to Clipboard`}
                                   onClick={() => copyTextToClipboard(userId)}
                                 >
                                   {userId}
-                                </span>
-                              </td>
+                              </span>
+                            </td>
                             </React.Fragment>
                           );
                         }
