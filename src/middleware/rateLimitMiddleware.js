@@ -24,10 +24,15 @@ export const notFoundRateLimit = rateLimit({
     // You can add whitelisted IPs here if needed
     return false;
   },
-  onLimitReached: (req) => {
-    const ip = getIPFromRequest(req);
-    logger.warn(`404 Rate limit reached for IP: ${ip} on ${req.originalUrl}`);
-  }
+  handler: (req, res, next, options) => {
+
+    // onLimitReached is deprecated, use this instead
+    if (request.rateLimit.used === request.rateLimit.limit + 1) {
+			const ip = getIPFromRequest(req);
+      logger.warn(`404 Rate limit reached for IP: ${ip} on ${req.originalUrl}`);
+		}
+		response.status(options.statusCode).send(options.message)
+	}
 });
 
 // General rate limiter for all requests
@@ -49,10 +54,15 @@ export const generalRateLimit = rateLimit({
     }
     return false;
   },
-  onLimitReached: (req) => {
-    const ip = getIPFromRequest(req);
-    logger.warn(`General rate limit reached for IP: ${ip} on ${req.originalUrl}`);
-  }
+  handler: (req, res, next, options) => {
+
+    // onLimitReached is deprecated, use this instead
+    if (request.rateLimit.used === request.rateLimit.limit + 1) {
+			const ip = getIPFromRequest(req);
+      logger.warn(`General rate limit reached for IP: ${ip} on ${req.originalUrl}`);
+		}
+		response.status(options.statusCode).send(options.message)
+	}
 });
 
 // Rate limiter specifically for API endpoints
@@ -66,10 +76,15 @@ export const apiRateLimit = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
-  onLimitReached: (req) => {
-    const ip = getIPFromRequest(req);
-    logger.warn(`API rate limit reached for IP: ${ip} on ${req.originalUrl}`);
-  }
+  handler: (req, res, next, options) => {
+
+    // onLimitReached is deprecated, use this instead
+    if (request.rateLimit.used === request.rateLimit.limit + 1) {
+			const ip = getIPFromRequest(req);
+      logger.warn(`API rate limit reached for IP: ${ip} on ${req.originalUrl}`);
+		}
+		response.status(options.statusCode).send(options.message)
+	}
 });
 
 // Strict rate limiter for authentication endpoints
@@ -83,10 +98,15 @@ export const authRateLimit = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
-  onLimitReached: (req) => {
-    const ip = getIPFromRequest(req);
-    logger.warn(`Auth rate limit reached for IP: ${ip} on ${req.originalUrl}`);
-  }
+  handler: (req, res, next, options) => {
+
+    // onLimitReached is deprecated, use this instead
+    if (request.rateLimit.used === request.rateLimit.limit + 1) {
+			const ip = getIPFromRequest(req);
+      logger.warn(`Auth rate limit reached for IP: ${ip} on ${req.originalUrl}`);
+		}
+		response.status(options.statusCode).send(options.message)
+	}
 });
 
 // Rate limiter for registration endpoints
@@ -100,10 +120,15 @@ export const registrationRateLimit = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
-  onLimitReached: (req) => {
-    const ip = getIPFromRequest(req);
-    logger.warn(`Registration rate limit reached for IP: ${ip} on ${req.originalUrl}`);
-  }
+  handler: (req, res, next, options) => {
+
+    // onLimitReached is deprecated, use this instead
+    if (request.rateLimit.used === request.rateLimit.limit + 1) {
+			const ip = getIPFromRequest(req);
+      logger.warn(`Registration rate limit reached for IP: ${ip} on ${req.originalUrl}`);
+		}
+		response.status(options.statusCode).send(options.message)
+	}
 });
 
 // Rate limiter for password change/reset endpoints
@@ -117,10 +142,15 @@ export const passwordRateLimit = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
-  onLimitReached: (req) => {
-    const ip = getIPFromRequest(req);
-    logger.warn(`Password rate limit reached for IP: ${ip} on ${req.originalUrl}`);
-  }
+  handler: (req, res, next, options) => {
+
+    // onLimitReached is deprecated, use this instead
+    if (request.rateLimit.used === request.rateLimit.limit + 1) {
+			const ip = getIPFromRequest(req);
+      logger.warn(`Password rate limit reached for IP: ${ip} on ${req.originalUrl}`);
+		}
+		response.status(options.statusCode).send(options.message)
+	}
 });
 
 // Rate limiter for sensitive user operations (block, delete account, etc.)
@@ -134,8 +164,13 @@ export const sensitiveOperationRateLimit = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
-  onLimitReached: (req) => {
-    const ip = getIPFromRequest(req);
-    logger.warn(`Sensitive operation rate limit reached for IP: ${ip} on ${req.originalUrl}`);
-  }
+  handler: (req, res, next, options) => {
+
+    // onLimitReached is deprecated, use this instead
+    if (request.rateLimit.used === request.rateLimit.limit + 1) {
+			const ip = getIPFromRequest(req);
+      logger.warn(`Sensitive operation rate limit reached for IP: ${ip} on ${req.originalUrl}`);
+		}
+		response.status(options.statusCode).send(options.message)
+	}
 }); 
