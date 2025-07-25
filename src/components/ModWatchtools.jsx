@@ -689,7 +689,6 @@ function ModWatchtools() {
                         cursor: 'pointer',
                             padding: '4px 6px',
                             fontWeight: sortBy - 1 === ind ? 'normal' : 'bold',
-                            backgroundColor: '#f0f0f0',
                             position: 'sticky',
                             top: 0,
                           }}
@@ -706,7 +705,6 @@ function ModWatchtools() {
                         cursor: 'pointer',
                             padding: '4px 6px',
                             fontWeight: 'bold',
-                            backgroundColor: '#f0f0f0',
                             position: 'sticky',
                             top: 0,
                           }}
@@ -723,7 +721,6 @@ function ModWatchtools() {
                             cursor: 'pointer',
                             padding: '4px 6px',
                             fontWeight: 'bold',
-                            backgroundColor: '#f0f0f0',
                             position: 'sticky',
                             top: 0,
                           }}
@@ -746,7 +743,6 @@ function ModWatchtools() {
                         cursor: 'pointer',
                         padding: '4px 6px',
                         fontWeight: sortBy - 1 === ind ? 'normal' : 'bold',
-                        backgroundColor: '#f0f0f0',
                         position: 'sticky',
                         top: 0,
                       }}
@@ -761,7 +757,7 @@ function ModWatchtools() {
                   );
                 })}
                 {/* Add Proxy column for CIDR rows */}
-                {types.includes('cidr') && <th style={{ padding: '4px 6px', backgroundColor: '#f0f0f0', position: 'sticky', top: 0 }}>Proxy</th>}
+                {types.includes('cidr') && <th style={{ padding: '4px 6px', position: 'sticky', top: 0 }}>Proxy</th>}
               </tr>
             </thead>
             <tbody style={{ userSelect: 'text' }}>
