@@ -104,6 +104,15 @@ function ModWatchtools() {
     columns, types, rows, ts,
   } = table;
   const cidColumn = (types) ? (types.indexOf('cid')) : -1;
+  
+  const getSortValue = row => {
+    const val = row[sortBy];
+    if (types[sortBy] === 'user' && typeof val === 'string') {
+      const parts = val.split(',');
+      return parts[2] || '';
+    }
+    return val;
+  };
 
   // Function to export table data as CSV
   const exportToCSV = () => {
@@ -761,7 +770,7 @@ function ModWatchtools() {
               </tr>
             </thead>
             <tbody style={{ userSelect: 'text' }}>
-              {rows.sort((a, b) => compare(a[sortBy], b[sortBy], sortAsc))
+              {rows.slice().sort((a, b) => compare(getSortValue(a), getSortValue(b), sortAsc))
                 .map((row) => (
                   <tr key={row[0]}>
                     {row.slice(1).map((val, ind) => {
