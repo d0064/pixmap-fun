@@ -174,19 +174,17 @@ export class MailProvider {
   }
 
   static async verify(email, code) {
-    const ret = await checkCode(email, code);
-    if (!ret) {
-      return false;
-    }
-    const reguser = await RegUser.findOne({ where: { email: email } });
+    const normalizedEmail = normalizeEmail(email);
+  
+    const ret = await checkCode(normalizedEmail, code);
+    if (!ret) return false;
+
+    const reguser = await RegUser.findOne({ where: { email: normalizedEmail } });
     if (!reguser) {
-      logger.error(`${email} does not exist in database`);
+      logger.error(`${normalizedEmail} does not exist in database`);
       return false;
     }
-    await reguser.update({
-      mailVerified: true,
-      verificationReqAt: null,
-    });
+    await reguser.update({ mailVerified: true, verificationReqAt: null });
     return reguser.name;
   }
 
