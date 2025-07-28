@@ -346,40 +346,79 @@ async function build() {
   }
 
   if (doBuildClient) {
-    // Build all client languages in parallel with higher concurrency for faster builds
-    const concurrency = Math.min(8, avlangs.length); // Use up to 8 parallel builds
-    let active = 0;
-    let idx = 0;
-    const results = [];
-    async function runNext() {
-      if (idx >= avlangs.length) return;
-      const myIdx = idx++;
-      const lang = avlangs[myIdx];
-      const isFirst = myIdx === 0;
-      active++;
-      console.log(`Building client for locale ${lang}...`);
+    // Separate English from other languages
+    const englishLang = 'en';
+    const otherLangs = avlangs.filter(lang => lang !== englishLang);
+    
+    // Build English first
+    if (avlangs.includes(englishLang)) {
+      console.log('-----------------------------');
+      console.log(`Building English (${englishLang}) first...`);
+      console.log('-----------------------------');
       await compile(clientConfig({
         development: false,
         analyze: false,
         extract: false,
-        locale: lang,
+        locale: englishLang,
         readonly: false,
-        clean: isFirst,
+        clean: true,
       }));
-      active--;
-      await runNext();
+      
+      // Minify CSS after English build
+      console.log('-----------------------------');
+      console.log(`Minify CSS assets after English build...`);
+      console.log('-----------------------------');
+      await minifyCss();
     }
-    const runners = [];
-    for (let i = 0; i < concurrency && i < avlangs.length; i++) {
-      runners.push(runNext());
-    }
-    await Promise.all(runners);
     
-    // Minify CSS once at the end instead of after each language
-    console.log('-----------------------------');
-    console.log(`Minify CSS assets...`);
-    console.log('-----------------------------');
-    await minifyCss();
+    // Build other languages with limited concurrency to prevent memory issues
+    if (otherLangs.length > 0) {
+      console.log('-----------------------------');
+      console.log(`Building ${otherLangs.length} other languages with limited concurrency...`);
+      console.log('-----------------------------');
+      
+      // Use lower concurrency to prevent memory issues and process killing
+      const concurrency = Math.min(3, otherLangs.length); // Reduced from 8 to 3
+      let active = 0;
+      let idx = 0;
+      
+      async function runNext() {
+        if (idx >= otherLangs.length) return;
+        const myIdx = idx++;
+        const lang = otherLangs[myIdx];
+        active++;
+        
+        console.log(`Building client for locale ${lang}... (${active}/${concurrency} active)`);
+        
+        try {
+          await compile(clientConfig({
+            development: false,
+            analyze: false,
+            extract: false,
+            locale: lang,
+            readonly: false,
+            clean: false, // Don't clean after English build
+          }));
+        } catch (error) {
+          console.error(`Error building ${lang}:`, error.message);
+          throw error;
+        }
+        
+        active--;
+        console.log(`Finished building ${lang} (${active}/${concurrency} active)`);
+        
+        // Add a small delay between builds to reduce memory pressure
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        await runNext();
+      }
+      
+      const runners = [];
+      for (let i = 0; i < concurrency && i < otherLangs.length; i++) {
+        runners.push(runNext());
+      }
+      await Promise.all(runners);
+    }
     
     if (doBuildServer) {
       /*
