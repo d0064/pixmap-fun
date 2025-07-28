@@ -27,11 +27,11 @@ export const notFoundRateLimit = rateLimit({
   handler: (req, res, next, options) => {
 
     // onLimitReached is deprecated, use this instead
-    if (request.rateLimit.used === request.rateLimit.limit + 1) {
+    if (req.rateLimit.used === req.rateLimit.limit + 1) {
 			const ip = getIPFromRequest(req);
       logger.warn(`404 Rate limit reached for IP: ${ip} on ${req.originalUrl}`);
 		}
-		response.status(options.statusCode).send(options.message)
+		res.status(options.statusCode).send(options.message)
 	}
 });
 
@@ -57,11 +57,11 @@ export const generalRateLimit = rateLimit({
   handler: (req, res, next, options) => {
 
     // onLimitReached is deprecated, use this instead
-    if (request.rateLimit.used === request.rateLimit.limit + 1) {
+    if (req.rateLimit.used === req.rateLimit.limit + 1) {
 			const ip = getIPFromRequest(req);
       logger.warn(`General rate limit reached for IP: ${ip} on ${req.originalUrl}`);
 		}
-		response.status(options.statusCode).send(options.message)
+		res.status(options.statusCode).send(options.message)
 	}
 });
 
@@ -79,11 +79,11 @@ export const apiRateLimit = rateLimit({
   handler: (req, res, next, options) => {
 
     // onLimitReached is deprecated, use this instead
-    if (request.rateLimit.used === request.rateLimit.limit + 1) {
+    if (req.rateLimit.used === req.rateLimit.limit + 1) {
 			const ip = getIPFromRequest(req);
       logger.warn(`API rate limit reached for IP: ${ip} on ${req.originalUrl}`);
 		}
-		response.status(options.statusCode).send(options.message)
+		res.status(options.statusCode).send(options.message)
 	}
 });
 
@@ -101,11 +101,11 @@ export const authRateLimit = rateLimit({
   handler: (req, res, next, options) => {
 
     // onLimitReached is deprecated, use this instead
-    if (request.rateLimit.used === request.rateLimit.limit + 1) {
+    if (req.rateLimit.used === req.rateLimit.limit + 1) {
 			const ip = getIPFromRequest(req);
       logger.warn(`Auth rate limit reached for IP: ${ip} on ${req.originalUrl}`);
 		}
-		response.status(options.statusCode).send(options.message)
+		res.status(options.statusCode).send(options.message)
 	}
 });
 
@@ -123,11 +123,11 @@ export const registrationRateLimit = rateLimit({
   handler: (req, res, next, options) => {
 
     // onLimitReached is deprecated, use this instead
-    if (request.rateLimit.used === request.rateLimit.limit + 1) {
+    if (req.rateLimit.used === req.rateLimit.limit + 1) {
 			const ip = getIPFromRequest(req);
       logger.warn(`Registration rate limit reached for IP: ${ip} on ${req.originalUrl}`);
 		}
-		response.status(options.statusCode).send(options.message)
+		res.status(options.statusCode).send(options.message)
 	}
 });
 
@@ -145,11 +145,11 @@ export const passwordRateLimit = rateLimit({
   handler: (req, res, next, options) => {
 
     // onLimitReached is deprecated, use this instead
-    if (request.rateLimit.used === request.rateLimit.limit + 1) {
+    if (req.rateLimit.used === req.rateLimit.limit + 1) {
 			const ip = getIPFromRequest(req);
       logger.warn(`Password rate limit reached for IP: ${ip} on ${req.originalUrl}`);
 		}
-		response.status(options.statusCode).send(options.message)
+		res.status(options.statusCode).send(options.message)
 	}
 });
 
@@ -167,10 +167,10 @@ export const sensitiveOperationRateLimit = rateLimit({
   handler: (req, res, next, options) => {
 
     // onLimitReached is deprecated, use this instead
-    if (request.rateLimit.used === request.rateLimit.limit + 1) {
+    if (req.rateLimit.used === req.rateLimit.limit + 1) {
 			const ip = getIPFromRequest(req);
       logger.warn(`Sensitive operation rate limit reached for IP: ${ip} on ${req.originalUrl}`);
 		}
-		response.status(options.statusCode).send(options.message)
+		res.status(options.statusCode).send(options.message)
 	}
 }); 
