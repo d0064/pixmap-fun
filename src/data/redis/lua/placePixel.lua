@@ -127,6 +127,7 @@ local cli = tonumber(ARGV[1])
 local bcd = tonumber(ARGV[2])
 local pcd = tonumber(ARGV[3])
 local cds = tonumber(ARGV[4])
+local allowed_indices = {}
 for c = 9,#ARGV do
   local off = tonumber(ARGV[c]) * 8
   -- get color of pixel on canvas
@@ -153,6 +154,7 @@ for c = 9,#ARGV do
     break
   end
   pxlcnt = pxlcnt + 1
+  table.insert(allowed_indices, tostring(c - 9))
 end
 
 if pxlcnt > 0 then
@@ -177,4 +179,5 @@ end
 ret[2] = pxlcnt
 ret[3] = cd
 ret[4] = pxlcd
+ret[6] = table.concat(allowed_indices, ",")
 return ret

@@ -201,7 +201,8 @@ export default async function drawByOffsets(
         }
 
         let needProxycheck;
-        [retCode, pxlCnt, wait, coolDown, needProxycheck] = await allowPlace(
+        let allowedIndices;
+        [retCode, pxlCnt, wait, coolDown, needProxycheck, allowedIndices] = await allowPlace(
             ip,
             userId,
             user.country,
@@ -236,9 +237,20 @@ export default async function drawByOffsets(
             }
         }
 
-        for (let u = 0; u < pxlCnt; u += 1) {
-            const [offset, color] = pixels[u];
-            setPixelByOffset(canvasId, color, realI, realJ, offset);
+        // Place only the allowed pixels by index (robust to lag/duplicates)
+        if (Array.isArray(allowedIndices) && allowedIndices.length > 0) {
+            for (const idx of allowedIndices) {
+                if (pixels[idx]) {
+                    const [offset, color] = pixels[idx];
+                    setPixelByOffset(canvasId, color, realI, realJ, offset);
+                }
+            }
+        } else {
+            // fallback for backward compatibility: place first pxlCnt
+            for (let u = 0; u < pxlCnt; u += 1) {
+                const [offset, color] = pixels[u];
+                setPixelByOffset(canvasId, color, realI, realJ, offset);
+            }
         }
 
         if (ranked) {

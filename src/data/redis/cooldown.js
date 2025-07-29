@@ -27,7 +27,8 @@ const PREFIX = 'cd';
  * @param canvasCdId id of the canvas we take the cooldown from
  * @param i, j chunk coordinates
  * @param pxls Array with offsets of pixels
- * @return see lua/placePixel.lua
+ * @return [retCode, pxlCnt, wait, coolDown, needProxycheck, allowedIndices]
+ *         allowedIndices: array of indices (positions in input array) of allowed pixels
  */
 export default function allowPlace(
   ip,

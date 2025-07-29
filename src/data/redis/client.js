@@ -16,7 +16,15 @@ const scripts = {
     transformArguments(...args) {
       return args.map((a) => ((typeof a === 'string') ? a : a.toString()));
     },
-    transformReply(arr) { return arr.map((r) => Number(r)); },
+    transformReply(arr) {
+      // arr[0-4]: numbers, arr[5]: comma-separated indices string (may be undefined)
+      const base = arr.slice(0, 5).map(Number);
+      let indices = [];
+      if (arr.length > 5 && typeof arr[5] === 'string' && arr[5].length > 0) {
+        indices = arr[5].split(',').map(Number);
+      }
+      return [...base, indices];
+    },
   }),
   allowedChat: defineScript({
     NUMBER_OF_KEYS: 3,
