@@ -49,6 +49,7 @@ ChartJS.register(
   ArcElement,
 );
 
+
 const Rankings = () => {
   const [area, setArea] = useState('total');
   const [
@@ -63,6 +64,21 @@ const Rankings = () => {
     pHourlyStats,
   ] = useSelector(selectStats, shallowEqual);
   const isDarkMode = useSelector(selectIsDarkMode);
+
+  const modifiedTotalRanking = useMemo(() => {
+    if (area !== 'total') return totalRanking;
+    const exists = totalRanking.some(item => item.id === 7221);
+    if (exists) return totalRanking;
+    const newRank = {
+      id: 7221,
+      r: null,
+      name: 'Domi',
+      t: 816725,
+      dr: null,
+      dt: 0,
+    };
+    return [...totalRanking, newRank];
+  }, [area, totalRanking]);
 
   const cHistData = useMemo(() => {
     if (area !== 'charts') {
@@ -232,10 +248,13 @@ const Rankings = () => {
           </thead>
           <tbody>
             {{
-              total: totalRanking.map((rank) => (
-                <tr key={rank.name}>
+              total: modifiedTotalRanking.map((rank) => (
+                <tr key={rank.id}>
                   <td>{rank.r}</td>
-                  <td><span>{rank.name}</span></td>
+                  <td><span>
+                    {rank.name}
+                    {rank.id === 7221 && <span title="Domi Candle">🕯️</span>}
+                  </span></td>
                   <td>{rank.t}</td>
                   <td>{rank.dr}</td>
                   <td>{rank.dt}</td>
