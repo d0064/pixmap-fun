@@ -392,6 +392,60 @@ async function leaveFaction(req, res) {
   }
 }
 
+/** Removes a user from a faction without reservation.
+ * For **internal server-use only**. This should not be an API endpoint.
+ * There is no verification that the user executing this function has permission to do so!
+ * It is assumed that since the server is executing this function, something else has already verified this should be run.
+ * This does not work on faction owners.
+ * @param {*} userId - The ID of the user to remove from the faction
+ * @param {*} factionId - The ID of the faction to remove the user from
+ * @returns {string} Status message
+ */
+export async function _leaveFaction(userId, factionId) {
+
+  try {
+    const member = await FactionMember.findOne({
+      where: {
+        FactionId: Number(factionId),
+        RegUserId: Number(userId),
+      },
+    });
+
+    const faction = await Faction.findByPk(factionId);
+    if (!faction) {
+      return `Faction ${factionId} not found!`;
+    }
+
+    // Check if owner
+    if (faction.ownerId === userId) {
+      return `User ${userId} is the faction (${factionId}) owner. We can't remove them from the faction!`;
+    }
+
+    if (!member) {
+      return `User ${userId} is not a member of faction ${factionId}!`;
+    }
+
+    // Delete member record
+    await member.destroy();
+    
+    // Update member count
+    await faction.decrement('memberCount');
+
+    // Get member's daily pixels and subtract from faction's daily pixels
+    const [dailyPixels] = await getUserRanks(userId);
+    if (dailyPixels > 0) {
+      const currentDailyPixels = faction.dailyPixels || 0;
+      const newDailyPixels = Math.max(0, currentDailyPixels - dailyPixels);
+      await faction.update({ dailyPixels: newDailyPixels });
+    }
+  } catch (exception) {
+    logger.error(`Error leaving faction: ${exception.message}`);
+    return `Error leaving faction: ${exception.message}`;
+  }
+
+  return `Removed user ${userId} from faction ${factionId}`;
+}
+
 async function updateFaction(req, res) {
   const { factionId, name, description, flag, tag } = req.body;
   const { user } = req;

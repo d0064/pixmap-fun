@@ -47,6 +47,7 @@ import {
 import rollbackCanvasArea from './rollback';
 import { LoginLog } from '../data/sql';
 import { logModerationCommands } from './discord-webhook.js';
+import { _leaveFaction } from '../routes/api/faction.js';
 
 /**
  * Execute IP based actions (banning, whitelist, etc.)
@@ -284,9 +285,20 @@ export async function executeIDAction(
         consequenceLength: expire, // Math.floor((expire - new Date()) / 60000),
         commandDescription: reason,
         timestamp: new Date()
-      })
+      });
 
-      return 'Successfully banned user by ID';
+      const userFactionResult = await query('SELECT FactionId FROM FactionMembers WHERE RegUserId = ?', [id]);
+      const userFactionId = userFactionResult[0].FactionId;
+
+      let factionResponse = '';
+
+      // factionResponse += `\n[Faction Leaver] UserID: ${id}  UserFaction: ${userFactionId}`;
+
+      if (!!userFactionId) {
+        factionResponse += '\n[Faction Leaver] ' + await _leaveFaction(id, userFactionId);
+      }
+
+      return 'Successfully banned user by ID' + factionResponse;
     }
     case 'unbanid': {
       const result = await query('UPDATE Users SET banned = 0, ban_expiration = NULL, ban_reason = NULL WHERE id = ?', [userId]);
