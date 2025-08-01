@@ -288,7 +288,7 @@ export async function executeIDAction(
       });
 
       const userFactionResult = await query('SELECT FactionId FROM FactionMembers WHERE RegUserId = ?', [id]);
-      const userFactionId = userFactionResult[0].FactionId;
+      const userFactionId = userFactionResult[0]?.FactionId;
 
       let factionResponse = '';
 
