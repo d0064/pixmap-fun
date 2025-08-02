@@ -1,5 +1,44 @@
 import { HOLD_PAINT } from '../../core/constants';
 
+// Predefined brush shapes (5x5 grid, true = painted pixel)
+const PREDEFINED_SHAPES = {
+  square: [
+    [true, true, true, true, true],
+    [true, true, true, true, true],
+    [true, true, true, true, true],
+    [true, true, true, true, true],
+    [true, true, true, true, true],
+  ],
+  circle: [
+    [false, false, true, false, false],
+    [false, true, true, true, false],
+    [true, true, true, true, true],
+    [false, true, true, true, false],
+    [false, false, true, false, false],
+  ],
+  diamond: [
+    [false, false, true, false, false],
+    [false, true, false, true, false],
+    [true, false, false, false, true],
+    [false, true, false, true, false],
+    [false, false, true, false, false],
+  ],
+  cross: [
+    [false, false, true, false, false],
+    [false, false, true, false, false],
+    [true, true, true, true, true],
+    [false, false, true, false, false],
+    [false, false, true, false, false],
+  ],
+  custom: [
+    [false, false, true, false, false],
+    [false, false, false, false, false],
+    [false, false, false, false, false],
+    [false, false, false, false, false],
+    [false, false, false, false, false],
+  ],
+};
+
 const initialState = {
   showGrid: false,
   showPixelNotify: false,
@@ -28,6 +67,10 @@ const initialState = {
   showHeatmap: false,
   brushSize: 1, // Default brush size is 1x1
   brushUnlocked: false, // Track if large brush is unlocked in this tab
+  // brush shape customization
+  brushShape: 'square', // Current selected brush shape
+  customBrushShape: PREDEFINED_SHAPES.custom, // User's custom 5x5 shape
+  brushShapes: PREDEFINED_SHAPES, // All available shapes
   // zoom settings
   legacyZoom: false, // Whether to use legacy zoom behavior
 };
@@ -242,6 +285,24 @@ export default function gui(
       return {
         ...state,
         legacyZoom: !state.legacyZoom,
+      };
+    }
+
+    case 's/SET_BRUSH_SHAPE': {
+      return {
+        ...state,
+        brushShape: action.shape,
+      };
+    }
+
+    case 's/SET_CUSTOM_BRUSH_SHAPE': {
+      return {
+        ...state,
+        customBrushShape: action.shape,
+        brushShapes: {
+          ...state.brushShapes,
+          custom: action.shape,
+        },
       };
     }
 

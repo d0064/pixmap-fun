@@ -19,51 +19,108 @@ export function renderPlaceholder(
   const viewportCtx = $viewport.getContext('2d');
   const { hover, palette, selectedColor } = state.canvas;
   const brushSize = state.gui?.brushSize || 1;
+  const brushShape = state.gui?.brushShape || 'square';
+  const currentShape = state.gui?.brushShapes?.[brushShape] || state.gui?.brushShapes?.square;
   const showGrid = state.gui?.showGrid;
   if (!hover) return;
 
-  // Center brush on hover cell
-  const half = Math.floor(brushSize / 2);
   const [centerX, centerY] = hover;
 
-  for (let dx = -half; dx <= half; dx++) {
-    for (let dy = -half; dy <= half; dy++) {
-      const px = centerX + dx;
-      const py = centerY + dy;
-      // Get screen coordinates for this cell
-      const [sx, sy] = worldToScreen(view, scale, $viewport, [px, py]);
-      // Determine color: template overlay or selected
-      let color = palette.colors[selectedColor];
-      if (state.templates?.ovEnabled && templateLoader.ready) {
-        const templateColor = templateLoader.getColorOfPixel(state.canvas.canvasId, px, py);
-        if (templateColor) {
-          color = `rgba(${templateColor[0]},${templateColor[1]},${templateColor[2]},0.7)`;
-        }
+  if (brushSize === 1) {
+    // Single pixel - render as before
+    const [sx, sy] = worldToScreen(view, scale, $viewport, hover);
+    let color = palette.colors[selectedColor];
+    if (state.templates?.ovEnabled && templateLoader.ready) {
+      const templateColor = templateLoader.getColorOfPixel(state.canvas.canvasId, centerX, centerY);
+      if (templateColor) {
+        color = `rgba(${templateColor[0]},${templateColor[1]},${templateColor[2]},0.7)`;
       }
-      // Draw border (grid) if enabled
-      if (showGrid) {
-  viewportCtx.save();
-        viewportCtx.strokeStyle = '#000';
-        viewportCtx.lineWidth = Math.max(1, scale * 0.08);
-        viewportCtx.strokeRect(
-          Math.round(sx),
-          Math.round(sy),
-          Math.ceil(scale),
-          Math.ceil(scale),
-        );
-        viewportCtx.restore();
-      }
-      // Draw the cell (slightly transparent)
+    }
+    
+    if (showGrid) {
       viewportCtx.save();
-      viewportCtx.globalAlpha = 0.5;
-      viewportCtx.fillStyle = color;
-  viewportCtx.fillRect(
+      viewportCtx.strokeStyle = '#000';
+      viewportCtx.lineWidth = Math.max(1, scale * 0.08);
+      viewportCtx.strokeRect(
         Math.round(sx),
         Math.round(sy),
         Math.ceil(scale),
         Math.ceil(scale),
-  );
-  viewportCtx.restore();
+      );
+      viewportCtx.restore();
+    }
+    
+    viewportCtx.save();
+    viewportCtx.globalAlpha = 0.5;
+    viewportCtx.fillStyle = color;
+    viewportCtx.fillRect(
+      Math.round(sx),
+      Math.round(sy),
+      Math.ceil(scale),
+      Math.ceil(scale),
+    );
+    viewportCtx.restore();
+    return;
+  }
+
+  // For brush sizes > 1, use custom brush shapes
+  if (!currentShape) return;
+  
+  const half = Math.floor(5 / 2); // 5x5 grid center
+  const sizeScale = Math.max(1, Math.floor(brushSize / 5)); // Scale the shape based on brush size
+  
+  // Apply the brush shape pattern
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 5; col++) {
+      if (currentShape[row][col]) {
+        // Scale the pattern for larger brush sizes
+        for (let sy = 0; sy < sizeScale; sy++) {
+          for (let sx = 0; sx < sizeScale; sx++) {
+            const dx = (col - half) * sizeScale + sx;
+            const dy = (row - half) * sizeScale + sy;
+            const px = centerX + dx;
+            const py = centerY + dy;
+            
+            // Get screen coordinates for this cell
+            const [screenX, screenY] = worldToScreen(view, scale, $viewport, [px, py]);
+            
+            // Determine color: template overlay or selected
+            let color = palette.colors[selectedColor];
+            if (state.templates?.ovEnabled && templateLoader.ready) {
+              const templateColor = templateLoader.getColorOfPixel(state.canvas.canvasId, px, py);
+              if (templateColor) {
+                color = `rgba(${templateColor[0]},${templateColor[1]},${templateColor[2]},0.7)`;
+              }
+            }
+            
+            // Draw border (grid) if enabled
+            if (showGrid) {
+              viewportCtx.save();
+              viewportCtx.strokeStyle = '#000';
+              viewportCtx.lineWidth = Math.max(1, scale * 0.08);
+              viewportCtx.strokeRect(
+                Math.round(screenX),
+                Math.round(screenY),
+                Math.ceil(scale),
+                Math.ceil(scale),
+              );
+              viewportCtx.restore();
+            }
+            
+            // Draw the cell (slightly transparent)
+            viewportCtx.save();
+            viewportCtx.globalAlpha = 0.5;
+            viewportCtx.fillStyle = color;
+            viewportCtx.fillRect(
+              Math.round(screenX),
+              Math.round(screenY),
+              Math.ceil(scale),
+              Math.ceil(scale),
+            );
+            viewportCtx.restore();
+          }
+        }
+      }
     }
   }
 }
@@ -78,31 +135,68 @@ export function renderPotatoPlaceholder(
   const viewportCtx = $viewport.getContext('2d');
   const { palette, selectedColor, hover } = state.canvas;
   const brushSize = state.gui?.brushSize || 1;
+  const brushShape = state.gui?.brushShape || 'square';
+  const currentShape = state.gui?.brushShapes?.[brushShape] || state.gui?.brushShapes?.square;
   if (!hover) return;
 
-  // Center brush on hover cell
-  const half = Math.floor(brushSize / 2);
   const [centerX, centerY] = hover;
 
-  for (let dx = -half; dx <= half; dx++) {
-    for (let dy = -half; dy <= half; dy++) {
-      const px = centerX + dx;
-      const py = centerY + dy;
-      // Get screen coordinates for this cell
-      const [sx, sy] = worldToScreen(view, scale, $viewport, [px, py]);
-      // Draw potato cross for this cell
-  viewportCtx.save();
-  viewportCtx.fillStyle = '#000';
-  viewportCtx.fillRect(sx - 1, sy - 1, 4, scale + 2);
-  viewportCtx.fillRect(sx - 1, sy - 1, scale + 2, 4);
-  viewportCtx.fillRect(sx + scale - 2, sy - 1, 4, scale + 2);
-  viewportCtx.fillRect(sx - 1, sy + scale - 2, scale + 1, 4);
-  viewportCtx.fillStyle = palette.colors[selectedColor];
-  viewportCtx.fillRect(sx, sy, 2, scale);
-  viewportCtx.fillRect(sx, sy, scale, 2);
-  viewportCtx.fillRect(sx + scale - 1, sy, 2, scale);
-  viewportCtx.fillRect(sx, sy + scale - 1, scale, 2);
-  viewportCtx.restore();
+  if (brushSize === 1) {
+    // Single pixel - render as before
+    const [sx, sy] = worldToScreen(view, scale, $viewport, hover);
+    // Draw potato cross for this cell
+    viewportCtx.save();
+    viewportCtx.fillStyle = '#000';
+    viewportCtx.fillRect(sx - 1, sy - 1, 4, scale + 2);
+    viewportCtx.fillRect(sx - 1, sy - 1, scale + 2, 4);
+    viewportCtx.fillRect(sx + scale - 2, sy - 1, 4, scale + 2);
+    viewportCtx.fillRect(sx - 1, sy + scale - 2, scale + 1, 4);
+    viewportCtx.fillStyle = palette.colors[selectedColor];
+    viewportCtx.fillRect(sx, sy, 2, scale);
+    viewportCtx.fillRect(sx, sy, scale, 2);
+    viewportCtx.fillRect(sx + scale - 1, sy, 2, scale);
+    viewportCtx.fillRect(sx, sy + scale - 1, scale, 2);
+    viewportCtx.restore();
+    return;
+  }
+
+  // For brush sizes > 1, use custom brush shapes
+  if (!currentShape) return;
+  
+  const half = Math.floor(5 / 2); // 5x5 grid center
+  const sizeScale = Math.max(1, Math.floor(brushSize / 5)); // Scale the shape based on brush size
+  
+  // Apply the brush shape pattern
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 5; col++) {
+      if (currentShape[row][col]) {
+        // Scale the pattern for larger brush sizes
+        for (let sy = 0; sy < sizeScale; sy++) {
+          for (let sx = 0; sx < sizeScale; sx++) {
+            const dx = (col - half) * sizeScale + sx;
+            const dy = (row - half) * sizeScale + sy;
+            const px = centerX + dx;
+            const py = centerY + dy;
+            
+            // Get screen coordinates for this cell
+            const [screenX, screenY] = worldToScreen(view, scale, $viewport, [px, py]);
+            
+            // Draw potato cross for this cell
+            viewportCtx.save();
+            viewportCtx.fillStyle = '#000';
+            viewportCtx.fillRect(screenX - 1, screenY - 1, 4, scale + 2);
+            viewportCtx.fillRect(screenX - 1, screenY - 1, scale + 2, 4);
+            viewportCtx.fillRect(screenX + scale - 2, screenY - 1, 4, scale + 2);
+            viewportCtx.fillRect(screenX - 1, screenY + scale - 2, scale + 1, 4);
+            viewportCtx.fillStyle = palette.colors[selectedColor];
+            viewportCtx.fillRect(screenX, screenY, 2, scale);
+            viewportCtx.fillRect(screenX, screenY, scale, 2);
+            viewportCtx.fillRect(screenX + scale - 1, screenY, 2, scale);
+            viewportCtx.fillRect(screenX, screenY + scale - 1, scale, 2);
+            viewportCtx.restore();
+          }
+        }
+      }
     }
   }
 }

@@ -168,23 +168,37 @@ class PixelPainterControls {
       return;
     }
     const brushSize = state.gui.brushSize || 1;
+    const brushShape = state.gui.brushShape || 'square';
+    const currentShape = state.gui.brushShapes[brushShape] || state.gui.brushShapes.square;
+    
     // Only allow one brush action per cooldown (handled by cooldown logic)
-    // Center the brush on the clicked cell
-    const half = Math.floor(brushSize / 2);
-    // If brushSize is 1, this is the same as before
+    // If brushSize is 1, this is the same as before (single pixel)
     if (brushSize === 1) {
       PixelPainterControls._placeSinglePixel(store, renderer, cell, colorIndex);
       return;
     }
-    // For brush sizes > 1, place a square of pixels
+    
+    // For brush sizes > 1, apply the selected brush shape
     const [cx, cy] = cell;
     const placed = [];
-    for (let dx = -half; dx <= half; dx++) {
-      for (let dy = -half; dy <= half; dy++) {
-        const px = cx + dx;
-        const py = cy + dy;
-        // Use the same color logic as before
-        PixelPainterControls._placeSinglePixel(store, renderer, [px, py], colorIndex, placed);
+    const half = Math.floor(5 / 2); // 5x5 grid center
+    const sizeScale = Math.max(1, Math.floor(brushSize / 5)); // Scale the shape based on brush size
+    
+    // Apply the brush shape pattern
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col < 5; col++) {
+        if (currentShape[row][col]) {
+          // Scale the pattern for larger brush sizes
+          for (let sy = 0; sy < sizeScale; sy++) {
+            for (let sx = 0; sx < sizeScale; sx++) {
+              const dx = (col - half) * sizeScale + sx;
+              const dy = (row - half) * sizeScale + sy;
+              const px = cx + dx;
+              const py = cy + dy;
+              PixelPainterControls._placeSinglePixel(store, renderer, [px, py], colorIndex, placed);
+            }
+          }
+        }
       }
     }
   }

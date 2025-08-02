@@ -535,6 +535,20 @@ export function setBrushUnlocked(value) {
   };
 }
 
+export function setBrushShape(shape) {
+  return {
+    type: 's/SET_BRUSH_SHAPE',
+    shape,
+  };
+}
+
+export function setCustomBrushShape(shape) {
+  return {
+    type: 's/SET_CUSTOM_BRUSH_SHAPE',
+    shape,
+  };
+}
+
 export const toggleLegacyZoom = () => ({
   type: 's/TGL_LEGACY_ZOOM',
 });

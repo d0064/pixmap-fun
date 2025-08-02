@@ -9,6 +9,7 @@ import { c, t } from 'ttag';
 import SettingsItem from '../SettingsItem';
 import LanguageSelect from '../LanguageSelect';
 import TemplateSettings from '../TemplateSettings';
+import BrushShapeCustomizer from '../BrushShapeCustomizer';
 import {
   toggleGrid,
   togglePixelNotify,
@@ -24,6 +25,8 @@ import {
   setChatHistoryLength,
   toggleHeatmap,
   setBrushSize,
+  setBrushShape,
+  setCustomBrushShape,
   toggleLegacyZoom,
 } from '../../store/actions';
 
@@ -252,6 +255,7 @@ const Settings = () => {
       >
         {t`Set the brush size for pixel placement (odd sizes only). Each brush action respects cooldown.`}
       </SettingsItemSelect>
+      <BrushShapeCustomizer />
       <SettingsItemSelect
         title={t`Chat History Length`}
         values={['10', '25', '50', '100', '150', '200']}
