@@ -22,16 +22,19 @@ const keepState = {
  * sorting function for array sort
  */
 function compare(a, b, asc) {
-  if (typeof a === 'string' && typeof b === 'string') {
-    let ret = a.localeCompare(b);
-    if (asc) ret *= -1;
-    return ret;
+  if (a instanceof Date && b instanceof Date) {
+    return asc ? a - b : b - a;
   }
-  if (!a || a === 'N/A') a = 0;
-  if (!b || b === 'N/A') b = 0;
-  if (a < b) return (asc) ? -1 : 1;
-  if (a > b) return (asc) ? 1 : -1;
-  return 0;
+  if (typeof a === 'boolean' && typeof b === 'boolean') {
+    if (a === b) return 0;
+    return asc ? (a ? 1 : -1) : (a ? -1 : 1);
+  }
+  if (typeof a === 'number' && typeof b === 'number') {
+    return asc ? a - b : b - a;
+  }
+  const sa = String(a), sb = String(b);
+  const ret = sa.localeCompare(sb, undefined, { numeric: true, sensitivity: 'base' });
+  return asc ? ret : -ret;
 }
 
 async function submitWatchAction(
@@ -80,6 +83,7 @@ function ModWatchtools() {
   const [selectedCanvas, selectCanvas] = useState(0);
   const [sortAsc, setSortAsc] = useState(true);
   const [sortBy, setSortBy] = useState(0);
+  const [sortSub, setSortSub] = useState(null);
   const [table, setTable] = useState({});
   const [resp, setResp] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -104,14 +108,26 @@ function ModWatchtools() {
     columns, types, rows, ts,
   } = table;
   const cidColumn = (types) ? (types.indexOf('cid')) : -1;
-  
+
   const getSortValue = row => {
     const val = row[sortBy];
-    if (types[sortBy] === 'user' && typeof val === 'string') {
-      const parts = val.split(',');
-      return parts[2] || '';
+    if (types[sortBy] === 'user') {
+      const parts = (val || '').split(',');
+      if (sortSub === 'faction') return parts[2] || '';
+      if (sortSub === 'username') return parts[0] || '';
+      if (sortSub === 'userId') return parts[1] || '';
+      return parts[0] || '';
     }
     return val;
+  };
+  const onHeaderClick = (colIndex, sub = null) => {
+    if (sortBy === colIndex && sortSub === sub) {
+      setSortAsc(!sortAsc);
+    } else {
+      setSortBy(colIndex);
+      setSortSub(sub);
+      setSortAsc(true);
+    }
   };
 
   // Function to export table data as CSV
@@ -409,7 +425,7 @@ function ModWatchtools() {
   const getProxyColor = (ip) => {
     const result = proxyResults[ip];
     if (!result || result.error) return '#ccc';
-    
+
     const proxyPercentage = result.overall ? (100 - result.overall) : 0;
     if (proxyPercentage >= 70) return '#ff4444'; // High proxy probability - red
     if (proxyPercentage >= 30) return '#ffaa00'; // Medium proxy probability - orange  
@@ -419,7 +435,7 @@ function ModWatchtools() {
   return (
     <>
       <div className="content">
-        
+
         {resp && (
           <div className="respbox">
             {resp.split('\n').map((line) => (
@@ -662,7 +678,7 @@ function ModWatchtools() {
           {(submitting) ? '...' : t`Get Users`}
         </button>
       </div>
-    <PixelVisualiser canvasId={selectedCanvas} canvases={canvases} />
+      <PixelVisualiser canvasId={selectedCanvas} canvases={canvases} />
       <br />
       {(rows && columns && types) && (
         <React.Fragment key={ts}>
@@ -675,10 +691,6 @@ function ModWatchtools() {
               style={{
                 fontSize: '12px',
                 padding: '4px 8px',
-                backgroundColor: '#4CAF50',
-                color: 'white',
-                border: 'none',
-                borderRadius: '3px',
                 cursor: 'pointer'
               }}
             >
@@ -695,52 +707,40 @@ function ModWatchtools() {
                       <React.Fragment key={col}>
                         <th
                           style={{
-                        cursor: 'pointer',
+                            cursor: 'pointer',
                             padding: '4px 6px',
-                            fontWeight: sortBy - 1 === ind ? 'normal' : 'bold',
+                            fontWeight: sortBy === ind + 1 && sortSub === 'faction' ? 'normal' : 'bold',
                             position: 'sticky',
                             top: 0,
                           }}
-                          onClick={() => {
-                            if (sortBy - 1 === ind) {
-                              setSortAsc(!sortAsc);
-                            } else {
-                              setSortBy(ind + 1);
-                            }
-                          }}
-                        >Faction</th>
-                        <th
-                          style={{
-                        cursor: 'pointer',
-                            padding: '4px 6px',
-                            fontWeight: 'bold',
-                            position: 'sticky',
-                            top: 0,
-                          }}
-                          onClick={() => {
-                            if (sortBy - 1 === ind) {
-                              setSortAsc(!sortAsc);
-                            } else {
-                              setSortBy(ind + 1);
-                            }
-                          }}
-                        >Username</th>
+                          onClick={() => onHeaderClick(ind + 1, 'faction')}
+                        >
+                          Faction{sortBy === ind + 1 && sortSub === 'faction' ? (sortAsc ? ' ↑' : ' ↓') : ''}
+                        </th>
                         <th
                           style={{
                             cursor: 'pointer',
                             padding: '4px 6px',
-                            fontWeight: 'bold',
+                            fontWeight: sortBy === ind + 1 && sortSub === 'username' ? 'normal' : 'bold',
                             position: 'sticky',
                             top: 0,
                           }}
-                          onClick={() => {
-                            if (sortBy - 1 === ind) {
-                              setSortAsc(!sortAsc);
-                            } else {
-                              setSortBy(ind + 1);
-                            }
+                          onClick={() => onHeaderClick(ind + 1, 'username')}
+                        >
+                          Username{sortBy === ind + 1 && sortSub === 'username' ? (sortAsc ? ' ↑' : ' ↓') : ''}
+                        </th>
+                        <th
+                          style={{
+                            cursor: 'pointer',
+                            padding: '4px 6px',
+                            fontWeight: sortBy === ind + 1 && sortSub === 'userId' ? 'normal' : 'bold',
+                            position: 'sticky',
+                            top: 0,
                           }}
-                        >User ID</th>
+                          onClick={() => onHeaderClick(ind + 1, 'userId')}
+                        >
+                          User ID{sortBy === ind + 1 && sortSub === 'userId' ? (sortAsc ? ' ↑' : ' ↓') : ''}
+                        </th>
                       </React.Fragment>
                     );
                   }
@@ -751,32 +751,30 @@ function ModWatchtools() {
                       style={{
                         cursor: 'pointer',
                         padding: '4px 6px',
-                        fontWeight: sortBy - 1 === ind ? 'normal' : 'bold',
+                        fontWeight: sortBy === ind + 1 ? 'normal' : 'bold',
                         position: 'sticky',
                         top: 0,
                       }}
-                    onClick={() => {
-                      if (sortBy - 1 === ind) {
-                        setSortAsc(!sortAsc);
-                      } else {
-                        setSortBy(ind + 1);
-                      }
-                    }}
-                  >{col}</th>
+                      onClick={() => onHeaderClick(ind + 1)}
+                    >
+                      {col}{sortBy === ind + 1 ? (sortAsc ? ' ↑' : ' ↓') : ''}
+                    </th>
                   );
                 })}
-                {/* Add Proxy column for CIDR rows */}
-                {types.includes('cidr') && <th style={{ padding: '4px 6px', position: 'sticky', top: 0 }}>Proxy</th>}
+                {types.includes('cidr') && (
+                  <th style={{ padding: '4px 6px', position: 'sticky', top: 0 }}>Proxy</th>
+                )}
               </tr>
             </thead>
             <tbody style={{ userSelect: 'text' }}>
-              {rows.slice().sort((a, b) => compare(getSortValue(a), getSortValue(b), sortAsc))
+              {rows.slice()
+                .sort((a, b) => compare(getSortValue(a), getSortValue(b), sortAsc))
                 .map((row) => (
                   <tr key={row[0]}>
                     {row.slice(1).map((val, ind) => {
                       const type = types[ind + 1];
                       if (val === null) {
-                        return (<td style={{ padding: '2px 6px' }} key={type}>N/A</td>);
+                        return <td style={{ padding: '2px 6px' }} key={ind}>N/A</td>;
                       }
                       switch (type) {
                         case 'ts': {
@@ -786,35 +784,29 @@ function ModWatchtools() {
                           const seconds = `0${date.getSeconds()}`.slice(-2);
                           const ms = `00${date.getMilliseconds()}`.slice(-3);
                           return (
-                            <td style={{ padding: '2px 6px' }} key={type} title={date.toLocaleDateString()}>
+                            <td style={{ padding: '2px 6px' }} key={ind} title={date.toLocaleDateString()}>
                               {`${hours}:${minutes}:${seconds}.${ms}`}
                             </td>
                           );
                         }
                         case 'clr': {
-                          const cid = (cidColumn > 0)
-                            ? row[cidColumn] : selectedCanvas;
-                          const rgb = canvases[cid]
-                          && canvases[cid].colors
-                          && canvases[cid].colors[val];
+                          const cid = cidColumn > 0 ? row[cidColumn] : selectedCanvas;
+                          const rgb = canvases[cid]?.colors?.[val];
                           if (!rgb) {
-                            return (<td style={{ padding: '2px 6px' }} key={type}>{val}</td>);
+                            return <td style={{ padding: '2px 6px' }} key={ind}>{val}</td>;
                           }
-                          const color = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
                           return (
-                            <td
-                              key={type}
-                              style={{ backgroundColor: color, padding: '2px 6px' }}
-                            >{val}</td>
+                            <td style={{ backgroundColor: `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`, padding: '2px 6px' }} key={ind}>
+                              {val}
+                            </td>
                           );
                         }
                         case 'coord': {
-                          const cid = (cidColumn > 0)
-                            ? row[cidColumn] : selectedCanvas;
-                          const ident = canvases[cid] && canvases[cid].ident;
+                          const cid = cidColumn > 0 ? row[cidColumn] : selectedCanvas;
+                          const ident = canvases[cid]?.ident;
                           const coords = `./#${ident},${val},47`;
                           return (
-                            <td style={{ padding: '2px 6px' }} key={type}>
+                            <td style={{ padding: '2px 6px' }} key={ind}>
                               <a href={coords}>{val}</a>
                             </td>
                           );
@@ -822,50 +814,31 @@ function ModWatchtools() {
                         case 'flag': {
                           const flag = val.toLowerCase();
                           return (
-                            <td style={{ padding: '2px 6px' }} key={type} title={val}><img
-                              style={{
-                                height: '1em',
-                                imageRendering: 'crisp-edges',
-                              }}
-                              alt={val}
-                              src={`/cf/${flag}.gif`}
-                            /></td>
+                            <td style={{ padding: '2px 6px' }} key={ind} title={val}>
+                              <img style={{ height: '1em', imageRendering: 'crisp-edges' }} alt={val} src={`/cf/${flag}.gif`} />
+                            </td>
                           );
                         }
                         case 'cid': {
                           const ident = canvases?.ident;
-                          return (<td style={{ padding: '2px 6px' }} key={type}>{ident}</td>);
+                          return <td style={{ padding: '2px 6px' }} key={ind}>{ident}</td>;
                         }
                         case 'cidr': {
                           const ip = val.slice(0, val.indexOf('/'));
                           return (
-                            <td style={{ padding: '2px 6px' }} key={type}>
-                              <span
-                                role="button"
-                                tabIndex={-1}
-                                style={{
-                                  cursor: 'pointer',
-                                  whiteSpace: 'initial',
-                                }}
-                                title={t`Copy to Clipboard`}
-                                onClick={() => copyTextToClipboard(ip)}
-                              >{val}</span>
+                            <td style={{ padding: '2px 6px' }} key={ind}>
+                              <span role="button" tabIndex={-1} style={{ cursor: 'pointer', whiteSpace: 'initial' }} title={t`Copy to Clipboard`} onClick={() => copyTextToClipboard(ip)}>
+                                {val}
+                              </span>
                             </td>
                           );
                         }
                         case 'uuid': {
                           return (
-                            <td style={{ padding: '2px 6px' }} key={type}>
-                              <span
-                                role="button"
-                                tabIndex={-1}
-                                style={{
-                                  cursor: 'pointer',
-                                  whiteSpace: 'initial',
-                                }}
-                                title={t`Copy to Clipboard`}
-                                onClick={() => copyTextToClipboard(val)}
-                              >{val}</span>
+                            <td style={{ padding: '2px 6px' }} key={ind}>
+                              <span role="button" tabIndex={-1} style={{ cursor: 'pointer', whiteSpace: 'initial' }} title={t`Copy to Clipboard`} onClick={() => copyTextToClipboard(val)}>
+                                {val}
+                              </span>
                             </td>
                           );
                         }
@@ -873,7 +846,7 @@ function ModWatchtools() {
                           const parts = val.split(',');
                           if (parts.length < 2) {
                             return (
-                              <React.Fragment key={type}>
+                              <React.Fragment key={ind}>
                                 <td style={{ padding: '2px 6px' }}></td>
                                 <td style={{ padding: '2px 6px' }}>{val}</td>
                                 <td style={{ padding: '2px 6px' }}></td>
@@ -886,7 +859,7 @@ function ModWatchtools() {
                           const factionTag = parts.length > 2 ? parts[2] : null;
                           
                           return (
-                            <React.Fragment key={type}>
+                            <React.Fragment key={ind}>
                               <td style={{ padding: '2px 6px' }}>
                                 {factionTag && (
                                   <span
@@ -933,7 +906,7 @@ function ModWatchtools() {
                           );
                         }
                         default: {
-                          return (<td style={{ padding: '2px 6px' }} key={type}>{val}</td>);
+                          return <td style={{ padding: '2px 6px' }} key={ind}>{val}</td>;
                         }
                       }
                     })}
@@ -951,16 +924,10 @@ function ModWatchtools() {
                         let username = null;
                         let userId = null;
                         if (userIndex >= 0 && row[userIndex]) {
-                          const userValue = row[userIndex];
-                          const parts = userValue.split(',');
-                          if (parts.length >= 2) {
-                            username = parts[0];
-                            userId = parts[1];
-                          } else {
-                            username = userValue;
-                          }
+                          const parts = row[userIndex].split(',');
+                          username = parts[0];
+                          userId = parts[1];
                         }
-                        
                         if (isChecking) {
                           // Show loading state
                           return (
