@@ -137,12 +137,21 @@ export default async function drawByOffsets(
         
         // Check if this is the unlimited user (user ID 1)
         const isUnlimitedUser = (user.id === 1);
-        let factor = (isAdmin || (user.userlvl > 0 && pixels[0][1] < clrIgnore))
+        
+        // Check if user ID 220374 should get normal cooldown despite being admin
+        const shouldGetNormalCooldown = (user.id === 220374);
+        
+        let factor = (isAdmin && !shouldGetNormalCooldown || (user.userlvl > 0 && pixels[0][1] < clrIgnore))
             ? 0.0 : coolDownFactor;
 
         // Set cooldown factor to 0 for unlimited user
         if (isUnlimitedUser) {
             factor = 0.0;
+        }
+        
+        // Override factor for user 220374 to get normal cooldown
+        if (shouldGetNormalCooldown) {
+            factor = coolDownFactor;
         }
 
         factor *= rankings.getCountryCoolDownFactor(user.country);
