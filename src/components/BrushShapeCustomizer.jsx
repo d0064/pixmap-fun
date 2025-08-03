@@ -3,6 +3,97 @@ import { useSelector, useDispatch, shallowEqual } from 'react-redux';
 import { t } from 'ttag';
 import { setBrushShape, setCustomBrushShape } from '../store/actions';
 
+const brushShapeBlacklist = (shape) => {
+  
+  const pixelMargin = 1.6; // As a decimal percentage, how much of the pattern's pixels have to be present in order for the blacklist to NOT take effect?
+
+  const patterns = [
+    [
+      [0, 1, 0,],
+      [0, 1, 0,],
+      [1, 0, 1,]
+    ],
+    [
+      [0, 0, 1,],
+      [1, 1, 0,],
+      [0, 0, 1,]
+    ],
+    [
+      [1, 0, 1,],
+      [0, 1, 0,],
+      [0, 1, 0,]
+    ],
+    [
+      [1, 0, 0,],
+      [0, 1, 1,],
+      [1, 0, 0,]
+    ],
+    [
+      [0, 1, 0,],
+      [0, 1, 0,],
+      [1, 1, 1,]
+    ],
+    [
+      [0, 0, 1,],
+      [1, 1, 1,],
+      [0, 0, 1,]
+    ],
+    [
+      [1, 1, 1,],
+      [0, 1, 0,],
+      [0, 1, 0,]
+    ],
+    [
+      [1, 0, 0,],
+      [1, 1, 1,],
+      [1, 0, 0,]
+    ],
+    [
+      [1, 0, 1, 1, 1],
+      [1, 0, 1, 0, 0],
+      [1, 1, 1, 1, 1],
+      [0, 0, 1, 0, 1],
+      [1, 1, 1, 0, 1]
+    ],
+    [
+      [1, 1, 1, 0, 1],
+      [0, 0, 1, 0, 1],
+      [1, 1, 1, 1, 1],
+      [1, 0, 1, 0, 0],
+      [1, 0, 1, 1, 1]
+    ]
+  ];
+  
+  const shapeSum = shape.flat().reduce((a, b) => a + b, 0);
+
+  for (const pattern of patterns) {
+    const patternRows = pattern.length;
+    const patternCols = pattern[0].length;
+    const patternSum = pattern.flat().reduce((a, b) => a + b, 0);
+
+    for (let row = 0; row <= shape.length - patternRows; row++) {
+      for (let col = 0; col <= shape[0].length - patternCols; col++) {
+        let matched = true;
+
+        for (let pr = 0; pr < patternRows; pr++) {
+          for (let pc = 0; pc < patternCols; pc++) {
+            if (!!shape[row + pr][col + pc] !== !!pattern[pr][pc]) {
+              matched = false;
+              break;
+            }
+          }
+          if (!matched) break;
+        }
+
+        if (matched && ((patternSum * pixelMargin) > shapeSum)) {
+          return [row + Math.floor(patternRows / 2), col + Math.floor(patternCols / 2)];
+        }
+      }
+    }
+  }
+  return null;
+}
+
 const BrushShapeCustomizer = () => {
   const {
     brushShape,
@@ -26,7 +117,26 @@ const BrushShapeCustomizer = () => {
         rowIndex === row && colIndex === col ? !cell : cell
       )
     );
-    dispatch(setCustomBrushShape(newShape));
+    let topLeftSelectedPixel = null;
+
+    const match = brushShapeBlacklist(newShape);
+
+    if (!!match) {
+      const offendingElement = document.querySelector(`[name="brush-edit-${match[0]}-${match[1]}"`);
+      offendingElement.setCustomValidity(`You can not use this shape!`);
+      offendingElement.reportValidity();
+      dispatch(setCustomBrushShape(
+        [
+          Array(5).fill(0),
+          Array(5).fill(0),
+          [0, 0, 1, 0, 0],
+          Array(5).fill(0),
+          Array(5).fill(0),
+        ]
+      ));
+    } else {
+      dispatch(setCustomBrushShape(newShape));
+    }
   };
 
   const renderShapePreview = (shape, isSelected, shapeName) => (
@@ -72,12 +182,18 @@ const BrushShapeCustomizer = () => {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 16px)', gap: '2px' }}>
         {customBrushShape.map((row, rowIndex) =>
           row.map((cell, colIndex) => (
-            <div
+            <input
+              type='checkbox'
+              name={`brush-edit-${rowIndex}-${colIndex}`}
               key={`${rowIndex}-${colIndex}`}
               onClick={() => handleCustomShapeChange(rowIndex, colIndex)}
               style={{
+                appearance: 'none',
+                WebkitAppearance: 'none',
+                MozAppearance: 'none',
                 width: '16px',
                 height: '16px',
+                margin: '0',
                 backgroundColor: cell ? '#333' : '#eee',
                 border: '1px solid #ddd',
                 cursor: 'pointer',
