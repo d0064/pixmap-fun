@@ -18,6 +18,8 @@ import ChannelDropDown from '../contextmenus/ChannelDropDown';
 import {
   markChannelAsRead,
   sendChatMessage,
+  startTyping,
+  stopTyping,
 } from '../../store/actions';
 import {
   fetchChatMessages,
@@ -31,12 +33,14 @@ const Chat = () => {
   const [blockedIds, setBlockedIds] = useState([]);
   const [btnSize, setBtnSize] = useState(20);
   const [cmArgs, setCmArgs] = useState({});
+  const [typingTimeout, setTypingTimeout] = useState(null);
+  const [isTyping, setIsTyping] = useState(false);
 
   const dispatch = useDispatch();
 
   const ownName = useSelector((state) => state.user.name);
   const fetching = useSelector((state) => state.fetching.fetchingChat);
-  const { channels, messages, blocked } = useSelector((state) => state.chat);
+  const { channels, messages, blocked, typing } = useSelector((state) => state.chat);
   const user = useSelector((state) => state.user);
 
   const {
@@ -89,6 +93,56 @@ const Chat = () => {
       },
     });
   }, [setChannel, addToInput]);
+
+  // Typing indicator functions
+  const handleTypingStart = useCallback((channelId) => {
+    if (!isTyping) {
+      setIsTyping(true);
+      dispatch(startTyping(channelId));
+    }
+    
+    // Clear existing timeout
+    if (typingTimeout) {
+      clearTimeout(typingTimeout);
+    }
+    
+    // Set new timeout to stop typing after 1 second of inactivity
+    const timeout = setTimeout(() => {
+      setIsTyping(false);
+      dispatch(stopTyping(channelId));
+    }, 1000);
+    
+    setTypingTimeout(timeout);
+  }, [dispatch, isTyping, typingTimeout]);
+
+  const handleTypingStop = useCallback((channelId) => {
+    if (typingTimeout) {
+      clearTimeout(typingTimeout);
+      setTypingTimeout(null);
+    }
+    if (isTyping) {
+      setIsTyping(false);
+      dispatch(stopTyping(channelId));
+    }
+  }, [dispatch, isTyping, typingTimeout]);
+
+  // Handle input changes for typing indicators
+  const handleInputChange = useCallback((e) => {
+    const value = e.target.value;
+    if (value.trim() && ownName) {
+      handleTypingStart(chatChannel);
+    }
+  }, [chatChannel, ownName, handleTypingStart]);
+
+  // Handle input key events
+  const handleInputKeyDown = useCallback((e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleTypingStop(chatChannel);
+      // The form submission will be handled by the form's onSubmit
+      e.target.form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    }
+  }, [chatChannel, handleTypingStop]);
 
   const { stayScrolled } = useStayScrolled(listRef, {
     initialScroll: Infinity,
@@ -143,10 +197,39 @@ const Chat = () => {
     setBlockedIds(bl);
   }, [blocked.length]);
 
+  // Cleanup typing timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (typingTimeout) {
+        clearTimeout(typingTimeout);
+      }
+    };
+  }, [typingTimeout]);
+
+  // Create typing indicator text
+  const getTypingIndicatorText = useCallback(() => {
+    const typingUsers = typing[chatChannel] || [];
+    const filteredUsers = typingUsers.filter(user => user !== ownName);
+    
+    if (filteredUsers.length === 0) {
+      return '';
+    } else if (filteredUsers.length === 1) {
+      return `${filteredUsers[0]} is typing...`;
+    } else if (filteredUsers.length === 2) {
+      return `${filteredUsers[0]} and ${filteredUsers[1]} are typing...`;
+    } else {
+      return `${filteredUsers[0]} and others are typing...`;
+    }
+  }, [typing, chatChannel, ownName]);
+
   function handleSubmit(evt) {
     evt.preventDefault();
     const inptMsg = inputRef.current.value.trim();
     if (!inptMsg) return;
+    
+    // Stop typing indicator
+    handleTypingStop(chatChannel);
+    
     // send message via websocket
     dispatch(sendChatMessage(inptMsg, chatChannel));
     inputRef.current.value = '';
@@ -216,6 +299,19 @@ const Chat = () => {
             )))
         }
       </ul>
+      {getTypingIndicatorText() && (
+        <div
+          style={{
+            padding: '4px 8px',
+            fontSize: '12px',
+            color: '#999',
+            fontStyle: 'italic',
+            minHeight: '16px',
+          }}
+        >
+          {getTypingIndicatorText()}
+        </div>
+      )}
       <form
         className="chatinput"
         onSubmit={(e) => handleSubmit(e)}
@@ -237,6 +333,8 @@ const Chat = () => {
               maxLength="200"
               type="text"
               placeholder={t`Type here...`}
+              onChange={handleInputChange}
+              onKeyDown={handleInputKeyDown}
             />
             <button
               key="send-button"

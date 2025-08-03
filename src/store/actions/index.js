@@ -309,6 +309,28 @@ export function sendChatReaction(messageId, emoji, channelId) {
   };
 }
 
+export function startTyping(channelId) {
+  return {
+    type: 's/START_TYPING',
+    channelId,
+  };
+}
+
+export function stopTyping(channelId) {
+  return {
+    type: 's/STOP_TYPING',
+    channelId,
+  };
+}
+
+export function receiveTypingUpdate(users, channelId) {
+  return {
+    type: 's/REC_TYPING_UPDATE',
+    users,
+    channelId,
+  };
+}
+
 export function logoutUser(
 ) {
   return {

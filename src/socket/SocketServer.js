@@ -58,6 +58,8 @@ class SocketServer {
   connectionsByID;
   connectionsByIID;
   connectionAttempts;
+  // Typing indicators: Map<channelId, Map<userId, { userName, timeout }>>
+  typingUsers;
   // Add new property for bot behavior tracking
   BOT_BEHAVIOR;
 
@@ -129,6 +131,9 @@ class SocketServer {
     this.connectionsByIID = new Map();
     this.connectionAttempts = new Map();
 
+    // Typing indicators: Map<channelId, Map<userId, { userName, timeout }>>
+    this.typingUsers = new Map();
+
     this.broadcastPixelBuffer = this.broadcastPixelBuffer.bind(this);
     this.reloadUser = this.reloadUser.bind(this);
     this.onlineCounterBroadcast = this.onlineCounterBroadcast.bind(this);
@@ -195,6 +200,7 @@ class SocketServer {
           ipCounter.delete(ip);
           this.deleteAllChunks(ws);
           this.untrackConnection(ws);
+          this.cleanupUserTyping(ws.user.id);
         });
 
         ws.on('message', (data, isBinary) => {
@@ -717,6 +723,21 @@ class SocketServer {
           ws.send(dehydrateCaptchaReturn(ret));
           break;
         }
+        case 'ty': {
+          // typing indicator
+          if (!user.isRegistered) {
+            return;
+          }
+          const [channelId, isTyping] = val;
+          
+          // Check if user has access to the channel
+          if (!chatProvider.userHasChannelAccess(user, channelId)) {
+            return;
+          }
+          
+          this.handleTyping(user, channelId, isTyping);
+          break;
+        }
         default:
           throw new Error('Unknown key');
       }
@@ -1012,6 +1033,92 @@ class SocketServer {
 
   cleanupOldConnections(ip) {
     // Implementation of cleanupOldConnections method
+    const connections = this.connectionsByIP.get(ip);
+    if (connections && connections.size > 5) {
+      const connectionsArray = Array.from(connections);
+      connectionsArray.slice(0, 2).forEach(ws => ws.close());
+    }
+  }
+
+  handleTyping(user, channelId, isTyping) {
+    const userId = user.id;
+    const userName = user.name;
+
+    if (!this.typingUsers.has(channelId)) {
+      this.typingUsers.set(channelId, new Map());
+    }
+
+    const channelTyping = this.typingUsers.get(channelId);
+
+    if (isTyping) {
+      // Clear existing timeout if user was already typing
+      if (channelTyping.has(userId)) {
+        clearTimeout(channelTyping.get(userId).timeout);
+      }
+
+      // Set new timeout for 3 seconds
+      const timeout = setTimeout(() => {
+        this.stopUserTyping(userId, channelId);
+      }, 3000);
+
+      channelTyping.set(userId, { userName, timeout });
+    } else {
+      // User stopped typing
+      if (channelTyping.has(userId)) {
+        clearTimeout(channelTyping.get(userId).timeout);
+        channelTyping.delete(userId);
+      }
+    }
+
+    // Broadcast updated typing list
+    this.broadcastTypingUpdate(channelId);
+  }
+
+  stopUserTyping(userId, channelId) {
+    if (this.typingUsers.has(channelId)) {
+      const channelTyping = this.typingUsers.get(channelId);
+      if (channelTyping.has(userId)) {
+        clearTimeout(channelTyping.get(userId).timeout);
+        channelTyping.delete(userId);
+        this.broadcastTypingUpdate(channelId);
+      }
+    }
+  }
+
+  broadcastTypingUpdate(channelId) {
+    if (!this.typingUsers.has(channelId)) {
+      return;
+    }
+
+    const channelTyping = this.typingUsers.get(channelId);
+    const typingUsernames = Array.from(channelTyping.values()).map(entry => entry.userName);
+
+    // Clean up empty channel
+    if (typingUsernames.length === 0) {
+      this.typingUsers.delete(channelId);
+    }
+
+    const text = `ty,${JSON.stringify([typingUsernames, channelId])}`;
+    
+    // Send to all users who have access to this channel
+    const clientArray = [];
+    this.wss.clients.forEach((ws) => {
+      if (ws.user && chatProvider.userHasChannelAccess(ws.user, channelId)) {
+        clientArray.push(ws);
+      }
+    });
+    
+    SocketServer.broadcastSelected(clientArray, text);
+  }
+
+  cleanupUserTyping(userId) {
+    this.typingUsers.forEach((channelTyping, channelId) => {
+      if (channelTyping.has(userId)) {
+        clearTimeout(channelTyping.get(userId).timeout);
+        channelTyping.delete(userId);
+        this.broadcastTypingUpdate(channelId);
+      }
+    });
   }
 }
 

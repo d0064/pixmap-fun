@@ -245,6 +245,18 @@ class SocketClient {
     );
   }
 
+  sendTypingStart(channelId) {
+    this.sendWhenReady(
+      `ty,${JSON.stringify([channelId, true])}`,
+    );
+  }
+
+  sendTypingStop(channelId) {
+    this.sendWhenReady(
+      `ty,${JSON.stringify([channelId, false])}`,
+    );
+  }
+
   handleChatRefresh(channelId, purgedMessageIds) {
     if (this.store) {
       // Dispatch a custom event to trigger chat refresh
@@ -320,6 +332,12 @@ class SocketClient {
         case 'cm':
           this.store.dispatch(require('../store/actions/socket').receiveChatMessage(...val));
           break;
+        case 'ty': {
+          // typing indicator
+          const [users, channelId] = val;
+          this.store.dispatch(require('../store/actions').receiveTypingUpdate(users, channelId));
+          break;
+        }
         case 'ac':
           this.store.dispatch(require('../store/actions/socket').addChatChannel(val));
           break;

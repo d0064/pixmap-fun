@@ -53,6 +53,18 @@ export default (store) => (next) => (action) => {
       break;
     }
 
+    case 's/START_TYPING': {
+      const { channelId } = action;
+      SocketClient.sendTypingStart(channelId);
+      break;
+    }
+
+    case 's/STOP_TYPING': {
+      const { channelId } = action;
+      SocketClient.sendTypingStop(channelId);
+      break;
+    }
+
     case 'RELOAD_URL':
     case 's/SELECT_CANVAS':
     case 's/REC_ME': {

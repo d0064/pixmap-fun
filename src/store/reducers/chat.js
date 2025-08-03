@@ -25,6 +25,8 @@ const initialState = {
   messages: {},
   // { messageId: { emoji: [{ userId, userName }, ...] } }
   reactions: {},
+  // { channelId: [user1, user2, ...] } - users currently typing
+  typing: {},
 };
 
 // used to give every message a unique incrementing key
@@ -258,6 +260,17 @@ export default function chat(
       return {
         ...state,
         reactions,
+      };
+    }
+
+    case 's/REC_TYPING_UPDATE': {
+      const { users, channelId } = action;
+      return {
+        ...state,
+        typing: {
+          ...state.typing,
+          [channelId]: users,
+        },
       };
     }
 
