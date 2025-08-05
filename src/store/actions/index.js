@@ -107,6 +107,14 @@ export function selectHoldPaint(value, immediate) {
   };
 }
 
+export function selectHoldBucket(value, immediate) {
+  return {
+    type: 's/SELECT_HOLD_BUCKET',
+    value,
+    immediate,
+  };
+}
+
 export function selectHoverColor() {
   return {
     type: 'SELECT_HOVER_COLOR',
