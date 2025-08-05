@@ -217,20 +217,6 @@ export class ChatProvider {
       }
     });
 
-    socketEvents.on('recvChatReaction', async (user, messageId, emoji, channelId) => {
-      const errorMsg = await this.handleReaction(user, messageId, emoji, channelId);
-      if (errorMsg) {
-        socketEvents.broadcastSUChatMessage(
-          user.id,
-          'info',
-          errorMsg,
-          channelId,
-          this.infoUserId,
-          'il',
-        );
-      }
-    });
-
     // Schedule the task for every odd day at 8 PM UTCz
     cron.schedule('0 20 */2 * *', () => {
       const today = new Date();
