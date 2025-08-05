@@ -13,18 +13,13 @@ import {
   selectCanvas,
   selectHoverColor,
   selectHoldPaint,
-  selectHoldBucket,
   setMoveU,
   setMoveV,
   setMoveW,
   toggleHeatmap,
-  setHover,
-  unsetHover,
-  selectColor,
 } from '../store/actions';
 import { toggleOVEnabled } from '../store/actions/templates';
 import { HOLD_PAINT, PENCIL_STRATEGY } from '../core/constants';
-import { HOLD_BUCKET } from '../core/constants';
 import { notify } from '../store/actions/thunks';
 
 const charKeys = ['g', 'h', 'x', 'm', 't', 'r', 'l', '+', '-', 'b'];
@@ -73,11 +68,9 @@ export function createKeyUpHandler(store) {
       case 'Shift':
       case 'CapsLock':
         store.dispatch(selectHoldPaint(HOLD_PAINT.OFF));
-        store.dispatch(selectHoldBucket(HOLD_BUCKET.OFF));
         break;
       case ' ': // spacebar
         store.dispatch(selectHoldPaint(HOLD_PAINT.OFF));
-        store.dispatch(selectHoldBucket(HOLD_BUCKET.OFF));
         break;
       default:
     }

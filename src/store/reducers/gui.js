@@ -1,8 +1,4 @@
-import {
-  HOLD_PAINT,
-  HOLD_BUCKET,
-  TILE_SIZE,
-} from '../../core/constants';
+import { HOLD_PAINT } from '../../core/constants';
 
 // Predefined brush shapes (5x5 grid, true = painted pixel)
 const PREDEFINED_SHAPES = {
@@ -63,7 +59,6 @@ const initialState = {
   style: 'default',
   // properties that aren't saved
   holdPaint: HOLD_PAINT.OFF,
-  holdBucket: HOLD_BUCKET.OFF,
   easterEgg: false,
   moveU: 0,
   moveV: 0,
@@ -182,13 +177,6 @@ export default function gui(
       };
     }
 
-    case 's/SELECT_HOLD_BUCKET': {
-      return {
-        ...state,
-        holdBucket: action.value,
-      };
-    }
-
     case 's/SELECT_STYLE': {
       const { style } = action;
       return {
@@ -262,7 +250,6 @@ export default function gui(
         ...state,
         easterEgg: false,
         holdPaint: HOLD_PAINT.OFF,
-        holdBucket: HOLD_BUCKET.OFF,
         moveU: 0,
         moveV: 0,
         moveW: 0,

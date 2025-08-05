@@ -62,12 +62,5 @@ export const HOLD_PAINT = {
   OVERLAY: 3,
 };
 
-export const HOLD_BUCKET = {
-  OFF: 0,
-  COLOR: 1,
-  HISTORY: 2,
-  TEMPLATE: 3,
-};
-
 // threshold at which zoomlevel overlay switches to small-pixel mode
 export const OVERLAY_SP_TH = 8;

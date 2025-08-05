@@ -113,20 +113,6 @@ tr:nth-child(even) {
   background-color: rgba(117, 31, 31, 0.8);
 }
 
-#bucketbutton {
-  left: 58px;
-  transition: bottom 300ms ease-in-out;
-}
-#bucketbutton.pressed {
-  background-color: rgba(169, 220, 240, 0.8);
-}
-#bucketbutton.phistory {
-  background-color: rgba(171, 240, 169, 0.8);
-}
-#bucketbutton.poverlay {
-  background-color: rgba(240, 169, 240, 0.8);
-}
-
 .menu > div {
   z-index: 1;
   background-color: #15374fd1;

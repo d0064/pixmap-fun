@@ -10,7 +10,6 @@ import NotifyBox from './NotifyBox';
 import GlobeButton from './buttons/GlobeButton';
 import PalselButton from './buttons/PalselButton';
 import PencilButton from './buttons/PencilButton';
-import BucketButton from './buttons/BucketButton';
 import MovementControls from './buttons/MovementControls';
 import Palette from './Palette';
 import Alert from './Alert';
@@ -39,7 +38,6 @@ const UI = () => {
           <Palette />
           {(!is3D) && <GlobeButton />}
           {!is3D && <PencilButton />}
-          {!is3D && <BucketButton />}
           <CoolDownBox />
         </>
       )}
