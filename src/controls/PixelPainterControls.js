@@ -20,8 +20,10 @@ import {
 } from '../core/utils';
 import {
   HOLD_PAINT,
+  HOLD_BUCKET,
 } from '../core/constants';
 import templateLoader from '../ui/templateLoader';
+import { floodFill, groupPixelsByChunk } from '../core/floodFill';
 
 class PixelPainterControls {
   store;
@@ -136,11 +138,23 @@ class PixelPainterControls {
       if (clickTapStartTime > Date.now() - 250
         && coordsDiff[0] < 6 && coordsDiff[1] < 6
       ) {
-        PixelPainterControls.placePixel(
-          store,
-          renderer,
-          this.screenToWorld([clientX, clientY]),
-        );
+        const clickCell = this.screenToWorld([clientX, clientY]);
+        const state = store.getState();
+        
+        // Check if bucket tool is active
+        if (state.gui.holdBucket) {
+          PixelPainterControls.bucketFill(
+            store,
+            renderer,
+            clickCell,
+          );
+        } else {
+          PixelPainterControls.placePixel(
+            store,
+            renderer,
+            clickCell,
+          );
+        }
       }
       this.viewport.style.cursor = 'auto';
     }
@@ -314,11 +328,23 @@ class PixelPainterControls {
       if (clickTapStartTime > Date.now() - 580
         && coordsDiff[0] < 6 && coordsDiff[1] < 6
       ) {
-        PixelPainterControls.placePixel(
-          store,
-          this.renderer,
-          this.screenToWorld([clientX, clientY]),
-        );
+        const tapCell = this.screenToWorld([clientX, clientY]);
+        const state = store.getState();
+        
+        // Check if bucket tool is active
+        if (state.gui.holdBucket) {
+          PixelPainterControls.bucketFill(
+            store,
+            this.renderer,
+            tapCell,
+          );
+        } else {
+          PixelPainterControls.placePixel(
+            store,
+            this.renderer,
+            tapCell,
+          );
+        }
         setTimeout(() => {
           store.dispatch(unsetHover());
         }, 500);
@@ -372,8 +398,13 @@ class PixelPainterControls {
         lastPosY - (deltaY / scale),
       ]);
     } else if (!this.wasEverMultiTap && !this.coolDownDelta) {
-      // hold paint
-      if (this.isTapPainting) {
+      // hold paint or bucket
+      const state = this.store.getState();
+      if (state.gui.holdBucket) {
+        // For bucket tool, we don't want continuous filling on drag
+        // Bucket fill happens only on tap/click
+        return;
+      } else if (this.isTapPainting) {
         PixelPainterControls.placePixel(
           this.store,
           this.renderer,
@@ -466,6 +497,165 @@ class PixelPainterControls {
       return state.canvas.palette.getClosestIndexOfColor(...rgb);
     }
     return state.canvas.selectedColor;
+  }
+
+  static getWantedBucketColor(state, renderer, cell) {
+    if (state.gui.holdBucket === HOLD_BUCKET.HISTORY) {
+      return renderer.getColorIndexOfPixel(...cell, true);
+    }
+    if (state.gui.holdBucket === HOLD_BUCKET.TEMPLATE) {
+      const { canvasId } = state.canvas;
+      const rgb = templateLoader.getColorOfPixel(canvasId, ...cell);
+      if (!rgb) {
+        return null;
+      }
+      return state.canvas.palette.getClosestIndexOfColor(...rgb);
+    }
+    // Default to COLOR mode
+    return state.canvas.selectedColor;
+  }
+
+  /*
+   * Bucket fill at specific cell
+   */
+  static bucketFill(store, renderer, cell) {
+    const state = store.getState();
+    if (state.canvas.isHistoricalView) {
+      return;
+    }
+
+    const targetColor = PixelPainterControls.getWantedBucketColor(state, renderer, cell);
+    if (targetColor === null) {
+      return;
+    }
+
+    const { viewscale: scale } = renderer;
+    if (state.gui.autoZoomIn && scale < 8) {
+      renderer.updateView([cell[0], cell[1], 12]);
+      return;
+    }
+    if (scale < 3) {
+      return;
+    }
+
+    const originalColor = renderer.getColorIndexOfPixel(...cell);
+    if (targetColor === originalColor) {
+      return;
+    }
+
+    const { canvasSize } = state.canvas;
+    const respectBoundaries = state.gui.holdBucket === HOLD_BUCKET.COLOR;
+    
+    // Start progressive bucket fill that grows outward
+    PixelPainterControls.progressiveBucketFill(store, renderer, cell, targetColor, originalColor, canvasSize, respectBoundaries);
+  }
+
+  /*
+   * Progressive bucket fill that grows outward layer by layer
+   */
+  static progressiveBucketFill(store, renderer, startCell, targetColor, originalColor, canvasSize, respectBoundaries) {
+    const [startX, startY] = startCell;
+    const maxCoords = canvasSize / 2;
+    let currentLayer = [startCell];
+    const visited = new Set();
+    let cancelled = false;
+    
+    // Create a cancellation token that checks if bucket tool is still active
+    const checkCancellation = () => {
+      const state = store.getState();
+      return !state.gui.holdBucket;
+    };
+    
+    function processNextLayer() {
+      // Check if operation was cancelled
+      if (cancelled || checkCancellation()) {
+        cancelled = true;
+        return;
+      }
+      
+      if (currentLayer.length === 0) {
+        return; // No more pixels to process
+      }
+      
+      const nextLayer = [];
+      
+      // Process current layer
+      for (const [x, y] of currentLayer) {
+        const key = `${x},${y}`;
+        if (visited.has(key)) {
+          continue;
+        }
+        
+        // Check bounds
+        if (x < -maxCoords || x >= maxCoords || 
+            y < -maxCoords || y >= maxCoords) {
+          continue;
+        }
+        
+        visited.add(key);
+        
+        // Get current pixel color
+        const currentColor = renderer.getColorIndexOfPixel(x, y);
+        
+        // For color mode with boundaries, only fill if color matches original
+        if (respectBoundaries && currentColor !== originalColor) {
+          continue;
+        }
+        
+        // Get the color to place for this specific pixel
+        let colorToPlace;
+        const state = store.getState();
+        if (state.gui.holdBucket === HOLD_BUCKET.HISTORY) {
+          colorToPlace = renderer.getColorIndexOfPixel(x, y, true);
+        } else if (state.gui.holdBucket === HOLD_BUCKET.TEMPLATE) {
+          const { canvasId } = state.canvas;
+          const rgb = templateLoader.getColorOfPixel(canvasId, x, y);
+          if (!rgb) {
+            continue; // Skip this pixel if no template data
+          }
+          colorToPlace = state.canvas.palette.getClosestIndexOfColor(...rgb);
+        } else {
+          colorToPlace = targetColor; // Use the original target color for COLOR mode
+        }
+        
+        if (colorToPlace === null) {
+          continue; // Skip if we couldn't determine a color
+        }
+        
+        // Place this pixel
+        PixelPainterControls._placeSinglePixel(store, renderer, [x, y], colorToPlace);
+        
+        // Add neighboring pixels to next layer
+        const neighbors = [
+          [x + 1, y],
+          [x - 1, y],
+          [x, y + 1],
+          [x, y - 1]
+        ];
+        
+        for (const neighbor of neighbors) {
+          const neighborKey = `${neighbor[0]},${neighbor[1]}`;
+          if (!visited.has(neighborKey)) {
+            nextLayer.push(neighbor);
+          }
+        }
+      }
+      
+      // Move to next layer
+      currentLayer = nextLayer;
+      
+      // Continue with next layer if there are more pixels
+      if (currentLayer.length > 0) {
+        setTimeout(() => {
+          if (!cancelled && !checkCancellation()) {
+            processNextLayer();
+          }
+        }, 50); // Small delay between layers for visual effect
+      }
+    }
+    
+    // Start processing
+    processNextLayer();
   }
 
   screenToWorld(screenCoor) {
