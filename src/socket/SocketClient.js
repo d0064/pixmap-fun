@@ -235,13 +235,7 @@ class SocketClient {
 
   sendChatMessage(message, channelId) {
     this.sendWhenReady(
-      `cm,${JSON.stringify([message, channelId])}`,
-    );
-  }
-
-  sendReaction(messageId, emoji, channelId) {
-    this.sendWhenReady(
-      `react,${JSON.stringify([messageId, emoji, channelId])}`,
+      `chat,${JSON.stringify([message, channelId])}`,
     );
   }
 
@@ -319,14 +313,6 @@ class SocketClient {
           // chat refresh
           const [channelId, purgedMessageIds] = val;
           this.handleChatRefresh(channelId, purgedMessageIds);
-          break;
-        }
-        case 'cr_react': {
-          // chat reaction
-          const [messageId, emoji, userId, userName, action] = val;
-          this.store.dispatch(require('../store/actions/socket').receiveChatReaction(
-            messageId, emoji, userId, userName, action
-          ));
           break;
         }
         case 'cm':

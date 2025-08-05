@@ -28,16 +28,6 @@ export default (store) => (next) => (action) => {
         break;
       }
 
-      case 's/REQ_CHAT_REACTION': {
-        const {
-          messageId,
-          emoji,
-          channelId,
-        } = action;
-        SocketClient.sendReaction(messageId, emoji, channelId);
-        break;
-      }
-
       default:
       // nothing
     }

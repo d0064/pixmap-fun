@@ -2,20 +2,17 @@ import { MAX_CHAT_MESSAGES } from '../../core/constants';
 import store from '../store';
 
 const initialState = {
+  // last time messages were fetched per channel
+  // { cid: timestamp }
+  inputMessage: '',
   /*
-   * {
-   *   cid: [
+   * channels that are currently fetched
+   * { id: {
    *     name,
+   *     color,
    *     type,
-   *     lastTs,
-   *   ],
-   *   cid2: [
-   *     name,
-   *     type,
-   *     lastTs,
-   *     dmUserId,
-   *   ],
-   *   ...
+   *     lastTs: timestamp,
+   *   }
    * }
    */
   channels: {},
@@ -23,8 +20,6 @@ const initialState = {
   blocked: [],
   // { cid: [message1,message2,message3,...]}
   messages: {},
-  // { messageId: { emoji: [{ userId, userName }, ...] } }
-  reactions: {},
   // { channelId: [user1, user2, ...] } - users currently typing
   typing: {},
 };
@@ -181,7 +176,7 @@ export default function chat(
     }
 
     case 's/REC_CHAT_HISTORY': {
-      const { cid, history, reactions: historyReactions = {} } = action;
+      const { cid, history } = action;
       // If history is empty array, it means we're refreshing the chat
       if (history.length === 0) {
         return {
@@ -190,16 +185,6 @@ export default function chat(
             ...state.messages,
             [cid]: [], // Clear messages for this channel
           },
-          reactions: {
-            ...state.reactions,
-            // Clear reactions for messages in this channel
-            ...Object.keys(state.reactions).reduce((acc, messageId) => {
-              // Keep reactions if they're not from this channel's messages
-              // (We don't have direct channel info per reaction, so we keep all for now)
-              acc[messageId] = state.reactions[messageId];
-              return acc;
-            }, {})
-          },
         };
       }
       
@@ -207,59 +192,12 @@ export default function chat(
       // The server provides messages in format: [name, message, flag, uid, ts, factionTag, messageId]
       // Let users control their own chat history length via settings
       
-      // Merge the reactions from server with existing reactions
-      const reactions = { ...state.reactions };
-      Object.keys(historyReactions).forEach(messageId => {
-        reactions[messageId] = historyReactions[messageId];
-      });
-      
       return {
         ...state,
         messages: {
           ...state.messages,
           [cid]: history,
         },
-        reactions,
-      };
-    }
-
-    case 's/REC_CHAT_REACTION': {
-      const { messageId, emoji, userId, userName, action: reactionAction } = action;
-      const reactions = { ...state.reactions };
-      
-      if (!reactions[messageId]) {
-        reactions[messageId] = {};
-      }
-      
-      if (!reactions[messageId][emoji]) {
-        reactions[messageId][emoji] = [];
-      }
-      
-      const emojiReactions = [...reactions[messageId][emoji]];
-      const existingIndex = emojiReactions.findIndex(r => r.userId === userId);
-      
-      if (reactionAction === 'add') {
-        if (existingIndex === -1) {
-          emojiReactions.push({ userId, userName });
-        }
-      } else if (reactionAction === 'remove') {
-        if (existingIndex !== -1) {
-          emojiReactions.splice(existingIndex, 1);
-        }
-      }
-      
-      if (emojiReactions.length === 0) {
-        delete reactions[messageId][emoji];
-        if (Object.keys(reactions[messageId]).length === 0) {
-          delete reactions[messageId];
-        }
-      } else {
-        reactions[messageId][emoji] = emojiReactions;
-      }
-      
-      return {
-        ...state,
-        reactions,
       };
     }
 
