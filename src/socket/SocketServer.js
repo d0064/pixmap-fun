@@ -702,6 +702,15 @@ class SocketServer {
           socketEvents.recvChatMessage(user, message, channelId);
           break;
         }
+        case 'react': {
+          // chat reaction
+          if (!user.isRegistered) {
+            return;
+          }
+          const [messageId, emoji, channelId] = val;
+          socketEvents.recvChatReaction(user, messageId, emoji, channelId);
+          break;
+        }
         case 'cs': {
           // captcha solution
           const [solution, captchaid] = val;

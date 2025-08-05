@@ -55,6 +55,23 @@ export function receiveChatMessage(
   };
 }
 
+export function receiveChatReaction(
+  messageId,
+  emoji,
+  userId,
+  userName,
+  action,
+) {
+  return {
+    type: 's/REC_CHAT_REACTION',
+    messageId,
+    emoji,
+    userId,
+    userName,
+    action,
+  };
+}
+
 export function receiveCoolDown(wait) {
   return {
     type: 'REC_COOLDOWN',

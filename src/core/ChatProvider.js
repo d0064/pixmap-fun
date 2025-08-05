@@ -14,7 +14,7 @@ import {
     getIPofIID,
 } from '../data/sql/IPInfo';
 import {
-  Channel, RegUser, UserChannel, Message,
+  Channel, RegUser, UserChannel, Message, Reaction,
 } from '../data/sql';
 import { findIdByNameOrId } from '../data/sql/RegUser';
 import ChatMessageBuffer from './ChatMessageBuffer';
@@ -68,6 +68,7 @@ export class ChatProvider {
     this.chatMessageBuffer = new ChatMessageBuffer(socketEvents);
     this.clearOldMessages = this.clearOldMessages.bind(this);
     this.channelCooldowns = {}; // Track cooldowns per channel
+    this.userReactionCooldowns = new Map(); // Track reaction rate limiting
 
     // Prevents full words from being filtered by the chat filter
     this.filterWhitelist = [
@@ -738,11 +739,49 @@ export class ChatProvider {
         // Get message IDs for reaction cleanup
         const purgedMessageIds = messagesToPurge.map(msg => msg.id);
 
+        // Delete reactions associated with the messages being purged
+        if (purgedMessageIds.length > 0) {
+          const reactionsToDelete = await Reaction.findAll({
+            where: {
+              messageId: purgedMessageIds
+            },
+            include: [
+              {
+                model: RegUser,
+                as: 'user',
+                attributes: ['name']
+              }
+            ]
+          });
+
+          // Broadcast reaction removals to clients before deleting from database
+          for (const reaction of reactionsToDelete) {
+            socketEvents.broadcastChatReaction(
+              reaction.messageId,
+              reaction.emoji,
+              reaction.userId,
+              reaction.user.name,
+              channelId,
+              'remove'
+            );
+          }
+
+          // Delete all reactions for these messages
+          await Reaction.destroy({
+            where: {
+              messageId: purgedMessageIds
+            }
+          });
+        }
+
         // Delete the messages
         await Message.destroy({
           where: {
-            id: purgedMessageIds
-          }
+            cid: channelId,
+            uid: userId
+          },
+          order: [['createdAt', 'DESC']],
+          limit: isPurgeAll ? undefined : messageCount
         });
 
         // Clear the messages from the chat buffer
@@ -1398,25 +1437,140 @@ export class ChatProvider {
    * @returns null
    */
   async unmute(nameOrId, opts) {
-    const { user } = opts;
-    const bannedUserId = await findIdByNameOrId(nameOrId);
-    if (!bannedUserId) {
-      return 'Couldn\'t find user';
+    const initiator = opts.initiator || null;
+    const printChannel = opts.printChannel || null;
+
+    const searchResult = await findIdByNameOrId(nameOrId);
+    if (!searchResult) {
+      return `Couldn't find user ${nameOrId}`;
+    }
+    const { name, id } = searchResult;
+    const userPing = `@[${escapeMd(name)}](${id})`;
+
+    const succ = await unmute(id);
+    if (!succ) {
+      return `User ${userPing} is not muted`;
     }
 
-    const userPing = (user) ? `, ${user.regUser.name}` : '';
+    logModerationCommands({
+      executorId: await getUserIdFromMd(initiator),
+      executorName: await getUsernameFromMd(initiator),
+      command: 'unmute',
+      targetId: id,
+      targetName: name,
+      timestamp: new Date()
+    });
 
-    const result = await unmute(
-      bannedUserId,
-    );
-    if (result === 0) {
-      logger.info(
-        `${nameOrId} is not muted${userPing}`,
+    if (printChannel) {
+      this.broadcastChatMessage(
+        'info',
+        (initiator)
+          ? `${userPing} has been unmuted by ${initiator}`
+          : `${userPing} has been unmuted`,
+        printChannel,
+        this.infoUserId,
       );
-      return `${nameOrId} is not muted`;
     }
     logger.info(`Unmuted user ${userPing}`);
     return null;
+  }
+
+  // Handle chat reactions
+  async handleReaction(user, messageId, emoji, channelId) {
+    try {
+      // Check if user is registered
+      if (!user.isRegistered) {
+        return 'You must be logged in to react to messages';
+      }
+
+      // Check if user has access to the channel
+      if (!this.userHasChannelAccess(user, channelId)) {
+        return 'You do not have access to this channel';
+      }
+
+      // Validate emoji (check if it exists in our emoji folder)
+      const validEmojis = [
+        'check', 'clock', 'cross', 'crown', 'exclamation', 'fire', 'flag',
+        'heart', 'laugh', 'paint', 'pixel', 'planet', 'question', 'shield',
+        'smile', 'star', 'sword', 'thumbsdown', 'thumbsup', 'wink'
+      ];
+      
+      if (!validEmojis.includes(emoji)) {
+        return 'Invalid emoji';
+      }
+
+      // Rate limiting - 3 second cooldown
+      const userId = user.id;
+      const now = Date.now();
+      const lastReaction = this.userReactionCooldowns.get(userId);
+      
+      if (lastReaction && (now - lastReaction) < 3000) {
+        const timeLeft = Math.ceil((3000 - (now - lastReaction)) / 1000);
+        return `Please wait ${timeLeft} second(s) before reacting again`;
+      }
+
+      // Check if message exists and get message details
+      const message = await Message.findByPk(messageId, {
+        include: [
+          {
+            model: RegUser,
+            as: 'user',
+            attributes: ['name']
+          }
+        ]
+      });
+
+      if (!message) {
+        return 'Message not found';
+      }
+
+      // Check if message is in the correct channel
+      if (message.cid !== channelId) {
+        return 'Message not in this channel';
+      }
+
+      // Check if user already reacted with this emoji
+      const existingReaction = await Reaction.findOne({
+        where: {
+          messageId,
+          userId,
+          emoji
+        }
+      });
+
+      let action;
+      if (existingReaction) {
+        // Remove existing reaction
+        await existingReaction.destroy();
+        action = 'remove';
+      } else {
+        // Add new reaction
+        await Reaction.create({
+          messageId,
+          userId,
+          emoji
+        });
+        action = 'add';
+      }
+
+      // Update rate limit
+      this.userReactionCooldowns.set(userId, now);
+
+      // Broadcast reaction to all users in the channel
+      socketEvents.broadcastChatReaction(
+        messageId,
+        emoji,
+        userId,
+        user.name,
+        channelId,
+        action
+      );
+
+      return null; // Success
+    } catch (error) {
+      logger.error(`Error handling reaction: ${error.message}`);
+      return 'Failed to process reaction';
+    }
   }
 }
 

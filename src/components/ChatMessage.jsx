@@ -1,7 +1,9 @@
-import React, { useRef, useCallback, useMemo } from 'react';
+import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
 import { MarkdownParagraph } from './Markdown';
+import MessageReactions from './MessageReactions';
+import EmojiPicker from './EmojiPicker';
 import {
   colorFromText,
   setBrightness,
@@ -23,8 +25,15 @@ const ChatMessage = React.memo(function ChatMessage({
   messageId,
 }) {
   const isDarkMode = useSelector(selectIsDarkMode);
+  const userId = useSelector((state) => state.user.id);
+  const isRegistered = Boolean(userId); // User is registered if they have an ID
   const refEmbed = useRef();
   
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [pickerPosition, setPickerPosition] = useState({ x: 0, y: 0 });
+  const [isShiftPressed, setIsShiftPressed] = useState(false);
+  const [isHovering, setIsHovering] = useState(false);
+
   // Memoize className to prevent re-computation on every render
   const className = useMemo(() => {
     let cls = 'msg'; // This is a message, so add the 'msg' class
@@ -53,6 +62,14 @@ const ChatMessage = React.memo(function ChatMessage({
     return cls;
   }, [name, ownName, msg, country]);
 
+  // Check if this message is eligible for reactions
+  const isEligibleForReactions = useMemo(() => {
+    return isRegistered && 
+           messageId && 
+           !className.includes('info') && 
+           !className.includes('event');
+  }, [isRegistered, messageId, className]);
+
   // Only show faction tag if it's a non-empty, non-whitespace string
   const hasFactionTag = useMemo(() => Boolean(
     typeof factionTag === 'string' && factionTag.trim().length > 0
@@ -69,12 +86,71 @@ const ChatMessage = React.memo(function ChatMessage({
   const nameColor = useMemo(() => setBrightness(colorFromText(name), isDarkMode), [name, isDarkMode]);
 
   // Memoize event handlers to prevent recreation on each render
+  const handleMouseEnter = useCallback((e) => {
+    if (!isEligibleForReactions) {
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPickerPosition({
+      x: rect.right - 50,
+      y: rect.top,
+    });
+
+    setIsHovering(true);
+  }, [isEligibleForReactions]);
+
+  const handleMouseLeave = useCallback(() => {
+    setIsHovering(false);
+  }, []);
+
+  const handleEmojiPickerClose = useCallback(() => {
+    setShowEmojiPicker(false);
+  }, []);
+
   const handleNameClick = useCallback((event) => {
     openCm(event.clientX, event.clientY, name, uid);
   }, [openCm, name, uid]);
 
+  // Handle keyboard events for Shift detection
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Shift') {
+        setIsShiftPressed(true);
+      }
+    };
+
+    const handleKeyUp = (e) => {
+      if (e.key === 'Shift') {
+        setIsShiftPressed(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, []);
+
+  // Show/hide emoji picker based on Shift+hover state
+  useEffect(() => {
+    if (isEligibleForReactions && isShiftPressed && isHovering) {
+      setShowEmojiPicker(true);
+    } else {
+      setShowEmojiPicker(false);
+    }
+  }, [isEligibleForReactions, isShiftPressed, isHovering]);
+
   return (
-    <li className="msglistelem">
+    <li 
+      className="chatmsg" 
+      ref={refEmbed}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
       <div className="msgcont">
         <span className={className}>
           {(!className.includes('info') && !className.includes('event')) && (
@@ -125,6 +201,15 @@ const ChatMessage = React.memo(function ChatMessage({
           {getDateTimeString(ts)}
         </span>
       </div>
+      {messageId && <MessageReactions messageId={messageId} channelId={channelId} />}
+      {showEmojiPicker && messageId && (
+        <EmojiPicker
+          messageId={messageId}
+          channelId={channelId}
+          onClose={handleEmojiPickerClose}
+          position={pickerPosition}
+        />
+      )}
     </li>
   );
 });

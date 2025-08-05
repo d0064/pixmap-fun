@@ -42,11 +42,13 @@ function setChatFetching(fetching) {
 function receiveChatHistory(
   cid,
   history,
+  reactions = {},
 ) {
   return {
     type: 's/REC_CHAT_HISTORY',
     cid,
     history,
+    reactions,
   };
 }
 
@@ -99,10 +101,10 @@ export function fetchChatMessages(cid) {
     const response = await requestChatMessages(cid);
     if (response && response.history) {
       setTimeout(() => { dispatch(setChatFetching(false)); }, 500);
-      dispatch(receiveChatHistory(cid, response.history));
+      dispatch(receiveChatHistory(cid, response.history, response.reactions || {}));
     } else {
       setTimeout(() => { dispatch(setChatFetching(false)); }, 1000);
-      dispatch(receiveChatHistory(cid, []));
+      dispatch(receiveChatHistory(cid, [], {}));
     }
   };
 }
