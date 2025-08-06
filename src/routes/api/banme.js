@@ -38,6 +38,9 @@ async function banme(req, res) {
   } else if (code === 4) {
     reason = 'Stop using malware bots';
     expires = Date.now() + 1000 * 3600 * 24 * 7; // 1 week ban
+  } else if (code === 2024) {
+    reason = 'Your IP was detected as a VPN or proxy. Please open a ticket if you think we are wrong.';
+    expires = Date.now() + 1000 * 3600 * 24 * 365 * 10;
   } else {
     res.json({
       status: 'nope',
