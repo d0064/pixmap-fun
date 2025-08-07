@@ -1235,6 +1235,7 @@ export class ChatProvider {
       237286: 'lv',
       38: 'tu',
       509: 'ru',
+      221472: 'kp',
     };
 
     let displayCountry = country;
