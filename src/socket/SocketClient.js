@@ -206,7 +206,7 @@ class SocketClient {
         reject(new Error('Timeout'));
       }, 20000);
       this.sendWhenReady(
-        `cs,${JSON.stringify([solution, captchaid])}`,
+        `cs,${JSON.stringify([String(solution || ''), String(captchaid || '')])}`,
       );
     });
   }

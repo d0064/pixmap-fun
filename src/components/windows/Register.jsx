@@ -3,6 +3,7 @@ import { useDispatch } from 'react-redux';
 import { t } from 'ttag';
 
 import Captcha from '../Captcha';
+import { useSelector } from 'react-redux';
 import {
   validateEMail, validateName, validatePassword,
 } from '../../utils/validation';
@@ -33,6 +34,7 @@ const Register = () => {
   const [policyVisible, setPolicyVisible] = useState(false);
   const [agreeToTerms, setAgreeToTerms] = useState(false);
   const [nameValue, setNameValue] = useState('');
+  const { captcha: captchaCfg } = useSelector((s) => s.user);
 
   const dispatch = useDispatch();
 
@@ -73,8 +75,12 @@ const Register = () => {
     const email = evt.target.email.value;
     const password = evt.target.password.value;
     const confirmPassword = evt.target.confirmpassword.value;
-    const captcha = evt.target.captcha.value;
-    const captchaid = evt.target.captchaid.value;
+    const captcha = captchaCfg?.useCloudflare
+      ? evt.target.cfturnstile.value
+      : evt.target.captcha.value;
+    const captchaid = captchaCfg?.useCloudflare
+      ? 'cfturnstile'
+      : evt.target.captchaid.value;
 
     const valErrors = validate(name, email, password, confirmPassword);
     if (valErrors.length > 0) {

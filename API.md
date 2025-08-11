@@ -84,3 +84,9 @@ coolDownSeconds is the added cooldown (negative if pixel couldn't be set because
 
 channelId is an integer, channel 0 is `en` channel 1 is `int` and maybe more to come.
 (messages with the name "info" will be displayed as red notifications in the chat window)
+
+## Captcha
+
+- USE_CFCAPTCHA: set to "1" to enable Cloudflare Turnstile instead of the built-in image captcha.
+- CF_TURNSTILE_SITE_KEY: your Cloudflare Turnstile site key (exposed to client).
+- CF_TURNSTILE_SECRET_KEY: your Cloudflare Turnstile secret key (kept on server).

@@ -5,6 +5,9 @@ import { RegUser } from '../../../data/sql';
 import mailProvider from '../../../core/MailProvider';
 import getMe from '../../../core/me';
 import { getIPFromRequest, getHostFromRequest } from '../../../utils/ip';
+import { USE_CFCAPTCHA } from '../../../core/config';
+import { verifyTurnstileToken } from '../../../core/cfturnstile';
+import { markCaptchaSolvedForIP } from '../../../data/redis/captcha';
 import { checkIfMailDisposable } from '../../../core/isAllowed';
 import {
   validateEMail,
@@ -72,9 +75,19 @@ export default async (req, res) => {
 
   const ip = getIPFromRequest(req);
   if (!errors.length) {
-    const captchaPass = await checkCaptchaSolution(
-      captcha, ip, true, captchaid,
-    );
+    let captchaPass = 2;
+    if (USE_CFCAPTCHA) {
+      // Cloudflare Turnstile uses token in captcha; captchaid is ignored
+      const ok = await verifyTurnstileToken(captcha, ip);
+      if (ok) {
+        try { await markCaptchaSolvedForIP(ip); } catch (_) {}
+      }
+      captchaPass = ok ? 0 : 2;
+    } else {
+      captchaPass = await checkCaptchaSolution(
+        captcha, ip, true, captchaid,
+      );
+    }
     switch (captchaPass) {
       case 0:
         break;

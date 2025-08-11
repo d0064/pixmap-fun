@@ -76,6 +76,9 @@ Configuration takes place in the environment variables that are defined in ecosy
 | CAPTCHA_TIME      | time in minutes between captchas      | 30                        |
 |                   |  0: always captcha -1: never captcha  |                           |
 | SESSION_SECRET    | random sting for express sessions     | "ayylmao"                 |
+| USE_CFCAPTCHA     | Enable Cloudflare Turnstile (1/0)     | 0                          |
+| CF_TURNSTILE_SITE_KEY | Cloudflare site key               | ""                         |
+| CF_TURNSTILE_SECRET_KEY | Cloudflare secret key           | ""                         |
 | LOG_MYSQL         | if sql queries should get logged      | 0                         |
 | USE_XREALIP       | see ngins / CDN  section              | 1                         |
 | BACKUP_URL        | url of backup server (see Backup)     | "http://localhost"        |

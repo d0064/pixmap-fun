@@ -5,12 +5,20 @@ import logger from '../core/logger';
 import requestCaptcha from '../core/captchaserver';
 import { getIPFromRequest } from '../utils/ip';
 import { setCaptchaSolution, needCaptcha } from '../data/redis/captcha';
+import { USE_CFCAPTCHA } from '../core/config';
 
 export default async (req, res) => {
   res.set({
     'Access-Control-Expose-Headers': 'captcha-id',
     'Cache-Control': 'no-cache, no-store, must-revalidate',
   });
+
+  if (USE_CFCAPTCHA) {
+    // When Cloudflare captcha is enabled, this route is unused by clients
+    res.status(503);
+    res.send('<html><body><h1>Captcha disabled</h1>Cloudflare Turnstile is enabled</body></html>');
+    return;
+  }
 
   const ip = getIPFromRequest(req);
   const captchaStatus = await needCaptcha(ip);

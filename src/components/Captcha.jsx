@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useSelector } from 'react-redux';
 import { t } from 'ttag';
 import { IoReloadCircleSharp } from 'react-icons/io5';
 import { shardOrigin } from '../store/actions/fetch';
@@ -33,15 +34,99 @@ const Captcha = ({ autoload, width, setLegit }) => {
   const [errors, setErrors] = useState([]);
   const [imgLoaded, setImgLoaded] = useState(false);
   const [policyAccepted, setPolicyAccepted] = useState(false);
+  const { captcha: captchaCfg } = useSelector((s) => s.user);
+  const [useCF, setUseCF] = useState(!!captchaCfg?.useCloudflare);
+  const tsContainerRef = useRef(null);
+  const tsWidgetIdRef = useRef(null);
+
+  // Turnstile script loader
+  useEffect(() => {
+    setUseCF(!!captchaCfg?.useCloudflare);
+    if (captchaCfg?.useCloudflare) {
+      if (!captchaCfg?.cfSiteKey) {
+        console.warn('[Captcha] Missing CF_TURNSTILE_SITE_KEY');
+        setErrors([t`Could not load captcha`]);
+        setUseCF(false);
+        return;
+      }
+      if (!document.querySelector('script[src^="https://challenges.cloudflare.com/turnstile/v0/"]')) {
+        const s = document.createElement('script');
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        s.async = true;
+        s.onload = () => {
+          console.log('[Captcha] Turnstile script loaded');
+        };
+        s.onerror = () => {
+          console.warn('[Captcha] Failed to load Turnstile script');
+          setErrors([t`Could not load captcha`]);
+          setUseCF(false);
+        };
+        document.head.appendChild(s);
+      }
+    }
+  }, [captchaCfg]);
+
+  // Render Turnstile when script and container are ready
+  useEffect(() => {
+    if (!useCF) return undefined;
+    let poll;
+    let fallbackTimer;
+    const tryRender = () => {
+      // eslint-disable-next-line no-underscore-dangle
+      const api = window?.turnstile;
+      if (api && tsContainerRef.current && !tsWidgetIdRef.current) {
+        try {
+          tsWidgetIdRef.current = api.render(tsContainerRef.current, {
+            sitekey: captchaCfg.cfSiteKey,
+            callback: (token) => {
+              const hidden = document.getElementById('cf-turnstile-token');
+              if (hidden) hidden.value = token;
+              setLegit && setLegit(true);
+            },
+            'refresh-expired': 'auto',
+            size: 'flexible',
+          });
+          clearInterval(poll);
+          clearTimeout(fallbackTimer);
+        } catch (e) {
+          // ignore and retry
+        }
+      }
+    };
+    if (window?.turnstile) {
+      tryRender();
+    } else {
+      poll = setInterval(tryRender, 200);
+    }
+    // Fallback to legacy captcha after 4s if still not rendered
+    fallbackTimer = setTimeout(() => {
+      if (!tsWidgetIdRef.current) {
+        setErrors([t`Could not load captcha`]);
+        setUseCF(false);
+      }
+    }, 4000);
+    return () => {
+      if (poll) clearInterval(poll);
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+    };
+  }, [useCF, captchaCfg, tsContainerRef]);
 
   const reloadCaptcha = async () => {
     if (imgLoaded) {
       setImgLoaded(false);
     }
     try {
-      const captchaResponse = await getUrlAndId();
-      const [pngUrl, captchaid] = captchaResponse;
-      setCaptchaData({ url: pngUrl, id: captchaid });
+      if (!useCF) {
+        const captchaResponse = await getUrlAndId();
+        const [pngUrl, captchaid] = captchaResponse;
+        setCaptchaData({ url: pngUrl, id: captchaid });
+      } else if (window?.turnstile && tsWidgetIdRef.current) {
+        try {
+          window.turnstile.reset(tsWidgetIdRef.current);
+        } catch (_) {
+          // ignore
+        }
+      }
     } catch (error) {
       setErrors([error.message]);
     }
@@ -90,6 +175,7 @@ const Captcha = ({ autoload, width, setLegit }) => {
           <span>{t`Error`}</span>:&nbsp;{error}
         </p>
       ))}
+      {!useCF && (
       <div
         style={{
           width: `${contWidth}%`,
@@ -132,36 +218,59 @@ const Captcha = ({ autoload, width, setLegit }) => {
             </span>
           )}
       </div>
+      )}
+      {useCF && (
+        <div
+          ref={tsContainerRef}
+          style={{
+            width: `${contWidth}%`,
+            minHeight: 80,
+            display: 'inline-block',
+            backgroundColor: '#e0e0e0',
+          }}
+        />
+      )}
       <p>
-        {t`Can't read? Reload:`}&nbsp;
-        <span
-          role="button"
-          tabIndex={-1}
-          title={t`Reload`}
-          className="modallink"
-          style={{ fontSize: 28 }}
-          onClick={reloadCaptcha}
-        >
-          <IoReloadCircleSharp />
-        </span>
+        {!useCF && (
+          <>
+            {t`Can't read? Reload:`}&nbsp;
+            <span
+              role="button"
+              tabIndex={-1}
+              title={t`Reload`}
+              className="modallink"
+              style={{ fontSize: 28 }}
+              onClick={reloadCaptcha}
+            >
+              <IoReloadCircleSharp />
+            </span>
+          </>
+        )}
       </p>
-      <input
-        name="captcha"
-        placeholder={t`Enter Characters`}
-        type="text"
-        autoComplete="off"
-        autoCorrect="off"
-        autoCapitalize="off"
-        spellCheck="false"
-        onChange={() => setLegit && setLegit(true)}
-        autoFocus={autoload}
-        style={{
-          width: '6em',
-          fontSize: 21,
-          margin: 5,
-        }}
-      />
-      <input type="hidden" name="captchaid" value={captchaData.id || '0'} />
+      {!useCF && (
+        <>
+          <input
+            name="captcha"
+            placeholder={t`Enter Characters`}
+            type="text"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck="false"
+            onChange={() => setLegit && setLegit(true)}
+            autoFocus={autoload}
+            style={{
+              width: '6em',
+              fontSize: 21,
+              margin: 5,
+            }}
+          />
+          <input type="hidden" name="captchaid" value={captchaData.id || '0'} />
+        </>
+      )}
+      {useCF && (
+        <input type="hidden" id="cf-turnstile-token" name="cfturnstile" value="" />
+      )}
       
       {/* ToS and Privacy Policy Text */}
       {!policyAccepted && (

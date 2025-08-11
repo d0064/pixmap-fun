@@ -6,6 +6,7 @@
  */
 import getLocalizedCanvases from '../canvasesDesc';
 import { USE_MAILER } from './config';
+import { USE_CFCAPTCHA, CF_TURNSTILE_SITE_KEY } from './config';
 import chatProvider from './ChatProvider';
 
 
@@ -29,6 +30,12 @@ export default async function getMe(user, lang) {
   userdata.channels = {
     ...chatProvider.getDefaultChannels(lang),
     ...userdata.channels,
+  };
+
+  // Expose captcha configuration to client
+  userdata.captcha = {
+    useCloudflare: !!USE_CFCAPTCHA,
+    cfSiteKey: CF_TURNSTILE_SITE_KEY || undefined,
   };
 
   return userdata;

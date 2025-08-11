@@ -35,7 +35,9 @@ import authenticateClient from './authenticateClient';
 import drawByOffsets from '../core/draw';
 import isIPAllowed from '../core/isAllowed';
 import { HOUR } from '../core/constants';
-import { checkCaptchaSolution } from '../data/redis/captcha';
+import { checkCaptchaSolution, markCaptchaSolvedForIP } from '../data/redis/captcha';
+import { USE_CFCAPTCHA } from '../core/config';
+import { verifyTurnstileToken } from '../core/cfturnstile';
 import blacklistManager from '../core/blacklistManager';
 import { getInfoToIp, getIIDofIP } from '../data/sql/IPInfo';
 import { LoginLog, RegUser } from '../data/sql';
@@ -714,12 +716,23 @@ class SocketServer {
         case 'cs': {
           // captcha solution
           const [solution, captchaid] = val;
-          const ret = await checkCaptchaSolution(
-            solution,
-            ip,
-            false,
-            captchaid,
-          );
+          let ret = 2;
+          if (USE_CFCAPTCHA) {
+            // solution is Turnstile token
+            const ok = await verifyTurnstileToken(solution, ip);
+            if (ok) {
+              // cache captcha pass to avoid immediate re-prompt
+              try { await markCaptchaSolvedForIP(ip); } catch (_) {}
+            }
+            ret = ok ? 0 : 2;
+          } else {
+            ret = await checkCaptchaSolution(
+              solution,
+              ip,
+              false,
+              captchaid,
+            );
+          }
           ws.send(dehydrateCaptchaReturn(ret));
           break;
         }

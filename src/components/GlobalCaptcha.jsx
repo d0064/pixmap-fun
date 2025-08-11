@@ -12,6 +12,7 @@ import socketClient from '../socket/SocketClient';
 import {
   requestBanMe,
 } from '../store/actions/fetch';
+import { useSelector } from 'react-redux';
 
 const GlobalCaptcha = ({ close }) => {
   const [error, setError] = useState(null);
@@ -19,12 +20,16 @@ const GlobalCaptcha = ({ close }) => {
   const [legit, setLegit] = useState(false);
   // used to be able to force Captcha rerender on error
   const [captKey, setCaptKey] = useState(Date.now());
+  const { captcha: captchaCfg } = useSelector((s) => s.user);
 
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault();
-        const text = e.target.captcha.value.trim().slice(0, 6);
+        const cfToken = e.target.cfturnstile?.value;
+        const text = (captchaCfg?.useCloudflare
+          ? (cfToken || '').trim()
+          : e.target.captcha.value.trim().slice(0, 6));
         if (submitting || !text) {
           return;
         }
@@ -33,7 +38,7 @@ const GlobalCaptcha = ({ close }) => {
           await requestBanMe(2);
         }
         // ----
-        const captchaid = e.target.captchaid.value;
+        const captchaid = captchaCfg?.useCloudflare ? 'cfturnstile' : e.target.captchaid.value;
         let errorText;
         try {
           setSubmitting(true);

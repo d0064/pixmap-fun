@@ -17,6 +17,11 @@ const initialState = {
   notification: null,
   // 1: Admin, 2: Mod, 0: ordinary user
   userlvl: 0,
+  // captcha config from server
+  captcha: {
+    useCloudflare: false,
+    cfSiteKey: undefined,
+  },
 };
 
 export default function user(
@@ -80,6 +85,7 @@ export default function user(
         blockDm,
         priv,
         userlvl,
+        captcha,
       } = action;
       const messages = (action.messages) ? action.messages : [];
       return {
@@ -91,6 +97,7 @@ export default function user(
         blockDm,
         priv,
         userlvl,
+        captcha: captcha || state.captcha,
       };
     }
 

@@ -9,7 +9,7 @@ import etag from 'etag';
 import { getTTag, availableLangs as langs } from '../core/ttag';
 import socketEvents from '../socket/socketEvents';
 import { getJsAssets, getCssAssets } from '../core/assets';
-import { BACKUP_URL } from '../core/config';
+import { BACKUP_URL, USE_CFCAPTCHA } from '../core/config';
 import { getHostFromRequest } from '../utils/ip';
 
 
@@ -38,6 +38,11 @@ function generatePopUpPage(req) {
   }
 
   const { t } = getTTag(lang);
+
+  let csp = "default-src 'self'";
+  if (USE_CFCAPTCHA) {
+    csp += "; script-src 'self' https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com";
+  }
 
   const html = `
     <!doctype html>

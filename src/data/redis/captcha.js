@@ -209,3 +209,11 @@ export async function forceCaptcha(ip) {
   const ret = await client.del(key);
   return (ret > 0);
 }
+
+/**
+ * Mark a user/IP as solved to respect CAPTCHA_TIME cache (optional helper)
+ */
+export async function markCaptchaSolvedForIP(ip) {
+  const key = `${PREFIX}:${getIPv6Subnet(ip)}`;
+  await client.set(key, '', { EX: TTL_CACHE });
+}
