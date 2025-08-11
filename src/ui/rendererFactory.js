@@ -15,12 +15,24 @@ import { isWebGL2Available } from '../core/utils';
 const dummyRenderer = new Renderer();
 
 let renderer = dummyRenderer;
+let lastFrameAt = 0;
+const FRAME_INTERVAL_MS = 16; // ~60 FPS
 
-function animationLoop() {
+function animationLoop(now) {
+  if (document.hidden) {
+    // Reduce work when the tab is not visible
+    setTimeout(animationLoop, 250);
+    return;
+  }
+  if (now && now - lastFrameAt < FRAME_INTERVAL_MS) {
+    window.requestAnimationFrame(animationLoop);
+    return;
+  }
+  lastFrameAt = now || performance.now();
   renderer.render();
   window.requestAnimationFrame(animationLoop);
 }
-animationLoop();
+window.requestAnimationFrame(animationLoop);
 
 export async function initRenderer(store, is3D) {
   renderer.destructor();

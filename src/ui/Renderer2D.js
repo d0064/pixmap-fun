@@ -373,7 +373,7 @@ class Renderer2D extends Renderer {
     } = this;
     const { canvasSize } = state.canvas;
 
-    // Initialize heatmap with current canvas state if enabled and not initialized
+    // Initialize heatmap lazily only when enabled
     if (state.gui.showHeatmap && this.chunkLoader) {
       pixelHeatmap.initializeWithCanvas(this.chunkLoader, canvasSize);
     }
@@ -566,6 +566,17 @@ class Renderer2D extends Renderer {
     ) {
       return;
     }
+
+    // Throttle frequent subrenders at low zoom levels to reduce GPU
+    if (!this.forceNextRender && this.forceNextSubrender) {
+      const now = performance.now();
+      const minInterval = (viewscale < 0.5) ? 150 : (viewscale < 1.0 ? 66 : 33);
+      if (this._lastSubrenderAt && (now - this._lastSubrenderAt) < minInterval) {
+        return;
+      }
+      this._lastSubrenderAt = now;
+    }
+
     this.hover = hover;
 
     if (this.forceNextRender) {

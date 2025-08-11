@@ -149,24 +149,35 @@ export default function chat(
         return state;
       }
       const ts = Math.round(Date.now() / 1000);
-      // Use the database messageId if provided, otherwise generate a local one
       const finalMessageId = messageId !== null ? messageId : (msgId += 1, msgId);
-      const messages = {
-        ...state.messages,
-        [channel]: [
-          ...state.messages[channel],
-          [name, text, country, user, ts, factionTag, finalMessageId],
-        ],
-      };
-      
-      // Keep using MAX_CHAT_MESSAGES for new incoming messages
-      if (messages[channel].length > MAX_CHAT_MESSAGES) {
-        messages[channel].splice(0, 2);
+
+      // Skip if this messageId already exists to avoid duplicates
+      const existing = state.messages[channel].some((m) => m[6] === finalMessageId);
+      if (existing) {
+        return state;
       }
 
-      /*
-       * update timestamp of last message
-       */
+      const updatedChannelMessages = [
+        ...state.messages[channel],
+        [name, text, country, user, ts, factionTag, finalMessageId],
+      ];
+
+      // Enforce chat history length from GUI settings if present, else fallback to MAX_CHAT_MESSAGES
+      let limit = MAX_CHAT_MESSAGES;
+      try {
+        const guiLen = store.getState()?.gui?.chatHistoryLength;
+        if (Number.isInteger(guiLen) && guiLen > 0) limit = Math.min(200, guiLen);
+      } catch (_) { /* ignore */ }
+
+      const trimmed = updatedChannelMessages.length > limit
+        ? updatedChannelMessages.slice(-limit)
+        : updatedChannelMessages;
+
+      const messages = {
+        ...state.messages,
+        [channel]: trimmed,
+      };
+
       const channelArray = [...state.channels[channel]];
       channelArray[2] = Date.now();
 
@@ -182,42 +193,53 @@ export default function chat(
 
     case 's/REC_CHAT_HISTORY': {
       const { cid, history, reactions: historyReactions = {} } = action;
-      // If history is empty array, it means we're refreshing the chat
       if (history.length === 0) {
         return {
           ...state,
           messages: {
             ...state.messages,
-            [cid]: [], // Clear messages for this channel
+            [cid]: [],
           },
           reactions: {
             ...state.reactions,
-            // Clear reactions for messages in this channel
             ...Object.keys(state.reactions).reduce((acc, messageId) => {
-              // Keep reactions if they're not from this channel's messages
-              // (We don't have direct channel info per reaction, so we keep all for now)
               acc[messageId] = state.reactions[messageId];
               return acc;
-            }, {})
+            }, {}),
           },
         };
       }
-      
-      // Don't modify the history - messages already have their database IDs
-      // The server provides messages in format: [name, message, flag, uid, ts, factionTag, messageId]
-      // Let users control their own chat history length via settings
-      
-      // Merge the reactions from server with existing reactions
+
+      // Trim to GUI limit if necessary and dedupe by messageId
+      let limit = MAX_CHAT_MESSAGES;
+      try {
+        const guiLen = store.getState()?.gui?.chatHistoryLength;
+        if (Number.isInteger(guiLen) && guiLen > 0) limit = Math.min(200, guiLen);
+      } catch (_) { /* ignore */ }
+
+      const seen = new Set();
+      const deduped = [];
+      for (let i = 0; i < history.length; i += 1) {
+        const msg = history[i];
+        const id = msg[6];
+        if (id == null || !seen.has(id)) {
+          if (id != null) seen.add(id);
+          deduped.push(msg);
+        }
+      }
+      const trimmedHistory = deduped.length > limit ? deduped.slice(-limit) : deduped;
+
+      // Keep reactions handling intact; it may be empty now
       const reactions = { ...state.reactions };
-      Object.keys(historyReactions).forEach(messageId => {
-        reactions[messageId] = historyReactions[messageId];
+      Object.keys(historyReactions).forEach((mid) => {
+        reactions[mid] = historyReactions[mid];
       });
-      
+
       return {
         ...state,
         messages: {
           ...state.messages,
-          [cid]: history,
+          [cid]: trimmedHistory,
         },
         reactions,
       };

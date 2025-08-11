@@ -164,9 +164,12 @@ class Renderer3D extends Renderer {
 
     // renderer
     const threeRenderer = new WebGLRenderer({
-      preserveDrawingBuffer: true,
+      antialias: false,
+      preserveDrawingBuffer: false,
+      powerPreference: 'low-power',
     });
-    threeRenderer.setPixelRatio(window.devicePixelRatio);
+    const devicePR = Math.min(window.devicePixelRatio || 1, 1.5);
+    threeRenderer.setPixelRatio(devicePR);
     threeRenderer.setSize(window.innerWidth, window.innerHeight);
     const { domElement } = threeRenderer;
     domElement.className = 'viewport';

@@ -91,10 +91,14 @@ document.addEventListener('DOMContentLoaded', () => {
   let object = null;
 
   function render() {
-    controls.update();
-    if (object) object.rotation.y += 0.0005;
-    requestAnimationFrame(render);
-    renderer.render(scene, camera);
+    if (!document.hidden) {
+      controls.update();
+      if (object) object.rotation.y += 0.0005;
+      renderer.render(scene, camera);
+      requestAnimationFrame(render);
+    } else {
+      setTimeout(render, 250);
+    }
   }
 
   const light = new DirectionalLight(0xffffff, 0.7);
