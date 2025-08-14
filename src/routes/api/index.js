@@ -47,12 +47,13 @@ router.use(apiRateLimit);
 // CORS handling
 router.use((req, res, next) => {
   const origin = req.headers.origin;
+  const reqHeaders = req.headers['access-control-request-headers'];
   
   res.set({
     'Access-Control-Allow-Origin': origin || 'https://pixmap.fun',
     'Access-Control-Allow-Credentials': 'true',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With, X-Canvas-Token',
+    'Access-Control-Allow-Headers': reqHeaders || 'Content-Type, Authorization, X-Requested-With, X-Canvas-Token',
     'Vary': 'Origin'
   });
 
