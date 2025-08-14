@@ -28,6 +28,7 @@ import {
   dehydrateCoolDown,
   dehydratePixelReturn,
   dehydrateCaptchaReturn,
+  dehydrateCanvasToken,
 } from './packets/server';
 import socketEvents from './socketEvents';
 import chatProvider, { ChatProvider } from '../core/ChatProvider';
@@ -41,6 +42,7 @@ import { verifyTurnstileToken } from '../core/cfturnstile';
 import blacklistManager from '../core/blacklistManager';
 import { getInfoToIp, getIIDofIP } from '../data/sql/IPInfo';
 import { LoginLog, RegUser } from '../data/sql';
+import { generateCanvasToken } from '../core/canvasToken';
 
 
 const ipCounter = new Counter();
@@ -214,6 +216,14 @@ class SocketServer {
             this.onTextMessage(message, ws);
           }
         });
+
+        // Send a short-lived canvas token to the client for protected API access
+        try {
+          const token = generateCanvasToken(ws.user?.id || 0);
+          ws.send(dehydrateCanvasToken(token));
+        } catch (e) {
+          logger.warn(`Failed to generate/send canvas token: ${e.message}`);
+        }
       });
     });
 

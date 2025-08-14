@@ -117,6 +117,7 @@ async function makeAPIGETRequest(
   url,
   credentials = true,
   addShard = true,
+  extraHeaders = null,
 ) {
   if (addShard) {
     url = `${shardOrigin}${url}`;
@@ -124,6 +125,7 @@ async function makeAPIGETRequest(
   try {
     const response = await fetchWithTimeout(url, {
       credentials: (credentials) ? 'include' : 'omit',
+      headers: extraHeaders || undefined,
     });
 
     return parseAPIresponse(response);
@@ -391,8 +393,17 @@ export async function requestMe() {
     delete window.me;
     return parseAPIresponse(response);
   }
+  let extraHeaders = null;
+  try {
+    // lazy import to avoid client/server crossover issues
+    const { __getCanvasTokenHeaderForFetch } = require('../../socket/SocketClient');
+    extraHeaders = __getCanvasTokenHeaderForFetch();
+  } catch {}
   return makeAPIGETRequest(
     '/api/me',
+    true,
+    true,
+    extraHeaders,
   );
 }
 

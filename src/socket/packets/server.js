@@ -10,6 +10,7 @@ import {
   PIXEL_RETURN_OP,
   PIXEL_UPDATE_MB_OP,
   PIXEL_UPDATE_OP,
+  CANVAS_TOKEN_OP,
 } from './op';
 
 /*
@@ -218,6 +219,22 @@ export function dehydratePixelReturn(
 
 export function dehydrateCaptchaReturn(retCode) {
   return Buffer.from([CAPTCHA_RETURN_OP, retCode]);
+}
+
+export function dehydrateCanvasToken(token) {
+  // token is ASCII string like "userId.ts.sig"
+  const nonce = Math.floor(Math.random() * 256);
+  const tokenBuf = Buffer.from(token, 'utf8');
+  const obf = Buffer.allocUnsafe(tokenBuf.length);
+  for (let i = 0; i < tokenBuf.length; i += 1) {
+    obf[i] = tokenBuf[i] ^ ((nonce + i) & 0xFF);
+  }
+  const buffer = Buffer.allocUnsafe(1 + 1 + 2 + obf.length);
+  buffer.writeUInt8(CANVAS_TOKEN_OP, 0);
+  buffer.writeUInt8(nonce, 1);
+  buffer.writeUInt16BE(obf.length, 2);
+  obf.copy(buffer, 4);
+  return buffer;
 }
 
 /*

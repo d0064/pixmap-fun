@@ -8,11 +8,17 @@ import getMe from '../../core/me';
 import { getIPFromRequest, getIPv6Subnet } from '../../utils/ip';
 import { getInfoToIp, getIIDofIP } from '../../data/sql/IPInfo';
 import { LoginLog, RegUser } from '../../data/sql';
+import { verifyCanvasToken } from '../../core/canvasToken';
 
 export default async (req, res, next) => {
   try {
     const { user, lang } = req;
-    const userdata = await getMe(user, lang);
+
+    // Protect canvases unless a valid short-lived token is provided
+    const token = req.header('X-Canvas-Token');
+    const tokenOk = verifyCanvasToken(token);
+
+    const userdata = await getMe(user, lang, { includeCanvases: !!tokenOk });
     user.updateLogInTimestamp();
 
     if (!user || typeof user.id !== 'number' || !user.id) {

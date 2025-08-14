@@ -123,7 +123,8 @@ router.post('/local', authRateLimit, (req, res, next) => {
       }
 
       try {
-        const me = await getMe(user, req.lang || 'en');
+        // During immediate login, do not include canvases; client will fetch /api/me with token
+        const me = await getMe(user, req.lang || 'en', { includeCanvases: false });
         logger.info(`User ${user.id} logged in with email/password and session initialized.`);
         return res.json({
           success: true,

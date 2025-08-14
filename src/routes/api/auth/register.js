@@ -134,7 +134,7 @@ export default async (req, res) => {
 
   const { user, lang } = req;
   user.setRegUser(newuser);
-  const me = await getMe(user, lang);
+  const me = await getMe(user, lang, { includeCanvases: false });
 
   await req.logIn(user, (err) => {
     if (err) {

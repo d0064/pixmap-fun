@@ -10,7 +10,7 @@ import { USE_CFCAPTCHA, CF_TURNSTILE_SITE_KEY } from './config';
 import chatProvider from './ChatProvider';
 
 
-export default async function getMe(user, lang) {
+export default async function getMe(user, lang, { includeCanvases = true } = {}) {
   const userdata = await user.getUserData();
   // sanitize data
   const {
@@ -26,7 +26,9 @@ export default async function getMe(user, lang) {
   }
   delete userdata.mailVerified;
 
-  userdata.canvases = getLocalizedCanvases(lang);
+  if (includeCanvases) {
+    userdata.canvases = getLocalizedCanvases(lang);
+  }
   userdata.channels = {
     ...chatProvider.getDefaultChannels(lang),
     ...userdata.channels,

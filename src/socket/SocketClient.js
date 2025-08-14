@@ -21,6 +21,7 @@ import {
   COOLDOWN_OP,
   CHANGE_ME_OP,
   CAPTCHA_RETURN_OP,
+  CANVAS_TOKEN_OP,
 } from './packets/op';
 import {
   socketOpen,
@@ -36,6 +37,17 @@ import {
 } from '../store/actions/thunks';
 import { shardHost } from '../store/actions/fetch';
 import { pAlert } from '../store/actions';
+
+let latestCanvasToken = null;
+let latestCanvasTokenTs = 0;
+
+function getCanvasTokenHeader() {
+	// simple TTL of 60s mirrored on client; server validates strictly
+	if (latestCanvasToken && Date.now() - latestCanvasTokenTs < 55 * 1000) {
+		return { 'X-Canvas-Token': latestCanvasToken };
+	}
+	return {};
+}
 
 class SocketClient {
   store = null;
@@ -383,6 +395,27 @@ class SocketClient {
       case COOLDOWN_OP:
         this.store.dispatch(receiveCoolDown(hydrateCoolDown(data)));
         break;
+      case CANVAS_TOKEN_OP: {
+        // Decode XOR-obfuscated token with nonce and length
+        if (data.byteLength >= 4) {
+          const view = new DataView(buffer);
+          const nonce = view.getUint8(1);
+          const len = view.getUint16(2);
+          if (len > 0 && 4 + len <= data.byteLength) {
+            const raw = new Uint8Array(buffer, 4, len);
+            const dec = new Uint8Array(len);
+            for (let i = 0; i < len; i += 1) dec[i] = raw[i] ^ ((nonce + i) & 0xFF);
+            try {
+              latestCanvasToken = new TextDecoder('utf-8').decode(dec);
+              latestCanvasTokenTs = Date.now();
+              this.store.dispatch(fetchMe());
+            } catch (e) {
+              console.error('Failed to decode canvas token', e);
+            }
+          }
+        }
+        break;
+      }
       case CHANGE_ME_OP:
         console.log('Websocket requested api/me reload');
         this.store.dispatch(fetchMe());
@@ -428,3 +461,5 @@ class SocketClient {
 }
 
 export default new SocketClient();
+
+export function __getCanvasTokenHeaderForFetch() { return getCanvasTokenHeader(); }
