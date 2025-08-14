@@ -52,7 +52,7 @@ router.use((req, res, next) => {
     'Access-Control-Allow-Origin': origin || 'https://pixmap.fun',
     'Access-Control-Allow-Credentials': 'true',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With, X-Canvas-Token',
     'Vary': 'Origin'
   });
 
@@ -158,8 +158,8 @@ router.post('/faction/delete', deleteFaction);
 router.post('/faction/kick', kickMember);
 router.get('/faction/list', getFactions);
 router.post('/faction/transfer', transferOwnership);
-router.post('/faction/theme/update', updateTheme);
 router.post('/faction/welcome/update', updateWelcomeTemplate);
+router.post('/faction/theme/update', updateTheme);
 router.get('/faction/rankings', getRankings);
 
 // Brush key validation endpoint
