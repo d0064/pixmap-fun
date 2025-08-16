@@ -567,14 +567,9 @@ class Renderer2D extends Renderer {
       return;
     }
 
-    // Throttle frequent subrenders at low zoom levels to reduce GPU
+    // No throttling at any zoom level
     if (!this.forceNextRender && this.forceNextSubrender) {
-      const now = performance.now();
-      const minInterval = (viewscale < 0.5) ? 150 : (viewscale < 1.0 ? 66 : 33);
-      if (this._lastSubrenderAt && (now - this._lastSubrenderAt) < minInterval) {
-        return;
-      }
-      this._lastSubrenderAt = now;
+      this._lastSubrenderAt = performance.now();
     }
 
     this.hover = hover;
