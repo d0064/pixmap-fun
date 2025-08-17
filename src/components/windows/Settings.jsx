@@ -23,7 +23,6 @@ import {
   toggleHistoricalView,
   selectStyle,
   setChatHistoryLength,
-  toggleHeatmap,
   setBrushSize,
   setBrushShape,
   setCustomBrushShape,
@@ -229,13 +228,7 @@ const Settings = () => {
       >
         {t`Show Grid in white instead of black.`}
       </SettingsItem>
-      <SettingsItem
-        title={t`Heatmap`}
-        value={showHeatmap}
-        onToggle={() => dispatch(toggleHeatmap())}
-      >
-        {t`Show heatmap of pixel changes (resets daily at 00:00 UTC).`}
-      </SettingsItem>
+
       <SettingsItem
         title={t`Enable Legacy Zoom`}
         value={legacyZoom}

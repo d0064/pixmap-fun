@@ -63,8 +63,6 @@ const initialState = {
   moveU: 0,
   moveV: 0,
   moveW: 0,
-  // heatmap toggle
-  showHeatmap: false,
   brushSize: 1, // Default brush size is 1x1
   brushUnlocked: false, // Track if large brush is unlocked in this tab
   // brush shape customization
@@ -72,7 +70,7 @@ const initialState = {
   customBrushShape: PREDEFINED_SHAPES.custom, // User's custom 5x5 shape
   brushShapes: PREDEFINED_SHAPES, // All available shapes
   // zoom settings
-  legacyZoom: false, // Whether to use legacy zoom behavior
+  legacyZoom: true, // Whether to use legacy zoom behavior (true = legacy is default)
 };
 
 
@@ -255,12 +253,6 @@ export default function gui(
         moveW: 0,
       };
 
-    case 's/TGL_HEATMAP': {
-      return {
-        ...state,
-        showHeatmap: !state.showHeatmap,
-      };
-    }
 
     case 's/SET_BRUSH_UNLOCKED': {
       return {

@@ -31,7 +31,6 @@ import PixelPainterControls from '../controls/PixelPainterControls';
 import Renderer from './Renderer';
 import ChunkLoader from './ChunkLoader2D';
 import pixelNotify from './PixelNotify';
-import pixelHeatmap from './PixelHeatmap';
 
 class Renderer2D extends Renderer {
   canvasId = null;
@@ -299,18 +298,7 @@ class Renderer2D extends Renderer {
     // if not part of our current canvas, do not render
     if (px < 0 || px >= canvasWidth || py < 0 || py >= canvasHeight) return;
 
-    // Track pixel change for heatmap
-    if (notify) {
-      pixelHeatmap.addPixelChange(x, y);
-    }
-
-    // Use heatmap color if enabled
-    if (state.gui.showHeatmap) {
-      const changeCount = pixelHeatmap.getPixelChangeCount(x, y);
-      context.fillStyle = pixelHeatmap.getHeatmapColor(changeCount);
-    } else {
     context.fillStyle = palette.colors[color];
-    }
 
     context.fillRect(px, py, scaleM, scaleM);
     if (notify) {
@@ -403,7 +391,7 @@ class Renderer2D extends Renderer {
     // scale
     context.save();
     // Use black background when heatmap is enabled
-    context.fillStyle = state.gui.showHeatmap ? '#000000' : '#C4C4C4';
+    context.fillStyle = '#C4C4C4';
     context.scale(relScale, relScale);
     // decide if we update the timestamps of accessed chunks
     const curTime = Date.now();
@@ -446,24 +434,7 @@ class Renderer2D extends Renderer {
           chunk = this.chunkLoader.getChunk(tiledZoom, cx, cy);
           // TODO is chunk nnow an object or image? it doesnt make any sense
           if (chunk) {
-            if (state.gui.showHeatmap) {
-              // Use cached heatmap canvas for this chunk
-              const viewportRadius = Math.ceil(Math.max(
-                CHUNK_RENDER_RADIUS_X,
-                CHUNK_RENDER_RADIUS_Y
-              ));
-              const heatmapCanvas = pixelHeatmap.getChunkHeatmap(
-                chunk,
-                cx,
-                cy,
-                chunkPosition,
-                viewportRadius
-              );
-              // Draw heatmap canvas with scaled dimensions
-              context.drawImage(heatmapCanvas, x, y, TILE_SIZE / relScale, TILE_SIZE / relScale);
-            } else {
             context.drawImage(chunk, x, y);
-            }
             if (touch) {
               chunk.timestamp = curTime;
             }

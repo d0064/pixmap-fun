@@ -546,9 +546,6 @@ export function setChatHistoryLength(length) {
   };
 }
 
-export const toggleHeatmap = () => ({
-  type: 's/TGL_HEATMAP',
-});
 
 export function setBrushSize(size, userId, userlvl) {
   return {
