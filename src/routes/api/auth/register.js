@@ -4,7 +4,9 @@ import logger from '../../../core/logger';
 import { RegUser } from '../../../data/sql';
 import mailProvider from '../../../core/MailProvider';
 import getMe from '../../../core/me';
-import { getIPFromRequest, getHostFromRequest } from '../../../utils/ip';
+import { getIPFromRequest, getHostFromRequest, getIPv6Subnet } from '../../../utils/ip';
+import { getInfoToIp, getIIDofIP } from '../../../data/sql/IPInfo';
+import userTracking from '../../../core/UserTracking';
 import { USE_CFCAPTCHA } from '../../../core/config';
 import { verifyTurnstileToken } from '../../../core/cfturnstile';
 import { markCaptchaSolvedForIP } from '../../../data/redis/captcha';
@@ -135,6 +137,30 @@ export default async (req, res) => {
   const { user, lang } = req;
   user.setRegUser(newuser);
   const me = await getMe(user, lang, { includeCanvases: false });
+
+  // Track initial IID and flag for new user
+  try {
+    const rawIp = getIPFromRequest(req);
+    const ipSubnet = getIPv6Subnet(rawIp);
+    let info = await getInfoToIp(ipSubnet);
+    if (!info) {
+      try { await getInfoToIp(ipSubnet); } catch {}
+      info = await getInfoToIp(ipSubnet);
+    }
+    const country = info?.country?.toLowerCase() || 'xx';
+    
+    const iid = await getIIDofIP(rawIp);
+    if (iid) {
+      await userTracking.trackUserIID(newuser.id, iid, country);
+      
+      if (country !== 'xx') {
+        await RegUser.update({ flag: country }, { where: { id: newuser.id } });
+        await userTracking.trackUserFlag(newuser.id, country);
+      }
+    }
+  } catch (err) {
+    logger.error(`Registration tracking error: ${err.message}`);
+  }
 
   await req.logIn(user, (err) => {
     if (err) {

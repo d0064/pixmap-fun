@@ -40,6 +40,7 @@ import {
   getPixelsFromArea,
 } from './parsePixelLog';
 import canvases from './canvases';
+import userTracking from './UserTracking';
 import {
   imageABGR2Canvas,
   protectCanvasArea,
@@ -165,6 +166,21 @@ export async function executeIIDAction(
       const ret = await banIP(ip, reason, expireTs || null, muid);
       if (ret) {
 
+        // Track IP ban in BanHistory
+        const banExpiration = expireTs ? new Date(expireTs) : null;
+        await userTracking.trackBan({
+          ip: ip,
+          iid: iid,
+          banType: 'ip',
+          reason: reason,
+          startDate: new Date(),
+          initialDuration: banExpiration ? Math.floor((banExpiration - new Date()) / (1000 * 60)) : null,
+          actualEnd: banExpiration,
+          automatic: false,
+          moderatorId: muid,
+          moderatorName: muname
+        });
+
         logModerationCommands({
           executorId: muid,
           executorName: muname,
@@ -193,6 +209,19 @@ export async function executeIIDAction(
     case 'unban': {
       const ret = await unbanIP(ip);
       if (ret) {
+
+        // Track IP unban in BanHistory
+        await userTracking.trackBan({
+          ip: ip,
+          iid: iid,
+          banType: 'ip',
+          reason: `IP unbanned by ${muname}`,
+          startDate: new Date(),
+          actualEnd: new Date(),
+          automatic: false,
+          moderatorId: muid,
+          moderatorName: muname
+        });
 
         logModerationCommands({
           executorId: muid,
@@ -276,6 +305,19 @@ export async function executeIDAction(
       const userResult = await query('SELECT name FROM Users WHERE id = ?', [userId]);
       const userName = userResult[0].name;
 
+      // Track ban in BanHistory
+      await userTracking.trackBan({
+        userId: userId,
+        banType: 'user',
+        reason: reason,
+        startDate: new Date(),
+        initialDuration: banExpiration ? Math.floor((banExpiration - new Date()) / (1000 * 60)) : null,
+        actualEnd: banExpiration,
+        automatic: false,
+        moderatorId: muid,
+        moderatorName: muname
+      });
+
       logModerationCommands({
         executorId: muid,
         executorName: muname,
@@ -306,6 +348,18 @@ export async function executeIDAction(
 
         const userResult = await query('SELECT name FROM Users WHERE id = ?', [userId]);
         const userName = userResult[0].name;
+
+        // Track unban in BanHistory  
+        await userTracking.trackBan({
+          userId: userId,
+          banType: 'user',
+          reason: `Unbanned by ${muname}`,
+          startDate: new Date(),
+          actualEnd: new Date(),
+          automatic: false,
+          moderatorId: muid,
+          moderatorName: muname
+        });
 
         logModerationCommands({
           executorId: muid,

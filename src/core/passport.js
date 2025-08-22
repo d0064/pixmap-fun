@@ -20,7 +20,9 @@ import { RegUser } from '../data/sql';
 import User, { regUserQueryInclude as include } from '../data/User';
 import { auth } from './config';
 import { compareToHash } from '../utils/hash';
-import { getIPFromRequest } from '../utils/ip';
+import { getIPFromRequest, getIPv6Subnet } from '../utils/ip';
+import { getInfoToIp, getIIDofIP } from '../data/sql/IPInfo';
+import userTracking from './UserTracking';
 
 // When using sessions, Passport will serialize user into the session by ID
 passport.serializeUser((user, done) => {

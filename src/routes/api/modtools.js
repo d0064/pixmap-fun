@@ -33,7 +33,10 @@ import {
 } from '../../core/adminfunctions';
 import ipIntelligence from '../../core/IPIntelligence';
 import userCorrelation from '../../core/UserCorrelation';
+import userChecker from '../../core/UserChecker';
+import userTracking from '../../core/UserTracking';
 import { getIIDofIP, getIPofIID } from '../../data/sql/IPInfo';
+import { RegUser } from '../../data/sql';
 import { usersocket as socketServer } from '../../server';
 import { logModerationCommands } from '../../core/discord-webhook.js';
 import socketEvents from '../../socket/socketEvents';
@@ -782,6 +785,102 @@ router.post('/', upload.single('image'), async (req, res, next) => {
       }
       const info = await userCorrelation.getUserDevices(userId);
       res.status(200).json(info);
+      return;
+    }
+
+    // Comprehensive user checking endpoint
+    if (req.body.usercheck) {
+      const { userId, userName } = req.body;
+      const isAdmin = req.user.userlvl === 1;
+      
+      if (!userId && !userName) {
+        res.status(400).send('No user ID or username provided');
+        return;
+      }
+
+      let targetUserId = userId;
+      
+      // If userName provided, get userId first
+      if (!targetUserId && userName) {
+        try {
+          const userResult = await RegUser.findOne({ 
+            where: { name: userName },
+            attributes: ['id']
+          });
+          if (!userResult) {
+            res.status(404).send('User not found');
+            return;
+          }
+          targetUserId = userResult.id;
+        } catch (error) {
+          res.status(500).send('Error finding user');
+          return;
+        }
+      }
+
+      const numericUserId = parseInt(targetUserId, 10);
+      if (Number.isNaN(numericUserId)) {
+        res.status(400).send('Invalid user ID');
+        return;
+      }
+
+      try {
+        const includeIPs = isAdmin; // Only admins can see IP data
+        const userInfo = await userChecker.getCompleteUserInfo(numericUserId, includeIPs);
+        res.status(200).json(userInfo);
+      } catch (error) {
+        console.error('Error in user check:', error);
+        res.status(500).send('Internal server error');
+      }
+      return;
+    }
+
+    // User risk assessment endpoint
+    if (req.body.userrisk) {
+      const { userId } = req.body;
+      const isAdmin = req.user.userlvl === 1;
+      
+      if (!userId) {
+        res.status(400).send('No user ID provided');
+        return;
+      }
+
+      const numericUserId = parseInt(userId, 10);
+      if (Number.isNaN(numericUserId)) {
+        res.status(400).send('Invalid user ID');
+        return;
+      }
+
+      try {
+        const includeIPs = isAdmin; // Only admins can see IP data
+        const riskAssessment = await userChecker.getRiskAssessment(numericUserId, includeIPs);
+        res.status(200).json(riskAssessment);
+      } catch (error) {
+        console.error('Error in risk assessment:', error);
+        res.status(500).send('Internal server error');
+      }
+      return;
+    }
+
+    // Populate tracking data from existing data (admin only)
+    if (req.body.populatetracking) {
+      const isAdmin = req.user.userlvl === 1;
+      if (!isAdmin) {
+        res.status(403).send('Admin access required');
+        return;
+      }
+
+      try {
+        await userTracking.populateFromExistingData();
+        const stats = await userTracking.getTrackingStats();
+        res.status(200).json({
+          message: 'Successfully populated tracking data',
+          stats
+        });
+      } catch (error) {
+        console.error('Error populating tracking data:', error);
+        res.status(500).send('Internal server error');
+      }
       return;
     }
 

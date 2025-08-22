@@ -12,7 +12,7 @@ import Admintools from './Admintools';
 import Watchtools from './ModWatchtools';
 import IIDTools from './ModIIDtools';
 import ModIntelTools from './ModIntelTools';
-import ModConnectionTools from './ModConnectionTools';
+import UserChecker from './UserChecker';
 
 const CONTENT = {
   Canvas: Canvastools,
@@ -20,7 +20,7 @@ const CONTENT = {
   Watch: Watchtools,
   IID: IIDTools,
   Intel: ModIntelTools,
-  Connections: ModConnectionTools,
+  'User Checker': UserChecker,
 };
 
 function Modtools() {

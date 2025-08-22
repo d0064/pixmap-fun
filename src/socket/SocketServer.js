@@ -42,6 +42,7 @@ import { verifyTurnstileToken } from '../core/cfturnstile';
 import blacklistManager from '../core/blacklistManager';
 import { getInfoToIp, getIIDofIP } from '../data/sql/IPInfo';
 import { LoginLog, RegUser } from '../data/sql';
+import userTracking from '../core/UserTracking';
 import { generateCanvasToken } from '../core/canvasToken';
 
 
@@ -161,7 +162,7 @@ class SocketServer {
       logger.error(`WebSocket Server Error ${e.message}`);
     });
 
-    wss.on('connection', (ws, req) => {
+    wss.on('connection', async (ws, req) => {
       const ip = req.headers['x-real-ip'] || req.socket.remoteAddress;
       
       ws.timeLastMsg = Date.now();
@@ -170,6 +171,61 @@ class SocketServer {
       const { user } = req;
       ws.user = user;
       ws.chunkCnt = 0;
+
+      // DIRECT TRACKING IMPLEMENTATION - DO IT HERE NOW
+      if (user && user.id) {
+        logger.info(`[TRACKING] WebSocket connection: user=${user.id} ip=${ip}`);
+        
+        // TRACK IID, FLAG, AND IP DIRECTLY HERE
+        try {
+          // 1. Get IP geolocation
+          const ipSubnet = getIPv6Subnet(ip);
+          let info = await getInfoToIp(ipSubnet);
+          if (!info) {
+            await getInfoToIp(ipSubnet);
+            info = await getInfoToIp(ipSubnet);
+          }
+          const country = info?.country?.toLowerCase() || 'xx';
+          
+          // 2. Get IID for this IP
+          const iid = await getIIDofIP(ip);
+          logger.info(`[TRACKING] User ${user.id}: IP=${ip}, Country=${country}, IID=${iid}`);
+          
+          if (iid) {
+            // 3. TRACK IID HISTORY
+            await userTracking.trackUserIID(user.id, iid, country);
+            logger.info(`[TRACKING] IID tracked for user ${user.id}`);
+            
+            // 4. Get current flag and track changes
+            const currentUser = await RegUser.findByPk(user.id, { attributes: ['flag'] });
+            const oldFlag = currentUser?.flag || 'xx';
+            
+            // 5. Update and track flag if changed
+            if (country !== 'xx' && country !== oldFlag) {
+              await RegUser.update({ flag: country }, { where: { id: user.id } });
+              await userTracking.trackUserFlag(user.id, country, oldFlag);
+              logger.info(`[TRACKING] Flag changed: ${oldFlag} -> ${country} for user ${user.id}`);
+            } else if (country !== 'xx') {
+              await userTracking.trackUserFlag(user.id, country, oldFlag);
+              logger.info(`[TRACKING] Flag tracked: ${country} for user ${user.id}`);
+            }
+            
+            // 6. Create LoginLog for compatibility
+            const existingLog = await LoginLog.findOne({ where: { userId: user.id, iid } });
+            if (!existingLog) {
+              await LoginLog.create({ userId: user.id, country, iid });
+              logger.info(`[TRACKING] LoginLog created for user ${user.id}`);
+            }
+            
+            logger.info(`[TRACKING] ALL TRACKING COMPLETE for user ${user.id}`);
+          } else {
+            logger.error(`[TRACKING] NO IID FOUND for IP ${ip}`);
+          }
+        } catch (trackingError) {
+          logger.error(`[TRACKING] TRACKING FAILED: ${trackingError.message}`);
+          logger.error(`[TRACKING] Stack: ${trackingError.stack}`);
+        }
+      }
 
       // Check if user or IP is blacklisted
       blacklistManager.isBlacklisted(user.id, ip).then(isBlacklisted => {
@@ -404,39 +460,44 @@ class SocketServer {
       socket.destroy();
       return;
     }
-    
-    // loginlog
-    try {
-      const rawIp = ip;
-      const ipSubnet = getIPv6Subnet(rawIp);
-      let info = await getInfoToIp(ipSubnet);
-      if (!info) {
-        try { await getInfoToIp(ipSubnet); } catch { }
-        info = await getInfoToIp(ipSubnet);
-      }
-      const country = info?.country?.toLowerCase() || 'xx';
 
-      const iid = await getIIDofIP(rawIp);
-      if (iid) {
-        const already = await LoginLog.findOne({
-          where: { userId: user.id, iid },
-        });
-        if (user.id && !already) {
-          await LoginLog.create({ userId: user.id, country, iid });
-          if (country !== 'xx') {
-            await RegUser.update(
-              { flag: country },
-              { where: { id: user.id } }
-            );
-          }
-          logger.info(`LoginLog: user=${user.id} country=${country} iid=${iid}`);
+    // ===== COMPREHENSIVE USER TRACKING IN HANDLUPGRADE =====
+    if (user && user.id) {
+      logger.info(`[HANDLEUPGRADE] User ${user.id} authenticating via WebSocket from IP ${ip}`);
+      
+      try {
+        // Track here too for redundancy
+        const ipSubnet = getIPv6Subnet(ip);
+        let info = await getInfoToIp(ipSubnet);
+        if (!info) {
+          await getInfoToIp(ipSubnet);
+          info = await getInfoToIp(ipSubnet);
         }
-
-      } else {
-        logger.warn(`Cannot resolve IID for IP ${rawIp}`);
+        const country = info?.country?.toLowerCase() || 'xx';
+        const iid = await getIIDofIP(ip);
+        
+        if (iid) {
+          logger.info(`[HANDLEUPGRADE] Pre-tracking: User ${user.id}, IP=${ip}, Country=${country}, IID=${iid}`);
+          
+          // Track in UserIIDHistory
+          await userTracking.trackUserIID(user.id, iid, country);
+          
+          // Track flag changes
+          const currentUser = await RegUser.findByPk(user.id, { attributes: ['flag'] });
+          const oldFlag = currentUser?.flag || 'xx';
+          
+          if (country !== 'xx') {
+            if (country !== oldFlag) {
+              await RegUser.update({ flag: country }, { where: { id: user.id } });
+            }
+            await userTracking.trackUserFlag(user.id, country, oldFlag);
+          }
+          
+          logger.info(`[HANDLEUPGRADE] Pre-tracking complete for user ${user.id}`);
+        }
+      } catch (error) {
+        logger.error(`[HANDLEUPGRADE] Pre-tracking failed: ${error.message}`);
       }
-    } catch (err) {
-      logger.error(`SocketServer LoginLog error: ${err.message}`);
     }
 
     // Check IP connection limit
@@ -1132,6 +1193,80 @@ class SocketServer {
     });
     
     SocketServer.broadcastSelected(clientArray, text);
+  }
+
+  /**
+   * Comprehensive user connection tracking
+   * This is where we track IIDs, flags, and IPs for every websocket connection
+   */
+  async trackUserConnection(userId, ip) {
+    try {
+      logger.info(`[UserTracking] Tracking connection for user ${userId} from IP ${ip}`);
+      
+      // 1. Get IP geolocation info
+      const ipSubnet = getIPv6Subnet(ip);
+      let info = await getInfoToIp(ipSubnet);
+      if (!info) {
+        try { 
+          await getInfoToIp(ipSubnet); 
+        } catch (error) {
+          logger.warn(`Failed to get IP info for ${ipSubnet}: ${error.message}`);
+        }
+        info = await getInfoToIp(ipSubnet);
+      }
+      const country = info?.country?.toLowerCase() || 'xx';
+      
+      // 2. Get IID for this IP
+      const iid = await getIIDofIP(ip);
+      if (!iid) {
+        logger.warn(`[UserTracking] Could not resolve IID for IP ${ip}`);
+        return;
+      }
+      
+      logger.info(`[UserTracking] User ${userId}: IP=${ip}, Country=${country}, IID=${iid}`);
+      
+      // 3. Track IID history (this is the core tracking)
+      await userTracking.trackUserIID(userId, iid, country);
+      logger.info(`[UserTracking] Tracked IID for user ${userId}`);
+      
+      // 4. Get current user flag to detect changes
+      const currentUser = await RegUser.findByPk(userId, { attributes: ['flag'] });
+      const oldFlag = currentUser?.flag || 'xx';
+      
+      // 5. Update flag if country detected and different
+      if (country !== 'xx' && country !== oldFlag) {
+        await RegUser.update(
+          { flag: country },
+          { where: { id: userId } }
+        );
+        
+        // Track flag change
+        await userTracking.trackUserFlag(userId, country, oldFlag);
+        logger.info(`[UserTracking] Flag changed for user ${userId}: ${oldFlag} -> ${country}`);
+      }
+      
+      // 6. Track current flag even if no change (updates lastSeen)
+      if (country !== 'xx') {
+        await userTracking.trackUserFlag(userId, country, oldFlag);
+        logger.info(`[UserTracking] Tracked flag for user ${userId}: ${country}`);
+      }
+      
+      // 7. Create/update LoginLog entry for compatibility
+      const alreadyLogged = await LoginLog.findOne({
+        where: { userId, iid },
+      });
+      
+      if (!alreadyLogged) {
+        await LoginLog.create({ userId, country, iid });
+        logger.info(`[UserTracking] Created LoginLog entry: user=${userId}, country=${country}, iid=${iid}`);
+      }
+      
+      logger.info(`[UserTracking] Successfully tracked connection for user ${userId}`);
+      
+    } catch (error) {
+      logger.error(`[UserTracking] Error in trackUserConnection: ${error.message}`);
+      logger.error(`[UserTracking] Stack trace: ${error.stack}`);
+    }
   }
 
   cleanupUserTyping(userId) {

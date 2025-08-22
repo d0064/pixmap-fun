@@ -294,39 +294,100 @@ function ModWatchtools() {
     }
   };
 
+  const getProxyConsensus = (result) => {
+    let proxyCount = 0;
+    let totalValid = 0;
+    let confidence = 0;
+    const risks = [];
+
+    // ProxyCheck.io
+    if (result.proxycheck?.proxy === 'yes') {
+      proxyCount++;
+      confidence += 25;
+      risks.push(`ProxyCheck: ${result.proxycheck.type}`);
+    }
+    if (result.proxycheck) totalValid++;
+
+    // GetIPIntel (weighted more heavily due to ML)
+    if (result.getipintel?.success && result.getipintel?.score > 0.8) {
+      proxyCount++;
+      confidence += 30;
+      risks.push(`GetIPIntel: ${(result.getipintel.score * 100).toFixed(1)}% confidence`);
+    }
+    if (result.getipintel?.success) totalValid++;
+
+    // VPNAPI.io
+    if (result.vpnapi?.security?.proxy || result.vpnapi?.security?.vpn) {
+      proxyCount++;
+      confidence += 20;
+      if (result.vpnapi.security.vpn) risks.push('VPNAPI: VPN detected');
+      if (result.vpnapi.security.proxy) risks.push('VPNAPI: Proxy detected');
+      if (result.vpnapi.security.tor) risks.push('VPNAPI: TOR detected');
+    }
+    if (result.vpnapi?.security) totalValid++;
+
+    // IsProxyIP
+    if (result.isproxyip?.proxy === 1) {
+      proxyCount++;
+      confidence += 15;
+      risks.push('IsProxyIP: Proxy detected');
+    }
+    if (result.isproxyip?.status === 'success') totalValid++;
+
+    // IP-API hosting detection
+    if (result.ip_api?.hosting) {
+      proxyCount++;
+      confidence += 10;
+      risks.push('IP-API: Hosting provider');
+    }
+    if (result.ip_api?.status === 'success') totalValid++;
+
+    const consensusRatio = totalValid > 0 ? (proxyCount / totalValid) : 0;
+    
+    return {
+      isProxy: consensusRatio >= 0.4, // 40% or more providers agree
+      confidence: Math.min(confidence, 100),
+      consensusRatio: (consensusRatio * 100).toFixed(1),
+      risks,
+      agreementCount: `${proxyCount}/${totalValid}`,
+      level: consensusRatio >= 0.6 ? 'HIGH' : consensusRatio >= 0.4 ? 'MEDIUM' : 'LOW'
+    };
+  };
+
   const showProxyDetails = (ip, username, userId) => {
     const result = proxyResults[ip];
     if (!result || result.error) return;
+
+    const consensus = getProxyConsensus(result);
 
     const providers = [
       {
         name: 'ProxyCheck.io',
         result: result.proxycheck?.proxy === 'yes' ? 'PROXY' : 'NO PROXY',
-        details: result.proxycheck?.type || 'N/A'
+        details: result.proxycheck?.type || 'N/A',
+        reliability: 'High',
+        weight: 25
       },
       {
-        name: 'IP-API.com',
-        result: result.ip_api?.status === 'success' 
-          ? (result.ip_api?.proxy ? 'PROXY' : 'NO PROXY') 
-          : 'FAILED',
-        details: result.ip_api?.message || result.ip_api?.isp || 'N/A'
-      },
-      {
-        name: 'GetIPIntel',
+        name: 'GetIPIntel (ML)',
         result: result.getipintel?.success 
           ? (result.getipintel?.proxy || result.getipintel?.score > 0.8 ? 'PROXY' : 'NO PROXY')
           : 'FAILED',
         details: result.getipintel?.success 
           ? `Score: ${(result.getipintel?.score * 100 || 0).toFixed(1)}%`
-          : result.getipintel?.message || 'N/A'
+          : result.getipintel?.message || 'N/A',
+        reliability: 'Very High',
+        weight: 30
       },
       {
         name: 'VPNAPI.io',
         result: result.vpnapi?.security?.proxy || result.vpnapi?.security?.vpn 
-          ? 'PROXY' : 'NO PROXY',
+          ? 'PROXY/VPN' : 'NO PROXY',
         details: result.vpnapi?.security 
           ? `VPN: ${result.vpnapi.security.vpn ? 'Yes' : 'No'}, TOR: ${result.vpnapi.security.tor ? 'Yes' : 'No'}`
-          : result.vpnapi?.message || 'N/A'
+          : result.vpnapi?.message || 'N/A',
+        reliability: 'High',
+        weight: 20
       },
       {
         name: 'IsProxyIP',
@@ -335,14 +396,27 @@ function ModWatchtools() {
           : 'FAILED',
         details: result.isproxyip?.status === 'error' 
           ? (result.isproxyip?.message || 'Invalid API key')
-          : (result.isproxyip?.message || 'N/A')
+          : (result.isproxyip?.message || 'N/A'),
+        reliability: 'Medium',
+        weight: 15
+      },
+      {
+        name: 'IP-API.com',
+        result: result.ip_api?.status === 'success' 
+          ? (result.ip_api?.proxy || result.ip_api?.hosting ? 'HOSTING/PROXY' : 'NO PROXY') 
+          : 'FAILED',
+        details: result.ip_api?.message || result.ip_api?.isp || 'N/A',
+        reliability: 'Medium',
+        weight: 10
       },
       {
         name: 'FreeGeoIP',
         result: result.freegeoip?.success
           ? (result.freegeoip?.proxy ? 'HOSTING/PROXY' : 'NO PROXY')
           : 'FAILED',
-        details: result.freegeoip?.country_name || result.freegeoip?.message || 'N/A'
+        details: result.freegeoip?.country_name || result.freegeoip?.message || 'N/A',
+        reliability: 'Low',
+        weight: 5
       }
     ];
 
@@ -397,17 +471,14 @@ function ModWatchtools() {
       });
     }
 
-    // Calculate inverted percentage (percentage it's a proxy)
-    const proxyPercentage = result.overall ? (100 - result.overall) : 0;
-    const isProxy = proxyPercentage >= 30;
-
     setDetailModal({
       ip,
       username,
       userId,
       providers,
-      averageScore: proxyPercentage.toFixed(1),
-      conclusion: isProxy ? 'PROXY' : 'NO PROXY',
+      consensus,
+      averageScore: consensus.confidence,
+      conclusion: consensus.isProxy ? 'PROXY' : 'NO PROXY',
       showIP: false // Initially hide IP
     });
   };
@@ -417,19 +488,18 @@ function ModWatchtools() {
     if (!result) return null;
     if (result.error) return 'Error';
     
-    // Invert the percentage - show percentage it's a proxy
-    const proxyPercentage = result.overall ? (100 - result.overall) : 0;
-    return `${proxyPercentage.toFixed(1)}%`;
+    const consensus = getProxyConsensus(result);
+    return `${consensus.confidence}% (${consensus.agreementCount})`;
   };
 
   const getProxyColor = (ip) => {
     const result = proxyResults[ip];
     if (!result || result.error) return '#ccc';
 
-    const proxyPercentage = result.overall ? (100 - result.overall) : 0;
-    if (proxyPercentage >= 70) return '#ff4444'; // High proxy probability - red
-    if (proxyPercentage >= 30) return '#ffaa00'; // Medium proxy probability - orange  
-    return '#00aa00'; // Low proxy probability - green
+    const consensus = getProxyConsensus(result);
+    if (consensus.level === 'HIGH') return '#ff4444'; // High confidence - red
+    if (consensus.level === 'MEDIUM') return '#ffaa00'; // Medium confidence - orange  
+    return '#00aa00'; // Low confidence - green
   };
 
   return (
@@ -484,17 +554,62 @@ function ModWatchtools() {
                 )}
               </div>
             )}
-            <div style={{ marginBottom: '15px' }}>
-              <strong>Average Score: {detailModal.averageScore}% → {detailModal.conclusion}</strong>
-              {detailModal.conclusion === 'PROXY' && <span style={{ color: '#ff4444', marginLeft: '10px' }}>(≥ 30%)</span>}
-              {detailModal.conclusion === 'NO PROXY' && <span style={{ color: '#00aa00', marginLeft: '10px' }}>(&lt; 30%)</span>}
-            </div>
-            <h4>Provider Results:</h4>
+            {detailModal.consensus && (
+              <div style={{ 
+                marginBottom: '15px', 
+                padding: '10px', 
+                backgroundColor: detailModal.consensus.isProxy ? '#2d1515' : '#152d15',
+                borderRadius: '5px',
+                border: `2px solid ${detailModal.consensus.isProxy ? '#ff4444' : '#00aa00'}`
+              }}>
+                <div style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '5px' }}>
+                  <span style={{ color: detailModal.consensus.isProxy ? '#ff4444' : '#00aa00' }}>
+                    {detailModal.conclusion}
+                  </span>
+                  <span style={{ 
+                    marginLeft: '10px', 
+                    fontSize: '14px', 
+                    color: detailModal.consensus.level === 'HIGH' ? '#ff4444' : 
+                          detailModal.consensus.level === 'MEDIUM' ? '#ffaa00' : '#666'
+                  }}>
+                    ({detailModal.consensus.level} CONFIDENCE)
+                  </span>
+                </div>
+                <div style={{ fontSize: '14px', color: '#ccc' }}>
+                  Agreement: {detailModal.consensus.agreementCount} providers ({detailModal.consensus.consensusRatio}%)
+                  {detailModal.consensus.confidence > 0 && (
+                    <span style={{ marginLeft: '10px' }}>
+                      Weighted Score: {detailModal.consensus.confidence}%
+                    </span>
+                  )}
+                </div>
+                {detailModal.consensus.risks.length > 0 && (
+                  <div style={{ marginTop: '8px' }}>
+                    <strong style={{ color: '#ff8888' }}>Risk Factors:</strong>
+                    <ul style={{ margin: '5px 0', paddingLeft: '20px', color: '#ffaaaa' }}>
+                      {detailModal.consensus.risks.map((risk, index) => (
+                        <li key={index} style={{ fontSize: '12px' }}>{risk}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+            <h4>Detailed Provider Results:</h4>
             {detailModal.providers.map((provider, index) => (
               <div key={index} style={{ marginBottom: '8px', paddingLeft: '10px' }}>
-                <strong>{provider.name}:</strong>{' '}
+                <strong>{provider.name}</strong>
+                {provider.reliability && (
+                  <span style={{ 
+                    fontSize: '11px', 
+                    color: '#888', 
+                    marginLeft: '5px' 
+                  }}>
+                    ({provider.reliability} reliability{provider.weight ? `, weight: ${provider.weight}` : ''})
+                  </span>
+                )}:{' '}
                 <span style={{ 
-                  color: provider.result === 'PROXY' ? '#ff4444' : 
+                  color: provider.result.includes('PROXY') ? '#ff4444' : 
                         provider.result === 'NO PROXY' ? '#00aa00' : '#666',
                   fontWeight: 'bold'
                 }}>

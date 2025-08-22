@@ -14,6 +14,7 @@ import { setCoolDown, getCoolDown } from './redis/cooldown';
 import { getUserRanks } from './redis/ranks';
 import { getIPv6Subnet } from '../utils/ip';
 import { ADMIN_IDS, USE_MAILER } from '../core/config';
+import userTracking from '../core/UserTracking';
 
 
 export const regUserQueryInclude = [{
@@ -238,9 +239,17 @@ class User {
   async setCountry(country) {
     this.country = country;
     if (this.regUser && this.regUser.flag !== country) {
-      this.regUser.update({
+      const oldFlag = this.regUser.flag;
+      await this.regUser.update({
         flag: country,
       });
+      
+      // Track flag change
+      try {
+        await userTracking.trackUserFlag(this.regUser.id, country, oldFlag);
+      } catch (error) {
+        console.error('Error tracking flag change in setCountry:', error);
+      }
     }
   }
 

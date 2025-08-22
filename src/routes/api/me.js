@@ -9,6 +9,7 @@ import { getIPFromRequest, getIPv6Subnet } from '../../utils/ip';
 import { getInfoToIp, getIIDofIP } from '../../data/sql/IPInfo';
 import { LoginLog, RegUser } from '../../data/sql';
 import { verifyCanvasToken } from '../../core/canvasToken';
+import userTracking from '../../core/UserTracking';
 
 export default async (req, res, next) => {
   try {
@@ -52,12 +53,27 @@ export default async (req, res, next) => {
       if (!alreadyLogged) {
         await LoginLog.create({ userId: user.id, country, iid });
 
+        // Track in UserIIDHistory
+        await userTracking.trackUserIID(user.id, iid, country);
+
         if (country !== 'xx') {
+          // Get current flag to track changes
+          const currentUser = await RegUser.findByPk(user.id, { attributes: ['flag'] });
+          const oldFlag = currentUser?.flag;
+          
           await RegUser.update(
             { flag: country },
             { where: { id: user.id } }
           );
+
+          // Track flag change if it's different
+          if (oldFlag !== country) {
+            await userTracking.trackUserFlag(user.id, country, oldFlag);
+          }
         }
+      } else {
+        // Update existing IID tracking
+        await userTracking.trackUserIID(user.id, iid, country);
       }
     } catch (err) {
       console.error('LoginLog error:', err);
