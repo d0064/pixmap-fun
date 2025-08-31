@@ -51,7 +51,7 @@ export default async (req, res, next) => {
 
       // 4. Only create a new row if that IID is brand-new for this user
       if (!alreadyLogged) {
-        await LoginLog.create({ userId: user.id, country, iid });
+        await LoginLog.create({ userId: user.id, flag: country, iid });
 
         // Track in UserIIDHistory
         await userTracking.trackUserIID(user.id, iid, country);

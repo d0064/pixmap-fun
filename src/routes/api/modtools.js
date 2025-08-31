@@ -35,6 +35,7 @@ import ipIntelligence from '../../core/IPIntelligence';
 import userCorrelation from '../../core/UserCorrelation';
 import userChecker from '../../core/UserChecker';
 import userTracking from '../../core/UserTracking';
+import hardwareDetection from '../../core/HardwareDetection';
 import { getIIDofIP, getIPofIID } from '../../data/sql/IPInfo';
 import { RegUser } from '../../data/sql';
 import { usersocket as socketServer } from '../../server';
@@ -1049,6 +1050,65 @@ router.post('/', upload.single('image'), async (req, res, next) => {
         res.status(200).json({ iid: iidParam, userIds });
       } catch (err) {
         res.status(500).send('Error fetching user IDs: ' + err.message);
+      }
+      return;
+    }
+
+    if (req.body.getHardwareByUser) {
+      const idParam = req.body.userId || req.body.id;
+      const parsed = parseInt(idParam, 10);
+      if (Number.isNaN(parsed)) {
+        res.status(400).send('Invalid user ID for hardware lookup');
+        return;
+      }
+      try {
+        const hardwareInfo = await userChecker.getUserHardwareInfo(parsed);
+        res.status(200).json({ userId: parsed, hardwareInfo });
+      } catch (err) {
+        res.status(500).send('Error fetching hardware info: ' + err.message);
+      }
+      return;
+    }
+
+    if (req.body.getUsersByHardware) {
+      const hardwareHash = req.body.hardwareHash;
+      if (!hardwareHash) {
+        res.status(400).send('Hardware hash not provided');
+        return;
+      }
+      try {
+        const users = await userChecker.getUsersByHardware(hardwareHash);
+        res.status(200).json({ hardwareHash, users });
+      } catch (err) {
+        res.status(500).send('Error fetching users by hardware: ' + err.message);
+      }
+      return;
+    }
+
+    if (req.body.getSuspiciousHardware) {
+      const limit = parseInt(req.body.limit) || 50;
+      try {
+        const suspiciousHardware = await userChecker.getSuspiciousHardware(limit);
+        res.status(200).json({ suspiciousHardware });
+      } catch (err) {
+        res.status(500).send('Error fetching suspicious hardware: ' + err.message);
+      }
+      return;
+    }
+
+    if (req.body.getDetailedHardwareData) {
+      const idParam = req.body.userId || req.body.id;
+      const hardwareHash = req.body.hardwareHash;
+      const parsed = parseInt(idParam, 10);
+      if (Number.isNaN(parsed)) {
+        res.status(400).send('Invalid user ID for detailed hardware lookup');
+        return;
+      }
+      try {
+        const detailedData = await hardwareDetection.getDetailedHardwareData(parsed, hardwareHash);
+        res.status(200).json({ userId: parsed, detailedData });
+      } catch (err) {
+        res.status(500).send('Error fetching detailed hardware data: ' + err.message);
       }
       return;
     }

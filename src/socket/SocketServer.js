@@ -213,14 +213,35 @@ class SocketServer {
             // 6. Create LoginLog for compatibility
             const existingLog = await LoginLog.findOne({ where: { userId: user.id, iid } });
             if (!existingLog) {
-              await LoginLog.create({ userId: user.id, country, iid });
+              await LoginLog.create({ userId: user.id, flag: country, iid });
               logger.info(`[TRACKING] LoginLog created for user ${user.id}`);
             }
             
-            logger.info(`[TRACKING] ALL TRACKING COMPLETE for user ${user.id}`);
+            logger.info(`[TRACKING] IID tracking complete for user ${user.id}`);
           } else {
-            logger.error(`[TRACKING] NO IID FOUND for IP ${ip}`);
+            logger.warn(`[TRACKING] NO IID FOUND for IP ${ip}, but continuing with other tracking`);
           }
+          
+          // 4. Get current flag and track changes
+          const currentUser = await RegUser.findByPk(user.id, { attributes: ['flag'] });
+          const oldFlag = currentUser?.flag || 'xx';
+          
+          // 5. Update and track flag if changed
+          if (country !== 'xx' && country !== oldFlag) {
+            await RegUser.update({ flag: country }, { where: { id: user.id } });
+            await userTracking.trackUserFlag(user.id, country, oldFlag);
+            logger.info(`[TRACKING] Flag changed: ${oldFlag} -> ${country} for user ${user.id}`);
+          } else if (country !== 'xx') {
+            await RegUser.update({ flag: country }, { where: { id: user.id } });
+            await userTracking.trackUserFlag(user.id, country, oldFlag);
+            logger.info(`[TRACKING] Flag tracked: ${country} for user ${user.id}`);
+          }
+          
+          // 6. TRACK HARDWARE FINGERPRINT (ALWAYS - this is the key!)
+          await userTracking.trackUserHardware(user.id, req, ip, country);
+          logger.info(`[TRACKING] Hardware tracked for user ${user.id}`);
+          
+          logger.info(`[TRACKING] ALL TRACKING COMPLETE for user ${user.id}`);
         } catch (trackingError) {
           logger.error(`[TRACKING] TRACKING FAILED: ${trackingError.message}`);
           logger.error(`[TRACKING] Stack: ${trackingError.stack}`);
@@ -1257,8 +1278,8 @@ class SocketServer {
       });
       
       if (!alreadyLogged) {
-        await LoginLog.create({ userId, country, iid });
-        logger.info(`[UserTracking] Created LoginLog entry: user=${userId}, country=${country}, iid=${iid}`);
+        await LoginLog.create({ userId, flag: country, iid });
+        logger.info(`[UserTracking] Created LoginLog entry: user=${userId}, flag=${country}, iid=${iid}`);
       }
       
       logger.info(`[UserTracking] Successfully tracked connection for user ${userId}`);

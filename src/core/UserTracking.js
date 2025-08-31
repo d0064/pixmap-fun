@@ -5,6 +5,7 @@
 
 import { query } from '../data/sql/database';
 import logger from './logger';
+import hardwareDetection from './HardwareDetection';
 
 class UserTrackingService {
   /**
@@ -103,6 +104,29 @@ class UserTrackingService {
   }
 
   /**
+   * Track user hardware fingerprint
+   * @param {number} userId - User ID
+   * @param {Object} req - Express request object
+   * @param {string} ip - User's IP address
+   * @param {string} country - Country code
+   */
+  async trackUserHardware(userId, req, ip, country = null) {
+    try {
+      // Collect hardware fingerprint
+      const hardwareHash = await hardwareDetection.collectHardwareFingerprint(req, userId, ip, country);
+      
+      if (hardwareHash) {
+        logger.info(`UserTracking: Hardware fingerprint collected for user ${userId}: ${hardwareHash}`);
+      }
+      
+      return hardwareHash;
+    } catch (error) {
+      logger.error(`Error tracking user hardware: ${error.message}`);
+      return null;
+    }
+  }
+
+  /**
    * Populate tracking tables from existing data
    */
   async populateFromExistingData() {
@@ -115,7 +139,7 @@ class UserTrackingService {
         SELECT 
           userId,
           iid,
-          country,
+          flag as country,
           MIN(createdAt) as firstSeen,
           MAX(createdAt) as lastSeen,
           COUNT(*) as loginCount,
@@ -182,6 +206,38 @@ class UserTrackingService {
         FROM Bans
       `);
 
+      // Populate basic hardware data from existing LoginLogs
+      await query(`
+        INSERT IGNORE INTO UserHardwareHistory (
+          userId, hardware_fingerprint, user_agent, ip_address, country, 
+          firstSeen, lastSeen, loginCount, isCurrent
+        )
+        SELECT 
+          userId,
+          SHA2(CONCAT(COALESCE(userAgent, ''), COALESCE(flag, 'xx'), COALESCE(iid, '')), 256) as hardware_fingerprint,
+          userAgent,
+          ipSubnet as ip_address,
+          flag as country,
+          MIN(createdAt) as firstSeen,
+          MAX(createdAt) as lastSeen,
+          COUNT(*) as loginCount,
+          0 as isCurrent
+        FROM LoginLogs 
+        WHERE iid IS NOT NULL AND userAgent IS NOT NULL
+        GROUP BY userId, SHA2(CONCAT(COALESCE(userAgent, ''), COALESCE(flag, 'xx'), COALESCE(iid, ''), 256)), userAgent, ipSubnet, flag
+      `);
+
+      // Mark the most recent hardware as current for each user
+      await query(`
+        UPDATE UserHardwareHistory uhh1 
+        SET isCurrent = 1 
+        WHERE lastSeen = (
+          SELECT MAX(lastSeen) 
+          FROM (SELECT * FROM UserHardwareHistory) uhh2 
+          WHERE uhh2.userId = uhh1.userId
+        )
+      `);
+
       logger.info('UserTracking: Completed population from existing data');
     } catch (error) {
       logger.error(`Error populating from existing data: ${error.message}`);
@@ -193,22 +249,28 @@ class UserTrackingService {
    */
   async getTrackingStats() {
     try {
-      const [flagCount] = await query('SELECT COUNT(*) as count FROM UserFlagHistory');
-      const [iidCount] = await query('SELECT COUNT(*) as count FROM UserIIDHistory');
-      const [banCount] = await query('SELECT COUNT(*) as count FROM BanHistory');
-      const [userCount] = await query('SELECT COUNT(*) as count FROM Users');
-      const [loginLogCount] = await query('SELECT COUNT(*) as count FROM LoginLogs');
+      const flagCount = await query('SELECT COUNT(*) as count FROM UserFlagHistory');
+      const iidCount = await query('SELECT COUNT(*) as count FROM UserIIDHistory');
+      const banCount = await query('SELECT COUNT(*) as count FROM BanHistory');
+      const userCount = await query('SELECT COUNT(*) as count FROM Users');
+      const loginLogCount = await query('SELECT COUNT(*) as count FROM LoginLogs');
 
       return {
-        userCount: userCount[0].count,
-        loginLogCount: loginLogCount[0].count,
-        flagHistoryCount: flagCount[0].count,
-        iidHistoryCount: iidCount[0].count,
-        banHistoryCount: banCount[0].count
+        userCount: userCount && userCount.length > 0 ? userCount[0].count : 0,
+        loginLogCount: loginLogCount && loginLogCount.length > 0 ? loginLogCount[0].count : 0,
+        flagHistoryCount: flagCount && flagCount.length > 0 ? flagCount[0].count : 0,
+        iidHistoryCount: iidCount && iidCount.length > 0 ? iidCount[0].count : 0,
+        banHistoryCount: banCount && banCount.length > 0 ? banCount[0].count : 0
       };
     } catch (error) {
       logger.error(`Error getting tracking stats: ${error.message}`);
-      return null;
+      return {
+        userCount: 0,
+        loginLogCount: 0,
+        flagHistoryCount: 0,
+        iidHistoryCount: 0,
+        banHistoryCount: 0
+      };
     }
   }
 }

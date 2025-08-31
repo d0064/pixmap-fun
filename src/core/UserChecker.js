@@ -8,6 +8,7 @@ import { query } from '../data/sql/database';
 import { RegUser } from '../data/sql';
 import userCorrelation from './UserCorrelation';
 import ipIntelligence from './IPIntelligence';
+import hardwareDetection from './HardwareDetection';
 
 class UserCheckerService {
   /**
@@ -29,14 +30,16 @@ class UserCheckerService {
         banHistory,
         ipData,
         proxyInfo,
-        correlationData
+        correlationData,
+        hardwareData
       ] = await Promise.all([
         this.getUserFlagHistory(userId),
         this.getUserIIDHistory(userId),
         this.getComprehensiveBanHistory(userId),
         includeIPs ? this.getUserIPHistory(userId) : null,
         includeIPs ? this.getUserProxyDetectionHistory(userId) : null,
-        this.getUserCorrelationData(userId)
+        this.getUserCorrelationData(userId),
+        this.getUserHardwareInfo(userId)
       ]);
 
       return {
@@ -47,6 +50,7 @@ class UserCheckerService {
         ipData: includeIPs ? ipData : { message: 'IP data restricted to admins' },
         proxyInfo: includeIPs ? proxyInfo : { message: 'Proxy data restricted to admins' },
         correlationData,
+        hardwareData: includeIPs ? hardwareData : { message: 'Hardware data restricted to admins' },
         generatedAt: new Date().toISOString()
       };
     } catch (error) {
@@ -461,6 +465,42 @@ class UserCheckerService {
         return 'Standard monitoring. Minor flags detected but not immediately concerning.';
       default:
         return 'Normal user profile. Standard monitoring protocols apply.';
+    }
+  }
+
+  /**
+   * Get comprehensive hardware information for a user
+   */
+  async getUserHardwareInfo(userId) {
+    try {
+      return await hardwareDetection.getUserHardwareInfo(userId);
+    } catch (error) {
+      console.error('Error getting user hardware info:', error);
+      return { error: `Failed to get hardware info: ${error.message}` };
+    }
+  }
+
+  /**
+   * Get users by hardware fingerprint
+   */
+  async getUsersByHardware(hardwareHash) {
+    try {
+      return await hardwareDetection.getUsersByHardware(hardwareHash);
+    } catch (error) {
+      console.error('Error getting users by hardware:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Get suspicious hardware patterns
+   */
+  async getSuspiciousHardware(limit = 50) {
+    try {
+      return await hardwareDetection.getSuspiciousHardware(limit);
+    } catch (error) {
+      console.error('Error getting suspicious hardware:', error);
+      return [];
     }
   }
 }

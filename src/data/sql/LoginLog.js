@@ -12,7 +12,7 @@ const LoginLog = sequelize.define('LoginLog', {
     type: DataTypes.INTEGER.UNSIGNED,
     allowNull: false,
   },
-  country: {
+  flag: {
     type: DataTypes.CHAR(2),
     allowNull: true,
   },

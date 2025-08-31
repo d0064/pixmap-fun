@@ -15,6 +15,7 @@ const UserChecker = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState('overview');
+  const [showNerdsData, setShowNerdsData] = useState(false);
 
   const handleUserCheck = async () => {
     if (!searchInput.trim()) {
@@ -181,7 +182,7 @@ const UserChecker = () => {
         </div>
 
         {/* Quick Stats */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '15px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '15px' }}>
           <div style={{ background: '#2a2a2a', padding: '15px', borderRadius: '8px', textAlign: 'center' }}>
             <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#4CAF50' }}>
               {flagHistory.totalFlags}
@@ -208,6 +209,13 @@ const UserChecker = () => {
               {banHistory.activeBans.length}
             </div>
             <div>Active Bans</div>
+          </div>
+
+          <div style={{ background: '#2a2a2a', padding: '15px', borderRadius: '8px', textAlign: 'center' }}>
+            <div style={{ fontSize: '24px', fontWeight: 'bold', color: userInfo?.hardwareData?.summary?.riskLevel === 'HIGH' ? '#f44336' : userInfo?.hardwareData?.summary?.riskLevel === 'MEDIUM' ? '#FF9800' : '#4CAF50' }}>
+              {userInfo?.hardwareData?.summary?.totalHardware || 0}
+            </div>
+            <div>Hardware</div>
           </div>
         </div>
       </div>
@@ -439,14 +447,272 @@ const UserChecker = () => {
     );
   };
 
+  const renderHardwareData = () => {
+    if (!userInfo?.hardwareData) return null;
+
+    const { hardwareData } = userInfo;
+
+    if (hardwareData.message) {
+      return (
+        <div style={{ padding: '15px', textAlign: 'center', color: '#ccc' }}>
+          {hardwareData.message}
+        </div>
+      );
+    }
+
+    if (hardwareData.error) {
+      return (
+        <div style={{ padding: '15px', textAlign: 'center', color: '#f44336' }}>
+          Error loading hardware data: {hardwareData.error}
+        </div>
+      );
+    }
+
+    const { summary, hardwareHistory, hardwareCorrelations, vpnProxyLogs } = hardwareData;
+
+    return (
+      <div style={{ padding: '15px' }}>
+        {/* Hardware Summary */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '20px' }}>
+          <div style={{ background: '#2a2a2a', padding: '15px', borderRadius: '8px', textAlign: 'center' }}>
+            <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#4CAF50' }}>
+              {summary.totalHardware}
+            </div>
+            <div>Total Hardware</div>
+          </div>
+          <div style={{ background: '#2a2a2a', padding: '15px', borderRadius: '8px', textAlign: 'center' }}>
+            <div style={{ fontSize: '24px', fontWeight: 'bold', color: summary.suspiciousHardware > 0 ? '#FF9800' : '#4CAF50' }}>
+              {summary.suspiciousHardware}
+            </div>
+            <div>Suspicious Hardware</div>
+          </div>
+          <div style={{ background: '#2a2a2a', padding: '15px', borderRadius: '8px', textAlign: 'center' }}>
+            <div style={{ fontSize: '24px', fontWeight: 'bold', color: summary.vpnDetections > 0 ? '#f44336' : '#4CAF50' }}>
+              {summary.vpnDetections}
+            </div>
+            <div>VPN Detections</div>
+          </div>
+          <div style={{ background: '#2a2a2a', padding: '15px', borderRadius: '8px', textAlign: 'center' }}>
+            <div style={{ fontSize: '24px', fontWeight: 'bold', color: summary.proxyDetections > 0 ? '#f44336' : '#4CAF50' }}>
+              {summary.proxyDetections}
+            </div>
+            <div>Proxy Detections</div>
+          </div>
+          <div style={{ background: '#2a2a2a', padding: '15px', borderRadius: '8px', textAlign: 'center' }}>
+            <div style={{ fontSize: '24px', fontWeight: 'bold', color: summary.multipleUsersHardware > 0 ? '#f44336' : '#4CAF50' }}>
+              {summary.multipleUsersHardware}
+            </div>
+            <div>Multi-User Hardware</div>
+          </div>
+          <div style={{ background: '#2a2a2a', padding: '15px', borderRadius: '8px', textAlign: 'center' }}>
+            <div style={{ fontSize: '24px', fontWeight: 'bold', color: summary.riskLevel === 'HIGH' ? '#f44336' : summary.riskLevel === 'MEDIUM' ? '#FF9800' : '#4CAF50' }}>
+              {summary.riskLevel}
+            </div>
+            <div>Risk Level</div>
+          </div>
+        </div>
+
+        {/* Hardware History */}
+        <div style={{ background: '#2a2a2a', padding: '15px', borderRadius: '8px', marginBottom: '20px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
+            <h3 style={{ margin: '0', color: '#fff' }}>Hardware History</h3>
+            <button
+              onClick={() => setShowNerdsData(!showNerdsData)}
+              style={{
+                padding: '8px 16px',
+                background: showNerdsData ? '#FF9800' : '#2196F3',
+                border: 'none',
+                borderRadius: '4px',
+                color: '#fff',
+                cursor: 'pointer',
+                fontSize: '12px',
+                fontWeight: 'bold'
+              }}
+            >
+              {showNerdsData ? 'Hide Nerds Data' : 'For Nerds'}
+            </button>
+          </div>
+          
+          {showNerdsData ? (
+            <div style={{ marginBottom: '20px' }}>
+              <h4 style={{ color: '#FF9800', marginBottom: '10px' }}>🔬 Detailed Hardware Analysis</h4>
+              {hardwareHistory.map((hw, index) => (
+                <div key={index} style={{ 
+                  background: '#333', 
+                  padding: '15px', 
+                  borderRadius: '6px', 
+                  marginBottom: '10px',
+                  border: '1px solid #555'
+                }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+                    <div>
+                      <h5 style={{ color: '#4CAF50', margin: '0 0 8px 0' }}>Hardware Fingerprint</h5>
+                      <div style={{ fontFamily: 'monospace', fontSize: '11px', background: '#222', padding: '8px', borderRadius: '4px', wordBreak: 'break-all' }}>
+                        {hw.hardware_fingerprint}
+                      </div>
+                    </div>
+                    <div>
+                      <h5 style={{ color: '#2196F3', margin: '0 0 8px 0' }}>Network Info</h5>
+                      <div><strong>IP:</strong> <span style={{ fontFamily: 'monospace' }}>{hw.ip_address}</span></div>
+                      <div><strong>Country:</strong> {hw.country}</div>
+                      <div><strong>VPN Detected:</strong> <span style={{ color: hw.vpn_detected ? '#f44336' : '#4CAF50' }}>{hw.vpn_detected ? 'Yes' : 'No'}</span></div>
+                      <div><strong>Proxy Detected:</strong> <span style={{ color: hw.proxy_detected ? '#f44336' : '#4CAF50' }}>{hw.proxy_detected ? 'Yes' : 'No'}</span></div>
+                    </div>
+                  </div>
+                  
+                  <div style={{ marginTop: '15px' }}>
+                    <h5 style={{ color: '#FF9800', margin: '0 0 8px 0' }}>Usage Statistics</h5>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
+                      <div><strong>First Seen:</strong> {formatDate(hw.firstSeen)}</div>
+                      <div><strong>Last Seen:</strong> {formatDate(hw.lastSeen)}</div>
+                      <div><strong>Total Logins:</strong> {hw.loginCount}</div>
+                      <div><strong>Current:</strong> {hw.isCurrent ? '✓ Active' : '✗ Inactive'}</div>
+                    </div>
+                  </div>
+                  
+                  {hw.user_agent && (
+                    <div style={{ marginTop: '15px' }}>
+                      <h5 style={{ color: '#9C27B0', margin: '0 0 8px 0' }}>User Agent Analysis</h5>
+                      <div style={{ fontFamily: 'monospace', fontSize: '11px', background: '#222', padding: '8px', borderRadius: '4px', wordBreak: 'break-all' }}>
+                        {hw.user_agent}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ background: '#333' }}>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>Hardware Hash</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>IP Address</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>Country</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>First Seen</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>Last Seen</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>Logins</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>Current</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>VPN</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>Proxy</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {hardwareHistory.map((hw, index) => (
+                    <tr key={index} style={{ borderBottom: '1px solid #444' }}>
+                      <td style={{ padding: '8px', fontFamily: 'monospace', fontSize: '12px' }}>
+                        {hw.hardware_fingerprint.substring(0, 16)}...
+                      </td>
+                      <td style={{ padding: '8px', fontFamily: 'monospace' }}>{hw.ip_address}</td>
+                      <td style={{ padding: '8px' }}>{hw.country}</td>
+                      <td style={{ padding: '8px' }}>{formatDate(hw.firstSeen)}</td>
+                      <td style={{ padding: '8px' }}>{formatDate(hw.lastSeen)}</td>
+                      <td style={{ padding: '8px' }}>{hw.loginCount}</td>
+                      <td style={{ padding: '8px' }}>{hw.isCurrent ? '✓' : ''}</td>
+                      <td style={{ padding: '8px', color: hw.vpn_detected ? '#f44336' : '#4CAF50' }}>
+                        {hw.vpn_detected ? 'Yes' : 'No'}
+                      </td>
+                      <td style={{ padding: '8px', color: hw.proxy_detected ? '#f44336' : '#4CAF50' }}>
+                        {hw.proxy_detected ? 'Yes' : 'No'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Hardware Correlations */}
+        {hardwareCorrelations.length > 0 && (
+          <div style={{ background: '#2a2a2a', padding: '15px', borderRadius: '8px', marginBottom: '20px' }}>
+            <h3 style={{ margin: '0 0 15px 0', color: '#fff' }}>Hardware Correlations</h3>
+            <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ background: '#333' }}>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>Hardware Hash</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>Users</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>Total Logins</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>Suspicious Score</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>First Seen</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>Last Seen</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {hardwareCorrelations.map((corr, index) => (
+                    <tr key={index} style={{ borderBottom: '1px solid #444' }}>
+                      <td style={{ padding: '8px', fontFamily: 'monospace', fontSize: '12px' }}>
+                        {corr.hardware_hash.substring(0, 16)}...
+                      </td>
+                      <td style={{ padding: '8px' }}>{corr.user_count}</td>
+                      <td style={{ padding: '8px' }}>{corr.total_logins}</td>
+                      <td style={{ padding: '8px', color: corr.suspicious_score > 0 ? '#f44336' : '#4CAF50' }}>
+                        {corr.suspicious_score}
+                      </td>
+                      <td style={{ padding: '8px' }}>{formatDate(corr.first_seen)}</td>
+                      <td style={{ padding: '8px' }}>{formatDate(corr.last_seen)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* VPN/Proxy Logs */}
+        {vpnProxyLogs.length > 0 && (
+          <div style={{ background: '#2a2a2a', padding: '15px', borderRadius: '8px' }}>
+            <h3 style={{ margin: '0 0 15px 0', color: '#fff' }}>VPN/Proxy Detection Logs</h3>
+            <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ background: '#333' }}>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>IP Address</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>Type</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>Confidence</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>Country</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>Provider</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>First Detected</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>Last Detected</th>
+                    <th style={{ padding: '10px', textAlign: 'left' }}>Count</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {vpnProxyLogs.map((log, index) => (
+                    <tr key={index} style={{ borderBottom: '1px solid #444' }}>
+                      <td style={{ padding: '8px', fontFamily: 'monospace' }}>{log.ip_address}</td>
+                      <td style={{ padding: '8px', color: log.detection_type === 'vpn' ? '#f44336' : '#FF9800' }}>
+                        {log.detection_type.toUpperCase()}
+                      </td>
+                      <td style={{ padding: '8px' }}>{(log.confidence_score * 100).toFixed(0)}%</td>
+                      <td style={{ padding: '8px' }}>{log.country_code}</td>
+                      <td style={{ padding: '8px', maxWidth: '150px', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {log.provider_name || 'Unknown'}
+                      </td>
+                      <td style={{ padding: '8px' }}>{formatDate(log.first_detected)}</td>
+                      <td style={{ padding: '8px' }}>{formatDate(log.last_detected)}</td>
+                      <td style={{ padding: '8px' }}>{log.detection_count}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+          </div>
+        </div>
+        )}
+      </div>
+    );
+  };
+
   const renderContent = () => {
     switch (activeTab) {
       case 'overview': return renderOverview();
-      case 'flags': return renderFlagHistory();
-      case 'iids': return renderIIDHistory();
-      case 'bans': return renderBanHistory();
-      case 'ips': return renderIPData();
-      default: return renderOverview();
+              case 'flags': return renderFlagHistory();
+        case 'iids': return renderIIDHistory();
+        case 'bans': return renderBanHistory();
+        case 'ips': return renderIPData();
+        case 'hardware': return renderHardwareData();
+        default: return renderOverview();
     }
   };
 
@@ -546,10 +812,11 @@ const UserChecker = () => {
           }}>
             {[
               { key: 'overview', label: 'Overview' },
-              { key: 'flags', label: 'Flags' },
-              { key: 'iids', label: 'IIDs' },
-              { key: 'bans', label: 'Bans' },
-              { key: 'ips', label: 'IPs' }
+                      { key: 'flags', label: 'Flags' },
+        { key: 'iids', label: 'IIDs' },
+        { key: 'bans', label: 'Bans' },
+        { key: 'ips', label: 'IPs' },
+        { key: 'hardware', label: 'Hardware' }
             ].map((tab) => (
               <button
                 key={tab.key}
