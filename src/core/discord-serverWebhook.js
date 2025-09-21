@@ -3,7 +3,7 @@ const FormData = require('form-data');
 const { EmbedBuilder } = require('discord.js');
 const fs = require('fs');
 
-const ecosystem = fs.readFileSync('/root/pixelplanet/deployment/example-ecosystem.yml', 'utf-8'); // Retrieve ecosystem
+const ecosystem = fs.readFileSync('../pixelplanet/deployment/example-ecosystem.yml', 'utf-8'); // Retrieve ecosystem
 let DISCORD_HOOK_SLOG = ecosystem.match(/DISCORD_HOOK_SLOG:\s*'([^']+)'/); // Find all matches for this value
 DISCORD_HOOK_SLOG = DISCORD_HOOK_SLOG ? DISCORD_HOOK_SLOG[1] : false; // Assign the value, or assign false if nothing was found
 let DISCORD_HOOK_NOTIFY_ON_RESTART = ecosystem.match(/DISCORD_HOOK_NOTIFY_ON_RESTART:\s*'([^']+)'/); // Find all matches for this value
