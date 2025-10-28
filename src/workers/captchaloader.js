@@ -9,7 +9,7 @@ import path from 'path';
 import ppfunCaptcha from 'ppfun-captcha';
 import { isMainThread, parentPort } from 'worker_threads';
 import { createCanvas, loadImage } from 'canvas';
-import generateCaptcha from '../core/captcha-Swing.js';
+import generateCaptcha from 'captcha-eisenrose';
 
 import { getRandomString } from '../core/utils';
 
@@ -86,7 +86,8 @@ parentPort.on('message', async (msg) => {
             noiseAlpha: 0.25,
             textHueDeviation: 30,
             captchaLength: 5+Math.round(Math.random()),
-            fontFolderDir: '../../src/core/captcha-Swing-Fonts',
+            captchaChars: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
+            fontFolderDir: path.resolve(__dirname, '..', 'core', 'CAPTCHA-Eisenrose-Fonts'),
             enableLogs: false
           });
 

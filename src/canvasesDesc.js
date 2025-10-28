@@ -31,7 +31,8 @@ function getCanvasesWithTitles(t) {
     20: t`Christmas Canvas`,
     21: t`Grind Canvas`,
     22: t`Real Earth`,
-    23: t`Refugee Minimap`
+    23: t`Refugee Minimap`,
+    24: t`Shield Canvas`
   };
   const canvasDesc = {
     0: t`Our main canvas, a huge map of the world. Place everywhere you like`,
@@ -47,7 +48,8 @@ function getCanvasesWithTitles(t) {
     20: t`Christmas Canvas! No Griefing allowed`,
     21: t`Grinding Canvas for Grinding only`,
     22: t`Real Earth Canvas, only real countries allowed`,
-    23: t`Minimap for PixUniverse Players`
+    23: t`Minimap for PixUniverse Players`,
+    24: t`A canvas designed for teams. No shields or team builds larger than 2k x 2k pixels. Requires 100k pixels to access.`
   };
   /*
    * no edit below here needed when adding/removing canvas
